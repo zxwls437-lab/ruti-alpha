@@ -401,3 +401,19 @@ def test_security_watch(client):
     errs = client.get("/admin/errors", headers=admin).json()["errors"]
     sec = {e["path"] for e in errs if e["kind"] == "security"}
     assert sec == {"/.env", "/wp-admin/setup.php", "/admin/users"}
+
+
+def test_typed_product_question_returns_that_type(client):
+    from app import retrieval
+    from app.db import SessionLocal
+    from app.models import PRODUCT_APPROVED, SOURCE_MFDS, Product
+    with SessionLocal() as db:
+        for i, name in enumerate(["건성피부 수분크림", "건성 보습 앰플", "약산성 폼클렌징", "아크네 클렌징폼", "선크림 마일드", "호호바 클렌징오일"]):
+            db.add(Product(name=name, brand="테스트", category="", status=PRODUCT_APPROVED, source=SOURCE_MFDS, key_ingredients="", description="", skin_types=""))
+        db.commit()
+        got = retrieval.candidate_products(db, "폼클렌징 추천해줘", ["건성 피부", "트러블이 고민이에요"], 5)
+        names = [p["name"] for p in got]
+        assert names and all(("폼" in n or "클렌징폼" in n) for n in names), names
+        assert names[0].startswith("아크네")  # 트러블 고민 → 아크네 제품 먼저
+        assert [p["name"] for p in retrieval.candidate_products(db, "클렌징 오일 뭐가 좋아?", [], 5)] == ["호호바 클렌징오일"]
+        assert all("선크림" not in p["name"] for p in retrieval.candidate_products(db, "수분크림 하나만", [], 5))
