@@ -129,3 +129,4 @@
   로그 분석 결과(11/25~27, 1,075건) 공격 흔적 없음.
 - 2026-11-30: 아바타 꾸미기 v2 — DiceBear(오픈소스, app/static/avatars.js에 core+Adventurer+Lorelei만 묶음, 출처는 꾸미기 창 아래 표기) + RUTI 기본 그림. 저장: users.avatar_look(JSON), PUT /routine/avatar/look (값은 영문 소문자·숫자만 허용). 여드름 등 피부 표시는 스타일별 얼굴 기준점(art.js FACE)에 겹쳐 그림. 서버 응답 gzip 압축 추가. 다시 묶기: npm i @dicebear/core@9.4.2 @dicebear/adventurer@9.4.2 @dicebear/lorelei@9.4.2 후 esbuild로 iife 번들 (window.RUTIDiceBear).
 - 2026-11-30: 셀카로 아바타 — A(닮은 아바타: app/static/selfie.js, 사진은 폰 안 canvas에서만 색 읽기, 서버 전송 없음) / B(AI 만화: app/avatar_ai.py, POST /routine/avatar/cartoon, OpenAI images/edits gpt-image-1, 동의 face_ai 기록, 원본 미저장·결과만 users.avatar_image, 30일 무료 1회·Plus 5회 RUTI_FREE_AVATAR_PER_30D/RUTI_PLUS_AVATAR_PER_30D, 모델·품질 OPENAI_IMAGE_MODEL/OPENAI_IMAGE_QUALITY). 개인정보 처리방침·Play 데이터 안전 문서 반영.
+  - 이 계정은 gpt-image-1이 막혀 있어(조직 인증 전) Render에 OPENAI_IMAGE_MODEL=gpt-image-1-mini, 가격 2.0/2.5/8.0 설정. 조직 인증 후 gpt-image-1로 바꾸려면 env와 가격(5/10/40)을 같이 바꾼다.
