@@ -405,4 +405,45 @@ def my_avatar(user: User = Depends(current_user), db: Session = Depends(get_db))
     memories = _memories(db, user)
     logs = [(d, m) for d, m in db.execute(select(SkinLog.day, SkinLog.mood).where(SkinLog.user_id == user.id))]
     check_days = set(db.scalars(select(RoutineCheck.day).where(RoutineCheck.user_id == user.id)))
-    return avatar_state(memories, logs, check_days, datetime.now(KST))
+    st = avatar_state(memories, logs, check_days, datetime.now(KST))
+    st["style"] = parse_style(user.avatar_style)
+    return st
+
+
+# 아바타 꾸미기: 고를 수 있는 값만 받는다 (그림은 화면에서 그린다)
+AVATAR_STYLE = {
+    "skin": ("light", "medium", "tan", "deep"),
+    "hair": ("bob", "long", "short", "bun"),
+    "hair_color": ("brown", "black", "chestnut", "rose"),
+    "acc": ("none", "ribbon", "band", "glasses"),
+    "bg": ("mint", "pink", "sky", "butter"),
+}
+
+
+def parse_style(raw: str) -> dict:
+    try:
+        data = json.loads(raw or "{}")
+    except ValueError:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    return {k: (data.get(k) if data.get(k) in opts else opts[0]) for k, opts in AVATAR_STYLE.items()}
+
+
+class AvatarStyleIn(BaseModel):
+    skin: str = "light"
+    hair: str = "bob"
+    hair_color: str = "brown"
+    acc: str = "none"
+    bg: str = "mint"
+
+
+@router.put("/avatar/style")
+def save_avatar_style(body: AvatarStyleIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    data = body.model_dump()
+    bad = [k for k, v in data.items() if v not in AVATAR_STYLE[k]]
+    if bad:
+        raise HTTPException(422, "고를 수 없는 값이에요: " + ", ".join(bad))
+    user.avatar_style = json.dumps(data, separators=(",", ":"))
+    db.commit()
+    return {"style": data}

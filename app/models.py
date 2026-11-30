@@ -24,6 +24,7 @@ class User(Base):
     plus_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)  # 마지막 접속 (1분 단위)
+    avatar_style: Mapped[str] = mapped_column(String(300), default="")  # 아바타 꾸미기 (JSON: 피부색·머리·액세서리·배경)
 
 
 class Consent(Base):

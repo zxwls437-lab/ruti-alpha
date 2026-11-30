@@ -199,15 +199,48 @@ async function loadAvatar(){
 function avatarSheet(){
   const a = avatar; if (!a) return;
   const face = v => v == null ? '·' : v >= 2.5 ? '😊' : v >= 1.75 ? '😐' : '😣';
-  RUTI.sheet(el('div', {style: 'display:flex;justify-content:center'}, RUTI.art.avatar(a, {size: 170})),
+  const s = RUTI.sheet(el('div', {style: 'display:flex;justify-content:center'}, RUTI.art.avatar(a, {size: 170})),
     el('h2', {style: 'text-align:center;margin:4px 0 2px'}, `Lv.${a.level} ${a.level_name}`),
     el('p', {class: 'muted', style: 'text-align:center;margin:0 0 10px;font-size:13px'}, `루틴 ${a.check_days}일 · 피부 기록 ${a.log_days}일 · ${a.streak ? '🔥 ' + a.streak + '일 연속' : '오늘부터 시작해요'}`),
     a.compare.enough ? el('div', {class: 'warn', style: 'text-align:center'}, `처음 일주일 ${face(a.compare.first_avg)} → 최근 일주일 ${face(a.compare.last7_avg)}`) : null,
+    el('button', {type: 'button', class: 'btn secondary', style: 'width:100%;margin:6px 0 4px', onclick: () => { s.close(); avatarEditor(); }}, '✏️ 아바타 꾸미기'),
     el('h3', {}, '배지'),
     el('div', {class: 'badges'}, ...a.badges.map(b => el('div', {class: 'badge' + (b.got ? '' : ' off')}, el('span', {}, b.icon), b.name))),
     el('p', {class: 'muted', style: 'font-size:12.5px;line-height:1.6'},
       '아바타 얼굴은 내가 고른 피부 고민과 "오늘 피부는 어때요?" 기록대로 바뀌어요. 예측이나 효과 보장이 아니라 내 기록을 그림으로 보여주는 거예요. ' +
       '레벨은 루틴을 체크하고 피부를 기록한 날이 쌓일수록 올라가요 (Lv.2 반짝이, Lv.4 꽃핀, Lv.6 왕관, Lv.8 별빛).'));
+}
+// 아바타 꾸미기: 고르는 즉시 미리보기, 저장하면 홈 그림도 바뀐다
+function avatarEditor(){
+  const a = avatar; if (!a) return;
+  const AV = RUTI.art.AV, pick = Object.assign({}, a.style || {});
+  const preview = el('div', {class: 'av-edit-preview'});  // 고르는 동안 위에 붙어 있게
+  const draw = () => preview.replaceChildren(RUTI.art.avatar(Object.assign({}, a, {style: pick}), {size: 150}));
+  const label = v => Array.isArray(v) ? v[1] : v;
+  const row = (key, title) => {
+    const chips = Object.entries(AV[key]).map(([val, v]) => {
+      const b = el('button', {type: 'button', class: 'chip-toggle', 'aria-pressed': String(pick[key] === val)},
+        Array.isArray(v) && key !== 'hair' && key !== 'acc' ? el('span', {class: 'av-dot', style: `background:${v[0]}`}) : null, label(v));
+      b.onclick = () => { pick[key] = val; chips.forEach(c => c.setAttribute('aria-pressed', String(c === b))); draw(); };
+      return b;
+    });
+    return [el('h3', {class: 'av-edit-h'}, title), el('div', {class: 'chip-row av-edit-row'}, ...chips)];
+  };
+  const msg = el('p', {class: 'muted', role: 'status', style: 'text-align:center;min-height:1.2em;margin:6px 0 0'});
+  const save = el('button', {type: 'button', class: 'btn', style: 'width:100%;margin-top:10px'}, '저장하기');
+  const s = RUTI.sheet(el('h2', {style: 'margin:4px 0 6px;text-align:center'}, '아바타 꾸미기'), preview,
+    ...row('skin', '피부색'), ...row('hair', '머리 모양'), ...row('hair_color', '머리 색'), ...row('acc', '액세서리'), ...row('bg', '배경'),
+    save, msg,
+    el('p', {class: 'muted', style: 'font-size:12px;line-height:1.5;margin-top:8px'}, '여드름·붉은기 같은 표시는 꾸미기와 상관없이 내 피부 기록대로 나와요.'));
+  draw();
+  save.onclick = async () => {
+    save.disabled = true; msg.textContent = '저장하는 중…';
+    try {
+      const r = await api('/routine/avatar/style', {method: 'PUT', body: pick});
+      avatar.style = r.style; $('avArt').replaceChildren(RUTI.art.avatar(avatar, {size: 92}));
+      s.close(); RUTI.toast('아바타를 저장했어요 ✨');
+    } catch (e) { msg.textContent = '저장하지 못했어요. 잠시 후 다시 해 주세요.'; save.disabled = false; }
+  };
 }
 $('avCard').addEventListener('click', avatarSheet);
 async function loadSkin(){

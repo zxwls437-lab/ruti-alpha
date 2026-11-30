@@ -122,10 +122,22 @@
     return wrap;
   }
 
-  // 피부 아바타: 고른 고민과 오늘 기록대로 얼굴이 바뀌고(옅을수록 편안), 레벨이 오르면 꾸미기가 생긴다
+  // 피부 아바타: 고른 고민과 오늘 기록대로 얼굴이 바뀌고(옅을수록 편안), 레벨이 오르면 꾸미기가 생긴다.
+  // 생김새(피부색·머리·액세서리·배경)는 사용자가 직접 꾸민다 (st.style)
+  const AV = {
+    skin: {light: ['#FBE3D3', '밝은'], medium: ['#F3CFB4', '보통'], tan: ['#E2B08C', '건강한'], deep: ['#B57A55', '깊은']},
+    hair: {bob: '단발', long: '긴 머리', short: '숏컷', bun: '똥머리'},
+    hair_color: {brown: ['#5B4636', '흑갈색'], black: ['#2E2A2A', '검정'], chestnut: ['#8A5A3B', '밤색'], rose: ['#B9767A', '로즈']},
+    acc: {none: '없음', ribbon: '리본', band: '머리띠', glasses: '안경'},
+    bg: {mint: ['#E3F1EA', '민트'], pink: ['#FBE4EA', '핑크'], sky: ['#E1EDFA', '하늘'], butter: ['#FBF1D3', '버터']},
+  };
+  // 여드름 자리 (덜 심할 때는 앞쪽 것만): 볼·턱·이마, 눈·코·입과 머리카락은 피한다
+  const ACNE = [[66, 114, 3.4], [130, 112, 3.2], [100, 74, 2.8], [76, 126, 2.6], [124, 126, 3], [72, 104, 2.2], [134, 122, 2.4], [92, 146, 2.6], [114, 80, 2.2], [108, 148, 2]];
   function avatarSVG(st, size = 120) {
     const k = st.intensity ?? 0.6, has = c => (st.concerns || []).includes(c), lv = st.level || 1, mood = st.mood || 0;
-    const skin = k < 0.4 ? '#FBE0CE' : '#F6D5BF';
+    const sty = Object.assign({skin: 'light', hair: 'bob', hair_color: 'brown', acc: 'none', bg: 'mint'}, st.style || {});
+    const skin = (AV.skin[sty.skin] || AV.skin.light)[0], hc = (AV.hair_color[sty.hair_color] || AV.hair_color.brown)[0];
+    const bg = (AV.bg[sty.bg] || AV.bg.mint)[0], dark = sty.skin === 'deep';
     const eyes = mood === 3 ? '<path d="M76 98q8-8 16 0M108 98q8-8 16 0" stroke="#3A3330" stroke-width="3.2" fill="none" stroke-linecap="round"/>'
       : mood === 1 ? '<circle cx="84" cy="100" r="4" fill="#3A3330"/><circle cx="116" cy="100" r="4" fill="#3A3330"/><path d="M76 90l14-4M124 90l-14-4" stroke="#3A3330" stroke-width="2.4" stroke-linecap="round"/>'
       : '<circle cx="84" cy="100" r="4.4" fill="#3A3330"/><circle cx="116" cy="100" r="4.4" fill="#3A3330"/><circle cx="85.5" cy="98.5" r="1.4" fill="#fff"/><circle cx="117.5" cy="98.5" r="1.4" fill="#fff"/>';
@@ -133,31 +145,51 @@
       : mood === 1 ? '<path d="M90 128q10-7 20 0" stroke="#3A3330" stroke-width="3" fill="none" stroke-linecap="round"/>'
       : '<path d="M90 124q10 7 20 0" stroke="#3A3330" stroke-width="3" fill="none" stroke-linecap="round"/>';
     const o = v => (v * k).toFixed(2);
+    // 심할수록 개수가 늘고(최대 10개) 진해진다. 하나하나는 붉은 테두리 + 진한 가운데 + 빛 반사로 부풀어 보이게
+    const nAcne = Math.max(1, Math.round(ACNE.length * k));
+    const acne = ACNE.slice(0, nAcne).map(([x, y, r]) =>
+      `<circle cx="${x}" cy="${y}" r="${(r * 1.9).toFixed(1)}" fill="#E8776B" opacity=".35"/><circle cx="${x}" cy="${y}" r="${r}" fill="#D2564A"/><circle cx="${x - r * .35}" cy="${y - r * .35}" r="${(r * .32).toFixed(2)}" fill="#fff" opacity=".75"/>`).join('');
     const marks = [
       has('red') ? `<ellipse cx="72" cy="116" rx="16" ry="10" fill="#EE8C84" opacity="${o(.55)}"/><ellipse cx="128" cy="116" rx="16" ry="10" fill="#EE8C84" opacity="${o(.55)}"/>` : '',
-      has('acne') ? `<g fill="#D9786C" opacity="${o(1)}"><circle cx="66" cy="112" r="3.2"/><circle cx="74" cy="122" r="2.4"/><circle cx="132" cy="110" r="2.8"/><circle cx="126" cy="122" r="3.2"/><circle cx="104" cy="72" r="2.6"/></g>` : '',
+      has('acne') ? `<g opacity="${Math.min(1, .45 + k * .6).toFixed(2)}">${acne}</g>` : '',
       has('dry') ? `<g stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="${o(.95)}"><path d="M62 104l6-3M64 110l5-1M136 104l-6-3M134 110l-5-1"/></g>` : '',
-      has('oil') ? `<ellipse cx="100" cy="74" rx="16" ry="6" fill="#fff" opacity="${o(.6)}"/><ellipse cx="100" cy="112" rx="4" ry="9" fill="#fff" opacity="${o(.5)}"/>` : '',
-      has('tone') ? `<g fill="#B98B6E" opacity="${o(.55)}"><circle cx="70" cy="100" r="2"/><circle cx="76" cy="96" r="1.6"/><circle cx="130" cy="98" r="2"/><circle cx="124" cy="104" r="1.5"/></g>` : '',
-      has('pore') ? `<g fill="#C79A82" opacity="${o(.7)}"><circle cx="96" cy="114" r="1"/><circle cx="104" cy="114" r="1"/><circle cx="100" cy="118" r="1"/><circle cx="94" cy="119" r=".9"/><circle cx="106" cy="119" r=".9"/></g>` : '',
-      has('wrinkle') ? `<g stroke="#C79A82" stroke-width="1.6" fill="none" opacity="${o(.8)}" stroke-linecap="round"><path d="M76 108q8 3 16 0M108 108q8 3 16 0M86 64q14-4 28 0"/></g>` : '',
+      has('oil') ? `<ellipse cx="100" cy="76" rx="16" ry="6" fill="#fff" opacity="${o(.6)}"/><ellipse cx="100" cy="112" rx="4" ry="9" fill="#fff" opacity="${o(.5)}"/>` : '',
+      has('tone') ? `<g fill="${dark ? '#7A4A30' : '#B98B6E'}" opacity="${o(.55)}"><circle cx="70" cy="100" r="2"/><circle cx="76" cy="96" r="1.6"/><circle cx="130" cy="98" r="2"/><circle cx="124" cy="104" r="1.5"/></g>` : '',
+      has('pore') ? `<g fill="${dark ? '#7A4A30' : '#C79A82'}" opacity="${o(.7)}"><circle cx="96" cy="114" r="1"/><circle cx="104" cy="114" r="1"/><circle cx="100" cy="118" r="1"/><circle cx="94" cy="119" r=".9"/><circle cx="106" cy="119" r=".9"/></g>` : '',
+      has('wrinkle') ? `<g stroke="${dark ? '#7A4A30' : '#C79A82'}" stroke-width="1.6" fill="none" opacity="${o(.8)}" stroke-linecap="round"><path d="M76 108q8 3 16 0M108 108q8 3 16 0M86 70q14-4 28 0"/></g>` : '',
     ].join('');
     const glow = k < 0.4 ? '<g fill="#fff" opacity=".9"><path class="av-spark" d="M150 64l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path class="av-spark d2" d="M52 70l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>' : '';
+    // 머리: 얼굴 뒤(back)와 앞머리(front)
+    const BANGS = `<path d="M52 92c4-30 24-44 48-44s44 14 48 44c-10-18-26-28-48-28s-38 10-48 28z" fill="${hc}"/>`;
+    const hair = {
+      bob: [`<path d="M44 104c0-46 26-70 56-70s56 24 56 70c0 6-2 12-4 16-2-34-20-50-52-50s-50 16-52 50c-2-4-4-10-4-16z" fill="${hc}"/>`, BANGS],
+      long: [`<path d="M42 102c0-46 26-70 58-70s58 24 58 70v66q0 10-10 10h-18v-70H70v70H52q-10 0-10-10z" fill="${hc}"/>`, BANGS],
+      short: [`<path d="M48 100c0-42 24-64 52-64s52 22 52 64c0 4-1 8-2 10-4-30-22-46-50-46s-46 16-50 46c-1-2-2-6-2-10z" fill="${hc}"/>`,
+        `<path d="M52 92c4-30 24-44 48-44s44 14 48 44c-6-12-14-20-26-24-16 10-38 12-56 4-6 5-10 12-14 20z" fill="${hc}"/>`],
+      bun: [`<circle cx="100" cy="32" r="17" fill="${hc}"/><path d="M44 104c0-46 26-70 56-70s56 24 56 70c0 6-2 12-4 16-2-34-20-50-52-50s-50 16-52 50c-2-4-4-10-4-16z" fill="${hc}"/>`, BANGS],
+    }[sty.hair] || [];
+    const acc = {
+      ribbon: '<g transform="translate(142 58) rotate(20)"><path d="M0 0L-16-10v20zM0 0l16-10v20z" fill="#F27C9C"/><circle r="4.5" fill="#E35D80"/></g>',
+      band: '<path d="M54 84q46-52 92 0" stroke="#F4A7B9" stroke-width="7" fill="none" stroke-linecap="round"/>',
+      glasses: '<g stroke="#3A3330" stroke-width="2.6" fill="#fff" fill-opacity=".18"><circle cx="84" cy="100" r="12.5"/><circle cx="116" cy="100" r="12.5"/></g><path d="M96.5 99q3.5-3 7 0M71.5 98l-19-4M128.5 98l19-4" stroke="#3A3330" stroke-width="2.6" fill="none" stroke-linecap="round"/>',
+    }[sty.acc] || '';
     const deco = [
       lv >= 2 ? '<g class="av-spark" fill="#FFD36E"><path d="M160 40l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></g>' : '',
       lv >= 4 ? '<g transform="translate(58 50)"><circle r="7" fill="#F7A8B8"/><circle r="3" fill="#FFE08A"/>' +
         [0, 72, 144, 216, 288].map(a => `<circle r="5" fill="#F7A8B8" transform="rotate(${a}) translate(0 -8)"/>`).join('') + '<circle r="3.4" fill="#FFE08A"/></g>' : '',
-      lv >= 6 ? '<path d="M74 34l10 14 16-18 16 18 10-14 4 26H70z" fill="#FFCF5C" stroke="#E4A92F" stroke-width="2" stroke-linejoin="round"/><circle cx="100" cy="40" r="3.5" fill="#F27C8C"/>' : '',
+      lv >= 6 ? `<g transform="translate(0 ${sty.hair === 'bun' ? -14 : 0})"><path d="M74 34l10 14 16-18 16 18 10-14 4 26H70z" fill="#FFCF5C" stroke="#E4A92F" stroke-width="2" stroke-linejoin="round"/><circle cx="100" cy="40" r="3.5" fill="#F27C8C"/></g>` : '',
       lv >= 8 ? '<circle cx="100" cy="104" r="86" fill="none" stroke="#FFE7A3" stroke-width="3" stroke-dasharray="2 10" class="av-halo"/>' : '',
     ].join('');
+    const cid = 'avc' + Math.random().toString(36).slice(2, 8);
     return `<svg viewBox="0 0 200 200" width="${size}" height="${size}" role="img" aria-label="내 피부 아바타 레벨 ${lv}">
-      <circle cx="100" cy="104" r="92" fill="var(--soft,#EAF2EE)"/>
-      <path d="M44 104c0-46 26-70 56-70s56 24 56 70c0 6-2 12-4 16-2-34-20-50-52-50s-50 16-52 50c-2-4-4-10-4-16z" fill="#5B4636"/>
+      <defs><clipPath id="${cid}"><circle cx="100" cy="104" r="92"/></clipPath></defs>
+      <circle cx="100" cy="104" r="92" fill="${bg}"/>
+      <g clip-path="url(#${cid})">${hair[0] || ''}
       <ellipse cx="100" cy="108" rx="50" ry="56" fill="${skin}"/>
       <ellipse cx="50" cy="110" rx="7" ry="10" fill="${skin}"/><ellipse cx="150" cy="110" rx="7" ry="10" fill="${skin}"/>
-      <path d="M52 92c4-30 24-44 48-44s44 14 48 44c-10-18-26-28-48-28s-38 10-48 28z" fill="#5B4636"/>
-      <ellipse cx="74" cy="118" rx="9" ry="5" fill="#F2A7A0" opacity=".45"/><ellipse cx="126" cy="118" rx="9" ry="5" fill="#F2A7A0" opacity=".45"/>
-      ${marks}${eyes}<path d="M100 104v8" stroke="#E0B49A" stroke-width="2.4" stroke-linecap="round"/>${mouth}${glow}${deco}
+      ${hair[1] || ''}
+      <ellipse cx="74" cy="118" rx="9" ry="5" fill="#F2A7A0" opacity="${dark ? '.3' : '.45'}"/><ellipse cx="126" cy="118" rx="9" ry="5" fill="#F2A7A0" opacity="${dark ? '.3' : '.45'}"/>
+      ${marks}${eyes}<path d="M100 104v8" stroke="#000" stroke-opacity=".14" stroke-width="2.4" stroke-linecap="round"/>${mouth}</g>${acc}${glow}${deco}
     </svg>`;
   }
   function avatar(st, opts = {}) {
@@ -226,5 +258,5 @@
     const st = document.createElement('style'); st.id = 'art-style'; st.textContent = CSS; document.head.append(st);
   }
   const R = root.RUTI || root;
-  R.art = {product, productSVG, hero, kindOf, avatar, avatarSVG, thinking, face};
+  R.art = {product, productSVG, hero, kindOf, avatar, avatarSVG, AV, thinking, face};
 })(typeof RUTI !== 'undefined' ? {RUTI} : window);

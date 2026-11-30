@@ -158,3 +158,14 @@ def test_avatar_endpoint(client):
     headers = signup(client, "avatar1")
     d = client.get("/routine/avatar", headers=headers).json()
     assert d["level"] == 1 and d["level_name"] == "새싹" and len(d["badges"]) == 7
+
+
+def test_avatar_style_saves_and_rejects_unknown(client):
+    h = signup(client, "avstyle")
+    assert client.get("/routine/avatar", headers=h).json()["style"]["hair"] == "bob"
+    r = client.put("/routine/avatar/style", headers=h, json={"skin": "deep", "hair": "bun", "hair_color": "rose", "acc": "glasses", "bg": "sky"})
+    assert r.status_code == 200
+    assert client.get("/routine/avatar", headers=h).json()["style"] == {"skin": "deep", "hair": "bun", "hair_color": "rose", "acc": "glasses", "bg": "sky"}
+    assert client.put("/routine/avatar/style", headers=h, json={"hair": "<script>"}).status_code == 422
+    assert routine.parse_style('{"hair":"long","x":1}')["hair"] == "long"
+    assert routine.parse_style("not json")["skin"] == "light"
