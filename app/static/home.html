@@ -114,6 +114,7 @@
 </main>
 <script src="/static/common.js"></script>
 <script src="/static/art.js"></script>
+<script src="/static/selfie.js"></script>
 <script src="/static/explain.js"></script>
 <script>
 const $ = id => document.getElementById(id), {el, api} = RUTI;
@@ -234,7 +235,8 @@ const LOOK_START = {
   adventurer: {skinColor: 'f2d3b1', hair: 'long12', hairColor: '562306', eyes: 'variant03', eyebrows: 'variant12', mouth: 'variant30', glasses: 'none', earrings: 'none', features: 'blush'},
   lorelei: {skinColor: 'fbe3d3', hair: 'variant12', hairColor: '562306', head: 'variant01', eyes: 'variant01', eyebrows: 'variant01', nose: 'variant01', mouth: 'happy01'},
 };
-const LOOK_NAMES = {ruti: 'RUTI 기본', adventurer: '일러스트', lorelei: '선화'};
+LOOK_PARTS.photo = []; LOOK_START.photo = {};
+const LOOK_NAMES = {ruti: 'RUTI 기본', adventurer: '일러스트', lorelei: '선화', photo: 'AI 그림'};
 async function avatarEditor(){
   const a = avatar; if (!a) return;
   const ok = await RUTI.art.ensureDice();
@@ -242,14 +244,14 @@ async function avatarEditor(){
   saved[cur.kind] = Object.assign({}, LOOK_START[cur.kind], cur.o);
   const pick = {kind: cur.kind, bg: cur.bg || 'mint', o: saved[cur.kind]};
   let part = 0;
-  const thumb = o => RUTI.art.avatar({look: {kind: pick.kind, bg: pick.bg, o}}, {size: 64, plain: true});
+  const thumb = o => RUTI.art.avatar({look: {kind: pick.kind, bg: pick.bg, o}, image: avatar.image}, {size: 64, plain: true});
   const preview = el('div', {class: 'av-edit-preview'});
   const kinds = el('div', {class: 'av-kinds', role: 'tablist'});
   const tabs = el('div', {class: 'av-tabs', role: 'tablist'});
   const grid = el('div', {class: 'av-grid'});
-  const draw = () => preview.replaceChildren(RUTI.art.avatar({look: pick}, {size: 140, plain: true}));
+  const draw = () => preview.replaceChildren(RUTI.art.avatar({look: pick, image: avatar.image}, {size: 140, plain: true}));
   function drawKinds(){
-    kinds.replaceChildren(...Object.keys(LOOK_PARTS).filter(k => k === 'ruti' || ok).map(k =>
+    kinds.replaceChildren(...Object.keys(LOOK_PARTS).filter(k => k === 'ruti' || (k === 'photo' ? !!avatar.image : ok)).map(k =>
       el('button', {type: 'button', role: 'tab', 'aria-selected': String(pick.kind === k), onclick: () => {
         saved[pick.kind] = pick.o; pick.kind = k; pick.o = saved[k] || Object.assign({}, LOOK_START[k]); part = 0; all();
       }}, LOOK_NAMES[k])));
@@ -285,10 +287,25 @@ async function avatarEditor(){
     pick.bg = Object.keys(RUTI.art.AV.bg)[Math.floor(Math.random() * 8)];
     drawGrid(); draw();
   };
+  // 📸 셀카: 닮은 아바타(폰 안에서만) 또는 AI 만화 그림
+  const cam = el('button', {type: 'button', class: 'btn av-random'}, '📸 셀카로');
+  cam.onclick = () => RUTI.selfie.open({ok, kind: pick.kind,
+    onMatch: m => {
+      const k = pick.kind === 'photo' ? (ok ? 'adventurer' : 'ruti') : pick.kind;
+      if (k !== pick.kind) { saved[pick.kind] = pick.o; pick.kind = k; pick.o = saved[k] || Object.assign({}, LOOK_START[k]); }
+      Object.assign(pick.o, RUTI.selfie.toParts(k, m, pick.o));
+      part = 0; all(); RUTI.toast('피부색·머리색·머리 길이를 맞췄어요. 나머지는 골라 보세요');
+    },
+    onCartoon: img => {
+      avatar.image = img;
+      if (img) { saved[pick.kind] = pick.o; pick.kind = 'photo'; pick.o = {}; }
+      else if (pick.kind === 'photo') { pick.kind = 'ruti'; pick.o = saved.ruti || Object.assign({}, LOOK_START.ruti); }
+      part = 0; all(); $('avArt').replaceChildren(RUTI.art.avatar(avatar, {size: 92}));
+    }});
   const msg = el('p', {class: 'muted', role: 'status', style: 'text-align:center;min-height:1.2em;margin:6px 0 0'});
   const save = el('button', {type: 'button', class: 'btn', style: 'width:100%;margin-top:12px'}, '저장하기');
   const s = RUTI.sheet(
-    el('div', {class: 'av-edit-top'}, preview, el('div', {class: 'av-edit-side'}, el('h2', {style: 'margin:0 0 8px'}, '아바타 꾸미기'), dice)),
+    el('div', {class: 'av-edit-top'}, preview, el('div', {class: 'av-edit-side'}, el('h2', {style: 'margin:0 0 8px'}, '아바타 꾸미기'), el('div', {class: 'av-btns'}, cam, dice))),
     kinds, tabs, grid, save, msg,
     el('p', {class: 'muted', style: 'font-size:11.5px;line-height:1.5;margin-top:8px'},
       '여드름·붉은기 같은 표시는 꾸미기와 상관없이 내 피부 기록대로 나와요. ',

@@ -141,6 +141,8 @@
     lorelei: {cl: [80, 120], cr: [140, 116], fh: [124, 80], nose: [126, 110], el: [98, 93], er: [135, 90],
       acne: [[80, 121, 3.4], [140, 117, 3], [112, 126, 2.4], [90, 134, 2.6], [134, 131, 2.6], [74, 108, 2.2], [106, 142, 2.4], [132, 140, 2], [120, 141, 2], [98, 140, 2]]},
   };
+  FACE.photo = {cl: [70, 120], cr: [130, 120], fh: [100, 72], nose: [100, 110], el: [82, 98], er: [118, 98],
+    acne: [[68, 120, 3.4], [132, 120, 3.2], [100, 70, 2.8], [78, 132, 2.6], [122, 132, 3], [64, 108, 2.2], [136, 110, 2.4], [94, 146, 2.6], [112, 74, 2.2], [108, 146, 2]]};
   function lookOf(st) {
     if (st.look && FACE[st.look.kind]) return st.look;
     const sty = st.style || {};
@@ -214,11 +216,16 @@
   function avatarSVG(st, size = 120, opts = {}) {
     const k = st.intensity ?? 0.6, has = c => !opts.plain && (st.concerns || []).includes(c), lv = opts.plain ? 1 : (st.level || 1), mood = opts.plain ? 0 : (st.mood || 0);
     let look = lookOf(st);
-    if (look.kind !== 'ruti' && !window.RUTIDiceBear) look = {kind: 'ruti', bg: look.bg, o: {}};  // 아직 못 받았으면 기본 그림
+    if (look.kind === 'photo' ? !st.image : look.kind !== 'ruti' && !window.RUTIDiceBear) look = {kind: 'ruti', bg: look.bg, o: {}};  // 그림이 없거나 아직 못 받았으면 기본 그림
     const bg = (AV.bg[look.bg] || AV.bg.mint)[0];
     let base, after = '', top = '', dark = false;
     if (look.kind === 'ruti') ({base, after, top, dark} = rutiFace(look.o || {}, mood));
-    else {
+    else if (look.kind === 'photo') {
+      // AI 만화 그림 (data:image/...;base64 만 받는다)
+      const src = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(st.image) ? st.image : '';
+      base = `<image href="${src}" x="8" y="12" width="184" height="184" preserveAspectRatio="xMidYMid slice"/>`;
+      after = mood === 1 ? '<path d="M158 70c5 8 8 12 8 16a8 8 0 0 1-16 0c0-4 3-8 8-16z" fill="#8EC5F0" stroke="#5A9AD0" stroke-width="1.5"/>' : '';
+    } else {
       base = diceSVG(look.kind, look.o).replace(/^<svg /, '<svg x="0" y="0" ');
       dark = ['9e5622', '763900', 'c98b5e'].includes((look.o || {}).skinColor);
       // 오늘 기록: 안 좋으면 땀방울, 좋으면 반짝 (꾸민 얼굴 표정은 그대로)

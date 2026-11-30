@@ -61,8 +61,9 @@ _docs = env("RUTI_ENABLE_DOCS") == "1" or not env("DATABASE_URL").startswith("po
 app = FastAPI(title="RUTI API", version="0.5.0", lifespan=lifespan,
               docs_url="/docs" if _docs else None, redoc_url=None, openapi_url="/openapi.json" if _docs else None)
 app.add_middleware(GZipMiddleware, minimum_size=1024)  # 화면 파일·제품 목록을 압축해서 보내 폰에서 빨리 열리게
-from . import errors, push  # noqa: E402
+from . import avatar_ai, errors, push  # noqa: E402
 app.include_router(errors.router)
+app.include_router(avatar_ai.router)
 app.include_router(push.router)
 app.include_router(legal.router)
 app.include_router(datasync.router)
@@ -254,7 +255,7 @@ def admin_page():
 
 @app.get("/static/{name}", include_in_schema=False)
 def static_file(name: str):
-    if name not in {"common.css", "common.js", "explain.js", "usage.js", "art.js", "avatars.js", "offline.html"}:
+    if name not in {"common.css", "common.js", "explain.js", "usage.js", "art.js", "avatars.js", "selfie.js", "offline.html"}:
         raise HTTPException(404)
     return FileResponse(STATIC / name)
 

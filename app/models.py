@@ -26,6 +26,7 @@ class User(Base):
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)  # 마지막 접속 (1분 단위)
     avatar_style: Mapped[str] = mapped_column(String(300), default="")  # 아바타 꾸미기 (JSON: 피부색·머리·액세서리·배경)
     avatar_look: Mapped[str] = mapped_column(Text, default="")  # 아바타 꾸미기 v2 (JSON: 스타일 종류·부위별 선택·배경)
+    avatar_image: Mapped[str] = mapped_column(Text, default="")  # AI 만화 아바타 그림 (data URL). 원본 셀카는 저장하지 않는다
 
 
 class Consent(Base):
@@ -345,3 +346,11 @@ class UserBlock(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     blocked_user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class AvatarMake(Base):
+    """AI 만화 아바타를 만든 기록 (30일 횟수 제한용). 사진·그림은 여기 없다."""
+    __tablename__ = "avatar_makes"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)

@@ -409,6 +409,9 @@ def my_avatar(user: User = Depends(current_user), db: Session = Depends(get_db))
     st = avatar_state(memories, logs, check_days, datetime.now(KST))
     st["style"] = parse_style(user.avatar_style)
     st["look"] = parse_look(user.avatar_look, st["style"])
+    if st["look"]["kind"] == "photo" and not user.avatar_image:
+        st["look"] = {"kind": "ruti", "bg": st["look"]["bg"], "o": {}}
+    st["image"] = user.avatar_image or None
     return st
 
 
@@ -441,7 +444,7 @@ class AvatarStyleIn(BaseModel):
 
 
 # 꾸미기 v2: RUTI 기본 그림 + 외부 아바타 라이브러리(DiceBear) 스타일. 값은 화면에서 그림 부품 이름으로만 쓰인다
-LOOK_KINDS = ("ruti", "adventurer", "lorelei")
+LOOK_KINDS = ("ruti", "adventurer", "lorelei", "photo")
 LOOK_BG = ("mint", "pink", "sky", "butter", "lavender", "peach", "gray", "green")
 LOOK_KEYS = ("skin", "hair", "hair_color", "acc", "hairColor", "skinColor", "eyes", "eyebrows", "mouth", "glasses",
              "earrings", "features", "head", "nose", "hairAccessories", "freckles", "beard")
