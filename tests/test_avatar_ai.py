@@ -50,3 +50,23 @@ def test_cartoon_needs_consent_limits_and_keeps_no_photo(client, monkeypatch):
 def test_cartoon_cost_estimate():
     c = avatar_ai._cost({"input_tokens": 300, "output_tokens": 1056, "input_tokens_details": {"text_tokens": 100, "image_tokens": 200}})
     assert 0.04 < c < 0.05
+
+
+def test_cartoon_model_not_available_message(client, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    tried = []
+
+    class Bad:
+        status_code = 400
+        text = '{"error": {"message": "The model \'gpt-image-1\' does not exist.", "param": "model"}}'
+
+    def fake_post(url, **kw):
+        tried.append(kw["data"]["model"])
+        return Bad()
+    monkeypatch.setattr(httpx, "post", fake_post)
+    h = signup(client, "cartoon2")
+    r = client.post("/routine/avatar/cartoon", headers=h, json={"image": PNG, "agree": True})
+    assert r.status_code == 503 and "준비 중" in r.json()["detail"]
+    assert tried == ["gpt-image-1", "gpt-image-1-mini"]
+    # 실패는 횟수로 세지 않는다
+    assert client.get("/routine/avatar/cartoon", headers=h).json()["quota"]["used"] == 0

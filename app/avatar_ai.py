@@ -82,20 +82,30 @@ def make_cartoon(raw: bytes, mime: str) -> tuple[bytes, str]:
     if budget > 0 and usage.cost_today() >= budget:
         raise HTTPException(503, "오늘 AI 사용량이 많아서 그림 만들기를 잠시 쉬어요. 내일 다시 해 주세요.")
     p = provs[0]
-    model = env("OPENAI_IMAGE_MODEL", "gpt-image-1")
     ext = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}[mime]
-    data = {"model": model, "prompt": PROMPT, "size": "1024x1024", "quality": env("OPENAI_IMAGE_QUALITY", "medium"),
-            "output_format": "webp", "output_compression": "80", "n": "1"}
-    try:
-        resp = httpx.post(f"{p.base_url}/images/edits", data=data, files={"image": (f"selfie.{ext}", raw, mime)},
-                          headers={"Authorization": f"Bearer {p.api_key}"}, timeout=120)
-    except httpx.HTTPError:
+    # 기본 모델을 못 쓰는 계정(조직 인증 전 등)이면 다음 모델로
+    models = list(dict.fromkeys([env("OPENAI_IMAGE_MODEL", "gpt-image-1"), "gpt-image-1-mini"]))
+    resp, model = None, models[0]
+    for model in models:
+        data = {"model": model, "prompt": PROMPT, "size": "1024x1024", "quality": env("OPENAI_IMAGE_QUALITY", "medium"),
+                "output_format": "webp", "output_compression": "80", "n": "1"}
+        try:
+            resp = httpx.post(f"{p.base_url}/images/edits", data=data, files={"image": (f"selfie.{ext}", raw, mime)},
+                              headers={"Authorization": f"Bearer {p.api_key}"}, timeout=120)
+        except httpx.HTTPError:
+            usage.record(p.name, model, "avatar", error=True)
+            raise HTTPException(502, "그림을 만들지 못했어요. 잠시 후 다시 해 주세요.") from None
+        text = (getattr(resp, "text", "") or "")[:400]
+        if resp.status_code < 400:
+            break
         usage.record(p.name, model, "avatar", error=True)
-        raise HTTPException(502, "그림을 만들지 못했어요. 잠시 후 다시 해 주세요.") from None
+        log.warning("avatar cartoon failed model=%s status=%s body=%s", model, resp.status_code, " ".join(text.split()))
+        no_model = resp.status_code in (400, 403, 404) and ("does not exist" in text or "verif" in text or "model" in text and "access" in text)
+        if not no_model:
+            break
+    else:
+        raise HTTPException(503, "AI 그림 만들기는 준비 중이에요. 조금만 기다려 주세요. (닮은 아바타 자동 맞추기는 지금 쓸 수 있어요)")
     if resp.status_code >= 400:
-        usage.record(p.name, model, "avatar", error=True)
-        text = (getattr(resp, "text", "") or "")[:300]
-        log.warning("avatar cartoon failed status=%s body=%s", resp.status_code, text)
         if resp.status_code == 400 and ("safety" in text or "moderation" in text):
             raise HTTPException(422, "이 사진으로는 그림을 만들 수 없어요. 얼굴이 잘 보이는 다른 셀카로 해 주세요.")
         raise HTTPException(502, "그림을 만들지 못했어요. 잠시 후 다시 해 주세요.")
