@@ -458,7 +458,11 @@ def find_products(q: str, limit: int = 20, _user: User = Depends(current_user), 
         if lst.id not in used:
             out.append({"id": None, "name": lst.name, "brand": lst.brand, "source": "shared", "functions": "", "usage": "",
                         "ingredients": json.loads(lst.ingredients)})
-    return {"products": out[:limit]}
+    # 우리 DB에 없는 일반 화장품: 네이버 쇼핑 검색 (키가 있을 때만, 이미 찾은 제품과 겹치면 뺀다)
+    from . import shop
+    have = {re.sub(r"\s+", "", (o["name"] or "").lower()) for o in out}
+    shop_items = [s for s in shop.search(q, 10) if re.sub(r"\s+", "", s["name"].lower()) not in have]
+    return {"products": out[:limit], "shop": shop_items, "shop_enabled": shop.enabled()}
 
 
 @app.get("/products/{product_id}", tags=["제품"])

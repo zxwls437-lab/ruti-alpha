@@ -391,16 +391,24 @@ $('findForm').addEventListener('submit', async e => {
   const q = e.target.q.value.trim(); if (q.length < 2) return;
   $('findList').replaceChildren(el('p', {class: 'muted'}, '찾는 중…'));
   try {
-    const {products} = await api('/products/find?q=' + encodeURIComponent(q));
-    $('findList').replaceChildren(...(products.length ? products.map(p => el('button', {type: 'button', class: 'hist find-row', onclick: () => productSheet(p)},
-      RUTI.art.product(p, {size: 34}),
+    const {products, shop = []} = await api('/products/find?q=' + encodeURIComponent(q));
+    const row = p => el('button', {type: 'button', class: 'hist find-row', onclick: () => productSheet(p)},
+      p.image ? el('img', {src: p.image, alt: '', class: 'shop-thumb', loading: 'lazy', referrerPolicy: 'no-referrer'}) : RUTI.art.product(p, {size: 34}),
       el('span', {class: 'hist-name'}, p.source === 'mfds' ? p.name : [p.brand, p.name].filter(Boolean).join(' · ')),
-      el('span', {class: 't ' + (p.ingredients.length ? 'green' : 'gray')}, p.ingredients.length ? '성분 있음' : (p.functions ? '기능성' : '정보')))) :
+      el('span', {class: 't ' + (p.ingredients.length ? 'green' : 'gray')}, p.ingredients.length ? '성분 있음' : p.source === 'shop' ? '성분 찍기' : (p.functions ? '기능성' : '정보')));
+    const rows = products.map(row);
+    // 우리 DB에 없는 일반 화장품: 네이버 쇼핑 검색 결과
+    if (shop.length) rows.push(el('p', {class: 'find-sub'}, '🛍 쇼핑에서 찾은 제품 · 성분표를 찍으면 바로 분석해요'), ...shop.map(row),
+      el('p', {class: 'muted', style: 'font-size:11.5px;margin:4px 0 0'}, '쇼핑 정보 제공: 네이버 쇼핑'));
+    $('findList').replaceChildren(...(rows.length ? rows :
       [el('p', {class: 'muted'}, '찾는 제품이 없어요. 뒷면 성분표를 찍어 주시면 다음 분들도 찾을 수 있어요.')]));
   } catch (err) { $('findList').replaceChildren(el('p', {class: 'error'}, err.message)); }
 });
 function productSheet(p){
-  const s = RUTI.sheet(el('div', {class: 'sheet-art'}, RUTI.art.product(p, {size: 96})), el('h2', {style: 'margin:4px 0 2px'}, p.name), el('p', {class: 'muted', style: 'margin:0 0 10px'}, p.source === 'mfds' ? (p.brand ? '식약처 신고 회사: ' + p.brand : '') : (p.brand || '')),
+  const s = RUTI.sheet(el('div', {class: 'sheet-art'}, p.image ? el('img', {src: p.image, alt: p.name, class: 'shop-photo', referrerPolicy: 'no-referrer'}) : RUTI.art.product(p, {size: 96})),
+    el('h2', {style: 'margin:4px 0 2px'}, p.name),
+    el('p', {class: 'muted', style: 'margin:0 0 10px'}, p.source === 'mfds' ? (p.brand ? '식약처 신고 회사: ' + p.brand : '')
+      : p.source === 'shop' ? [p.brand, p.category, p.price ? '최저 ' + p.price.toLocaleString() + '원' : ''].filter(Boolean).join(' · ') : (p.brand || '')),
     p.functions ? el('p', {style: 'margin:0 0 6px'}, '✨ ' + p.functions) : '',
     p.ingredients.length ? el('p', {class: 'muted', style: 'margin:0 0 10px;font-size:13px'}, `전성분 ${p.ingredients.length}개가 등록돼 있어요`)
       : el('p', {class: 'muted', style: 'margin:0 0 10px;font-size:13px'}, '아직 전성분이 없어요. 뒷면을 찍으면 내 피부에 맞는지 볼 수 있어요.'),
