@@ -4,6 +4,7 @@
 순서(세안 → 토너 → 에센스 → 세럼 → 보습 → 선크림)와 피부 타입·고민별 성분 안내 수준이며 의료 판단이 아니다.
 """
 import json
+import re
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -407,6 +408,7 @@ def my_avatar(user: User = Depends(current_user), db: Session = Depends(get_db))
     check_days = set(db.scalars(select(RoutineCheck.day).where(RoutineCheck.user_id == user.id)))
     st = avatar_state(memories, logs, check_days, datetime.now(KST))
     st["style"] = parse_style(user.avatar_style)
+    st["look"] = parse_look(user.avatar_look, st["style"])
     return st
 
 
@@ -436,6 +438,46 @@ class AvatarStyleIn(BaseModel):
     hair_color: str = "brown"
     acc: str = "none"
     bg: str = "mint"
+
+
+# 꾸미기 v2: RUTI 기본 그림 + 외부 아바타 라이브러리(DiceBear) 스타일. 값은 화면에서 그림 부품 이름으로만 쓰인다
+LOOK_KINDS = ("ruti", "adventurer", "lorelei")
+LOOK_BG = ("mint", "pink", "sky", "butter", "lavender", "peach", "gray", "green")
+LOOK_KEYS = ("skin", "hair", "hair_color", "acc", "hairColor", "skinColor", "eyes", "eyebrows", "mouth", "glasses",
+             "earrings", "features", "head", "nose", "hairAccessories", "freckles", "beard")
+_LOOK_VALUE = re.compile(r"^[a-z0-9]{1,16}$")
+
+
+def parse_look(raw: str, style: dict) -> dict:
+    try:
+        data = json.loads(raw or "")
+    except ValueError:
+        data = None
+    if not isinstance(data, dict) or data.get("kind") not in LOOK_KINDS:
+        # 예전(1차) 꾸미기를 이어받는다
+        return {"kind": "ruti", "bg": style["bg"], "o": {k: style[k] for k in ("skin", "hair", "hair_color", "acc")}}
+    o = data.get("o") if isinstance(data.get("o"), dict) else {}
+    return {"kind": data["kind"], "bg": data.get("bg") if data.get("bg") in LOOK_BG else "mint",
+            "o": {k: v for k, v in o.items() if k in LOOK_KEYS and isinstance(v, str) and _LOOK_VALUE.match(v)}}
+
+
+class AvatarLookIn(BaseModel):
+    kind: str
+    bg: str = "mint"
+    o: dict[str, str] = Field(default_factory=dict)
+
+
+@router.put("/avatar/look")
+def save_avatar_look(body: AvatarLookIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if body.kind not in LOOK_KINDS or body.bg not in LOOK_BG:
+        raise HTTPException(422, "고를 수 없는 스타일이에요")
+    bad = [k for k, v in body.o.items() if k not in LOOK_KEYS or not _LOOK_VALUE.match(v)]
+    if bad or len(body.o) > len(LOOK_KEYS):
+        raise HTTPException(422, "고를 수 없는 값이에요")
+    look = {"kind": body.kind, "bg": body.bg, "o": body.o}
+    user.avatar_look = json.dumps(look, separators=(",", ":"))
+    db.commit()
+    return {"look": look}
 
 
 @router.put("/avatar/style")

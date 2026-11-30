@@ -187,6 +187,7 @@ let avatar = null;
 async function loadAvatar(){
   try { avatar = await api('/routine/avatar'); } catch { return; }
   const a = avatar;
+  if (a.look && a.look.kind !== 'ruti') await RUTI.art.ensureDice();  // 꾸민 그림 파일을 받은 뒤에 그린다
   $('avCard').classList.remove('hidden');
   $('avArt').replaceChildren(RUTI.art.avatar(a, {size: 92}));
   $('avLevel').textContent = `Lv.${a.level} ${a.level_name}`;
@@ -210,34 +211,94 @@ function avatarSheet(){
       '아바타 얼굴은 내가 고른 피부 고민과 "오늘 피부는 어때요?" 기록대로 바뀌어요. 예측이나 효과 보장이 아니라 내 기록을 그림으로 보여주는 거예요. ' +
       '레벨은 루틴을 체크하고 피부를 기록한 날이 쌓일수록 올라가요 (Lv.2 반짝이, Lv.4 꽃핀, Lv.6 왕관, Lv.8 별빛).'));
 }
-// 아바타 꾸미기: 고르는 즉시 미리보기, 저장하면 홈 그림도 바뀐다
-function avatarEditor(){
+// 아바타 꾸미기: 스타일 3가지(RUTI 기본 · 일러스트 Adventurer · 선화 Lorelei) × 부위별 그림 고르기, 고르는 즉시 미리보기
+const SKINS = ['fbe3d3', 'f2d3b1', 'e8b48f', 'ecad80', 'c98b5e', '9e5622', '763900'];
+const HAIRS = ['0e0e0e', '2e2a2a', '562306', '6a4e35', '796a45', 'ac6511', 'cb6820', 'b9a05f', 'e5d7a3', 'afafaf', 'ab2a18', 'dba3be', '85c2c6', '592454', '3eac2c'];
+const vlist = (p, n, pad = 2) => Array.from({length: n}, (_, i) => p + String(i + 1).padStart(pad, '0'));
+const LOOK_PARTS = {
+  ruti: [['skin', '피부', 'color', Object.keys(RUTI.art.AV.skin)], ['hair', '머리', 'thumb', Object.keys(RUTI.art.AV.hair)],
+    ['hair_color', '머리색', 'color', Object.keys(RUTI.art.AV.hair_color)], ['acc', '액세서리', 'thumb', Object.keys(RUTI.art.AV.acc)]],
+  adventurer: [['skinColor', '피부', 'color', SKINS], ['hair', '머리', 'thumb', [...vlist('short', 19), ...vlist('long', 26)]],
+    ['hairColor', '머리색', 'color', HAIRS], ['eyes', '눈', 'thumb', vlist('variant', 26)], ['eyebrows', '눈썹', 'thumb', vlist('variant', 15)],
+    ['mouth', '입', 'thumb', vlist('variant', 30)], ['glasses', '안경', 'thumb', ['none', ...vlist('variant', 5)]],
+    ['earrings', '귀걸이', 'thumb', ['none', ...vlist('variant', 6)]], ['features', '포인트', 'thumb', ['none', 'blush', 'freckles', 'birthmark', 'mustache']]],
+  lorelei: [['skinColor', '피부', 'color', SKINS], ['hair', '머리', 'thumb', vlist('variant', 48)], ['hairColor', '머리색', 'color', HAIRS],
+    ['head', '얼굴형', 'thumb', vlist('variant', 4)], ['eyes', '눈', 'thumb', vlist('variant', 24)], ['eyebrows', '눈썹', 'thumb', vlist('variant', 13)],
+    ['nose', '코', 'thumb', vlist('variant', 6)], ['mouth', '입', 'thumb', [...vlist('happy', 18), ...vlist('sad', 9)]],
+    ['glasses', '안경', 'thumb', ['none', ...vlist('variant', 5)]], ['earrings', '귀걸이', 'thumb', ['none', ...vlist('variant', 3)]],
+    ['hairAccessories', '꽃장식', 'thumb', ['none', 'flowers']], ['freckles', '주근깨', 'thumb', ['none', 'variant01']], ['beard', '수염', 'thumb', ['none', ...vlist('variant', 2)]]],
+};
+// 처음 고를 때 무난한 얼굴 (랜덤 seed 그대로면 콧수염 같은 게 나올 수 있어서)
+const LOOK_START = {
+  ruti: {skin: 'light', hair: 'bob', hair_color: 'brown', acc: 'none'},
+  adventurer: {skinColor: 'f2d3b1', hair: 'long12', hairColor: '562306', eyes: 'variant03', eyebrows: 'variant12', mouth: 'variant30', glasses: 'none', earrings: 'none', features: 'blush'},
+  lorelei: {skinColor: 'fbe3d3', hair: 'variant12', hairColor: '562306', head: 'variant01', eyes: 'variant01', eyebrows: 'variant01', nose: 'variant01', mouth: 'happy01'},
+};
+const LOOK_NAMES = {ruti: 'RUTI 기본', adventurer: '일러스트', lorelei: '선화'};
+async function avatarEditor(){
   const a = avatar; if (!a) return;
-  const AV = RUTI.art.AV, pick = Object.assign({}, a.style || {});
-  const preview = el('div', {class: 'av-edit-preview'});  // 고르는 동안 위에 붙어 있게
-  const draw = () => preview.replaceChildren(RUTI.art.avatar(Object.assign({}, a, {style: pick}), {size: 150}));
-  const label = v => Array.isArray(v) ? v[1] : v;
-  const row = (key, title) => {
-    const chips = Object.entries(AV[key]).map(([val, v]) => {
-      const b = el('button', {type: 'button', class: 'chip-toggle', 'aria-pressed': String(pick[key] === val)},
-        Array.isArray(v) && key !== 'hair' && key !== 'acc' ? el('span', {class: 'av-dot', style: `background:${v[0]}`}) : null, label(v));
-      b.onclick = () => { pick[key] = val; chips.forEach(c => c.setAttribute('aria-pressed', String(c === b))); draw(); };
+  const ok = await RUTI.art.ensureDice();
+  const cur = RUTI.art.lookOf(a), saved = {};
+  saved[cur.kind] = Object.assign({}, LOOK_START[cur.kind], cur.o);
+  const pick = {kind: cur.kind, bg: cur.bg || 'mint', o: saved[cur.kind]};
+  let part = 0;
+  const thumb = o => RUTI.art.avatar({look: {kind: pick.kind, bg: pick.bg, o}}, {size: 64, plain: true});
+  const preview = el('div', {class: 'av-edit-preview'});
+  const kinds = el('div', {class: 'av-kinds', role: 'tablist'});
+  const tabs = el('div', {class: 'av-tabs', role: 'tablist'});
+  const grid = el('div', {class: 'av-grid'});
+  const draw = () => preview.replaceChildren(RUTI.art.avatar({look: pick}, {size: 140, plain: true}));
+  function drawKinds(){
+    kinds.replaceChildren(...Object.keys(LOOK_PARTS).filter(k => k === 'ruti' || ok).map(k =>
+      el('button', {type: 'button', role: 'tab', 'aria-selected': String(pick.kind === k), onclick: () => {
+        saved[pick.kind] = pick.o; pick.kind = k; pick.o = saved[k] || Object.assign({}, LOOK_START[k]); part = 0; all();
+      }}, LOOK_NAMES[k])));
+  }
+  function parts(){ return [...LOOK_PARTS[pick.kind], ['bg', '배경', 'color', Object.keys(RUTI.art.AV.bg)]]; }
+  function drawTabs(){
+    tabs.replaceChildren(...parts().map(([, title], i) =>
+      el('button', {type: 'button', role: 'tab', 'aria-selected': String(i === part), onclick: () => { part = i; drawTabs(); drawGrid(); }}, title)));
+  }
+  function drawGrid(){
+    const [key, title, type, vals] = parts()[part];
+    const now = key === 'bg' ? pick.bg : pick.o[key];
+    grid.className = 'av-grid' + (type === 'color' ? ' colors' : '');
+    grid.replaceChildren(...vals.map((v, i) => {
+      const color = key === 'bg' ? RUTI.art.AV.bg[v][0] : pick.kind === 'ruti' && type === 'color' ? RUTI.art.AV[key][v][0] : '#' + v;
+      const name = key === 'bg' ? RUTI.art.AV.bg[v][1] : pick.kind === 'ruti' ? [].concat(RUTI.art.AV[key][v]).slice(-1)[0] : v === 'none' ? '없음' : `${title} ${i + (vals[0] === 'none' ? 0 : 1)}`;
+      const b = el('button', {type: 'button', class: 'av-opt', 'aria-pressed': String(now === v), 'aria-label': name, title: name},
+        type === 'color' ? el('span', {class: 'av-swatch', style: `background:${color}`}) : v === 'none' ? el('span', {class: 'av-none'}, '없음') : thumb(Object.assign({}, pick.o, {[key]: v})));
+      b.onclick = () => {
+        if (key === 'bg') pick.bg = v; else pick.o[key] = v;
+        grid.querySelectorAll('.av-opt').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+        draw(); if (type === 'color' && key !== 'bg') drawGrid();
+      };
       return b;
-    });
-    return [el('h3', {class: 'av-edit-h'}, title), el('div', {class: 'chip-row av-edit-row'}, ...chips)];
+    }));
+  }
+  function all(){ drawKinds(); drawTabs(); drawGrid(); draw(); }
+  const dice = el('button', {type: 'button', class: 'btn secondary av-random'}, '🎲 랜덤');
+  dice.onclick = () => {
+    for (const [key, , , vals] of LOOK_PARTS[pick.kind]) pick.o[key] = vals[Math.floor(Math.random() * vals.length)];
+    if (pick.kind === 'adventurer' && Math.random() < .8) pick.o.features = Math.random() < .5 ? 'blush' : 'none';  // 콧수염은 가끔만
+    if (pick.kind === 'lorelei' && Math.random() < .8) pick.o.beard = 'none';
+    pick.bg = Object.keys(RUTI.art.AV.bg)[Math.floor(Math.random() * 8)];
+    drawGrid(); draw();
   };
   const msg = el('p', {class: 'muted', role: 'status', style: 'text-align:center;min-height:1.2em;margin:6px 0 0'});
-  const save = el('button', {type: 'button', class: 'btn', style: 'width:100%;margin-top:10px'}, '저장하기');
-  const s = RUTI.sheet(el('h2', {style: 'margin:4px 0 6px;text-align:center'}, '아바타 꾸미기'), preview,
-    ...row('skin', '피부색'), ...row('hair', '머리 모양'), ...row('hair_color', '머리 색'), ...row('acc', '액세서리'), ...row('bg', '배경'),
-    save, msg,
-    el('p', {class: 'muted', style: 'font-size:12px;line-height:1.5;margin-top:8px'}, '여드름·붉은기 같은 표시는 꾸미기와 상관없이 내 피부 기록대로 나와요.'));
-  draw();
+  const save = el('button', {type: 'button', class: 'btn', style: 'width:100%;margin-top:12px'}, '저장하기');
+  const s = RUTI.sheet(
+    el('div', {class: 'av-edit-top'}, preview, el('div', {class: 'av-edit-side'}, el('h2', {style: 'margin:0 0 8px'}, '아바타 꾸미기'), dice)),
+    kinds, tabs, grid, save, msg,
+    el('p', {class: 'muted', style: 'font-size:11.5px;line-height:1.5;margin-top:8px'},
+      '여드름·붉은기 같은 표시는 꾸미기와 상관없이 내 피부 기록대로 나와요. ',
+      ok ? '그림: DiceBear · "Adventurer"·"Lorelei" by Lisa Wischofsky (Adventurer는 CC BY 4.0)' : '인터넷이 느려서 RUTI 기본 그림만 꾸밀 수 있어요.'));
+  all();
   save.onclick = async () => {
     save.disabled = true; msg.textContent = '저장하는 중…';
     try {
-      const r = await api('/routine/avatar/style', {method: 'PUT', body: pick});
-      avatar.style = r.style; $('avArt').replaceChildren(RUTI.art.avatar(avatar, {size: 92}));
+      const r = await api('/routine/avatar/look', {method: 'PUT', body: pick});
+      avatar.look = r.look; $('avArt').replaceChildren(RUTI.art.avatar(avatar, {size: 92}));
       s.close(); RUTI.toast('아바타를 저장했어요 ✨');
     } catch (e) { msg.textContent = '저장하지 못했어요. 잠시 후 다시 해 주세요.'; save.disabled = false; }
   };

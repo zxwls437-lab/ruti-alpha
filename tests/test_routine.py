@@ -169,3 +169,17 @@ def test_avatar_style_saves_and_rejects_unknown(client):
     assert client.put("/routine/avatar/style", headers=h, json={"hair": "<script>"}).status_code == 422
     assert routine.parse_style('{"hair":"long","x":1}')["hair"] == "long"
     assert routine.parse_style("not json")["skin"] == "light"
+
+
+def test_avatar_look_v2(client):
+    h = signup(client, "avlook")
+    # 예전 꾸미기를 이어받는다
+    client.put("/routine/avatar/style", headers=h, json={"skin": "tan", "hair": "long", "hair_color": "black", "acc": "band", "bg": "pink"})
+    look = client.get("/routine/avatar", headers=h).json()["look"]
+    assert look == {"kind": "ruti", "bg": "pink", "o": {"skin": "tan", "hair": "long", "hair_color": "black", "acc": "band"}}
+    body = {"kind": "adventurer", "bg": "lavender", "o": {"hair": "long05", "hairColor": "562306", "eyes": "variant12", "glasses": "none"}}
+    assert client.put("/routine/avatar/look", headers=h, json=body).status_code == 200
+    assert client.get("/routine/avatar", headers=h).json()["look"] == body
+    assert client.put("/routine/avatar/look", headers=h, json={"kind": "evil", "o": {}}).status_code == 422
+    assert client.put("/routine/avatar/look", headers=h, json={"kind": "lorelei", "o": {"hair": "<svg onload=x>"}}).status_code == 422
+    assert client.put("/routine/avatar/look", headers=h, json={"kind": "lorelei", "o": {"onclick": "x"}}).status_code == 422

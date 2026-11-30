@@ -127,3 +127,4 @@
 - 2026-11-28: 화면 단순화(홈 하늘 카드·루틴 추천 접기), 컴퓨터 화면(위쪽 메뉴·배경·랜딩·두 칸), 상담 RUTI 얼굴·즉시 인사,
   보안: 운영에서 /docs 숨김(`RUTI_ENABLE_DOCS=1`로 켬), HSTS, `errors.watch` 보안 감시(관리자 '오류·보안 기록' 🛡).
   로그 분석 결과(11/25~27, 1,075건) 공격 흔적 없음.
+- 2026-11-30: 아바타 꾸미기 v2 — DiceBear(오픈소스, app/static/avatars.js에 core+Adventurer+Lorelei만 묶음, 출처는 꾸미기 창 아래 표기) + RUTI 기본 그림. 저장: users.avatar_look(JSON), PUT /routine/avatar/look (값은 영문 소문자·숫자만 허용). 여드름 등 피부 표시는 스타일별 얼굴 기준점(art.js FACE)에 겹쳐 그림. 서버 응답 gzip 압축 추가. 다시 묶기: npm i @dicebear/core@9.4.2 @dicebear/adventurer@9.4.2 @dicebear/lorelei@9.4.2 후 esbuild로 iife 번들 (window.RUTIDiceBear).
