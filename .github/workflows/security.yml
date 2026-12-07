@@ -26,8 +26,7 @@ jobs:
         run: pip-audit -r requirements.txt
       - name: 위험한 코드 패턴 (중간 이상)
         run: bandit -q -r app -ll
-      - name: "실수로 올린 비밀키 (처음에는 알림만, 예전 기록 확인 후 막기로 바꾸기)"
-        continue-on-error: true
+      - name: 실수로 올린 비밀키
         run: |
           curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz | tar -xz gitleaks
           ./gitleaks detect --source . --no-banner --redact -v
