@@ -395,3 +395,6 @@ html[data-season="xmas"] .topbar b{color:#1F6B4F}
 .sk-nav-next{min-height:52px;font-size:16px}
 .sk-sheet .sk-help{min-height:52px;padding:8px 12px;margin:4px 0 10px}.sk-sheet .sk-help-icon{width:32px;height:32px;font-size:16px}.sk-sheet .sk-help-text b{font-size:15px}
 .sk-sheet .sk-pick{min-height:54px}
+.sk-sheet.quizzing .sk-top,.sk-sheet.quizzing .sk-nav{display:none}
+.sk-qsub{margin:-4px 0 12px;font-size:13.5px;color:var(--muted)}
+.sk-sheet .sk-q{font-size:18px;font-weight:800;line-height:1.4}
