@@ -92,7 +92,45 @@
     hello.after(card);
   }
 
+  // ---------- 이번 시즌 추천 (내 피부 정보 + 계절, 규칙) ----------
+  const PICK_IC = {cream: '🧴', oil: '💧', serum: '💧', calm: '🌿', sun: '☀️', cleanser: '🫧', brighten: '✨', wrinkle: '🌙', bha: '🫧', pha: '🍃'};
+  async function picks(){
+    if (location.pathname !== '/home' && location.pathname !== '/') return;
+    if (document.querySelector('.season-picks') || !R.api || !R.token) return;
+    let r; try { r = await R.api('/routine/season?season=' + key); } catch { return; }
+    const anchor = document.querySelector('.season-card') || document.querySelector('#app .hello'); if (!anchor || !r.picks || !r.picks.length) return;
+    const who = r.skin ? `${r.skin} 피부` : '내 피부';
+    const box = R.el('section', {class: 'season-picks card'},
+      R.el('div', {class: 'sp-head'}, R.el('div', {}, R.el('span', {class: 'sp-kicker'}, `${S.name} 시즌 추천`), R.el('h3', {}, `${who}에 맞춘 이번 시즌 화장품`)),
+        R.el('span', {class: 'sp-count'}, r.picks.length + '가지')),
+      ...r.picks.map(p => R.el('button', {type: 'button', class: 'sp-row', onclick: () => pickSheet(p)},
+        R.el('span', {class: 'sp-ic', 'aria-hidden': 'true'}, PICK_IC[p.key] || '🧴'),
+        R.el('span', {class: 'sp-txt'}, R.el('b', {}, p.title), R.el('span', {}, p.look_for.length ? p.look_for.slice(0, 3).join(' · ') : p.why)),
+        R.el('span', {class: 'sp-go', 'aria-hidden': 'true'}, '›'))),
+      r.needs_skin_info ? R.el('a', {class: 'sp-more', href: '/mypage'}, '내 피부 정보를 고르면 더 딱 맞게 골라 드려요 ›') : null);
+    anchor.after(box);
+  }
+  function pickSheet(p){
+    const list = R.el('div', {});
+    R.sheet(R.el('span', {class: 'sp-kicker'}, `${S.name} 시즌 추천`), R.el('h2', {style: 'margin:2px 0 8px'}, p.title),
+      R.el('p', {style: 'line-height:1.65'}, p.why),
+      p.look_for.length ? R.el('div', {class: 'sp-look'}, R.el('b', {}, '이 성분을 찾아보세요'), R.el('div', {}, ...p.look_for.map(f => R.el('span', {class: 'tag'}, f)))) : null,
+      list,
+      R.el('a', {class: 'sp-cta', href: '/scan'}, '내 제품 뒷면 찍어서 확인하기'),
+      R.el('p', {class: 'muted', style: 'font-size:12.5px;margin-top:10px'}, '광고가 아니라 계절과 내 피부 정보로 고른 일반적인 안내예요. 새 제품은 팔 안쪽에 먼저 발라 보세요.'));
+    if (p.examples) {
+      list.append(R.el('p', {class: 'muted'}, '제품 예시를 찾는 중…'));
+      R.api('/routine/examples?kind=' + p.examples).then(r => {
+        const items = (r.products || []).slice(0, 5);
+        list.replaceChildren(...(items.length ? [R.el('b', {class: 'sp-exh'}, '식약처에 신고된 제품 예시'),
+          ...items.map(x => R.el('button', {type: 'button', class: 'sp-ex', onclick: () => R.openShop && R.openShop(x)},
+            R.art && R.art.product ? R.art.product(x, {size: 34}) : null,
+            R.el('span', {class: 'sp-txt'}, R.el('b', {}, x.name), R.el('span', {}, x.brand || x.functions || '')), R.el('span', {class: 'sp-go'}, '구매처')))] : []));
+      }).catch(() => list.replaceChildren());
+    }
+  }
+
   decorate(); startFx();
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { decorate(); banner(); }); else banner();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { decorate(); banner(); picks(); }); else { banner(); picks(); }
   R.season = {key, name: S.name, startFx, stopFx};
 })();

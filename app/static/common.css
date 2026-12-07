@@ -342,3 +342,25 @@ html[data-season] body.app{background-attachment:fixed}
 html[data-season="xmas"] .topbar b{color:#1F6B4F}
 }
 @media (prefers-color-scheme:dark){body::before{display:none}}
+
+/* 이번 시즌 추천 */
+.season-picks{display:flex;flex-direction:column;gap:2px;padding:18px 16px 12px}
+.sp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin:0 4px 8px}
+.sp-head h3{margin:2px 0 0;font-size:17px;letter-spacing:-.02em}
+.sp-kicker{display:inline-block;font-size:12px;font-weight:800;color:var(--brand)}
+.sp-count{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--brand);background:var(--soft);padding:4px 10px;border-radius:999px}
+.sp-row,.sp-ex{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:10px 6px;background:none;border:0;border-radius:16px;color:var(--text);text-align:left;font:inherit;cursor:pointer}
+.sp-row:hover,.sp-ex:hover{background:var(--fill)}
+.sp-row+.sp-row{border-top:1px solid var(--edge);border-radius:0}
+.sp-ic{flex:0 0 42px;height:42px;display:grid;place-items:center;border-radius:14px;background:var(--soft);font-size:20px}
+.sp-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.sp-txt b{font-size:15px;font-weight:700}
+.sp-txt span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-go{flex:0 0 auto;color:var(--muted);font-size:13px;font-weight:600}
+.sp-row .sp-go{font-size:22px;font-weight:400}
+.sp-more{display:block;margin:6px 4px 2px;font-size:13px;font-weight:600;color:var(--brand);text-decoration:none}
+.sp-look{background:var(--fill);border-radius:16px;padding:12px 14px;margin:4px 0 12px}
+.sp-look b{display:block;font-size:13px;margin-bottom:6px}.sp-look .tag{margin:0 6px 6px 0}
+.sp-exh{display:block;font-size:13px;margin:4px 0 2px}
+@media (min-width:900px){#app .season-picks{grid-column:1;grid-row:4 / span 3;align-self:start;margin:0}#app:has(.season-picks) .sky{grid-row:3}}
+.sp-cta{display:flex;justify-content:center;align-items:center;min-height:50px;border-radius:var(--r-btn);background:var(--brand);color:var(--on-brand);font-weight:700;text-decoration:none;margin-top:8px}

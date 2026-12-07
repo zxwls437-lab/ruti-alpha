@@ -202,3 +202,26 @@ def test_first_finder_badge_only_for_first_photo_registration(client):
     a2 = client.get("/routine/avatar", headers=h2).json()
     assert a1["first_finds"] == 1 and next(b for b in a1["badges"] if b["id"] == "finder1")["got"] and a1["xp"] == 15
     assert a2["first_finds"] == 0
+
+
+def test_season_picks_follow_season_and_skin():
+    keys = lambda s, m: [p["key"] for p in routine.season_picks(s, m)]  # noqa: E731
+    # 겨울: 건성은 장벽 크림 + 오일, 지성은 가벼운 젤크림, 둘 다 선크림
+    assert keys("xmas", ["피부 타입: 건성"]) == ["cream", "oil", "sun"]
+    assert routine.season_picks("winter", ["피부 타입: 지성"])[0]["title"] == "가벼운 수분 젤크림"
+    # 여름: 지성·트러블은 BHA, 민감하면 BHA 대신 순한 세럼, 선크림이 맨 앞
+    assert keys("summer", ["피부 타입: 지성", "고민: 트러블"]) == ["sun", "bha", "calm"]
+    summer_sensitive = routine.season_picks("summer", ["피부 타입: 지성", "피부 타입: 민감성"])
+    assert "bha" not in [p["key"] for p in summer_sensitive] and summer_sensitive[0]["examples"] == "sun_mild"
+    # 가을: 잡티 고민이면 미백 기능성 예시
+    assert routine.season_picks("autumn", ["고민: 잡티"])[1]["examples"] == "brighten"
+    # 피부 정보가 없어도 3가지
+    assert all(len(routine.season_picks(s, [])) == 3 for s in routine.SEASONS)
+
+
+def test_season_endpoint(client):
+    from tests.test_api import signup
+    headers = signup(client, "season1")
+    r = client.get("/routine/season?season=xmas", headers=headers)
+    assert r.status_code == 200 and len(r.json()["picks"]) == 3
+    assert client.get("/routine/season?season=nope", headers=headers).status_code == 404

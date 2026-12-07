@@ -498,3 +498,82 @@ def save_avatar_style(body: AvatarStyleIn, user: User = Depends(current_user), d
     user.avatar_style = json.dumps(data, separators=(",", ":"))
     db.commit()
     return {"style": data}
+
+
+# ---------- 계절 추천 (규칙) ----------
+# 계절마다 피부가 겪는 일(겨울 건조·봄 꽃가루·여름 피지·자외선·가을 환절기)에 내 피부 정보를 더해 3가지를 고른다.
+# AI가 아니라 고정 규칙이라 항상 같은 결과이고 비용이 들지 않는다. 식약처 기능성 제품이 있는 종류엔 예시를 붙인다.
+SEASONS = ("xmas", "winter", "spring", "summer", "autumn")
+
+
+def season_picks(season: str, memories: list[str]) -> list[dict]:
+    rec = recommend(memories)
+    text = " ".join(memories)
+    has = lambda *w: any(x in text for x in w)  # noqa: E731
+    skin = rec["skin"]
+    gentle = rec["sensitive"] or has("붉어짐", "홍조")
+    oily = skin in ("지성", "복합성") or has("피지", "번들")
+    acne = has("트러블", "여드름이")
+    dry = skin == "건성" or has("건조함", "속건조")
+    no_exfoliant = gentle or "각질 제거 성분(AHA·BHA)" in rec["avoid"]
+    sun = {"key": "sun", "title": "선크림 (SPF50+)", "look_for": ["징크옥사이드"] if gentle else [], "examples": "sun_mild" if gentle else "sun"}
+
+    def pick(key, title, look_for, why, examples=None):
+        return {"key": key, "title": title, "look_for": list(look_for), "why": why, "examples": examples}
+
+    out: list[dict] = []
+    if season in ("xmas", "winter"):
+        if oily and not dry:
+            out.append(pick("cream", "가벼운 수분 젤크림", ("히알루론산", "판테놀"),
+                            "겨울에도 번들거리는 피부는 무거운 크림보다 수분 젤크림이 편해요. 속은 촉촉하게, 겉은 가볍게요."))
+        else:
+            out.append(pick("cream", "장벽 보습 크림", ("세라마이드", "스쿠알란", "글리세린"),
+                            "찬 바람과 난방에 피부 수분이 쉽게 날아가요. 세라마이드 크림으로 보호막을 채워 주세요."))
+        if gentle:
+            out.append(pick("calm", "진정 크림·밤", ("판테놀", "병풀추출물"), "건조하면 예민함이 더 심해져요. 붉어지는 곳엔 진정 성분을 한 겹 더요."))
+        elif dry:
+            out.append(pick("oil", "페이스 오일 한두 방울", ("스쿠알란",), "크림에 오일 한 방울을 섞으면 밤새 수분이 덜 날아가요."))
+        elif oily:
+            out.append(pick("serum", "피지 관리 세럼", ("나이아신아마이드",), "겨울에도 T존 피지는 그대로예요. 가벼운 세럼으로 피지와 결을 같이 관리해요."))
+        else:
+            out.append(pick("serum", "수분 세럼", ("히알루론산", "판테놀"), "세안 직후 수분 세럼을 바르고 크림으로 덮으면 당김이 덜해요."))
+        out.append({**sun, "why": "겨울 햇빛도 피부를 늙게 해요. 눈에 반사되면 더 강해지니 겨울에도 아침엔 선크림이에요."})
+    elif season == "spring":
+        out.append(pick("cleanser", "약산성 클렌저", ("약산성",), "꽃가루·미세먼지가 많은 계절이라 저녁 세안이 중요해요. 순한 약산성으로 꼼꼼히요."))
+        out.append(pick("calm", "진정 세럼", ("판테놀", "병풀추출물"), "봄엔 바람·먼지로 피부가 예민해지기 쉬워요. 따가우면 진정 성분부터요."))
+        if has("잡티", "톤", "칙칙", "자국") and not gentle:
+            out.append(pick("brighten", "미백 기능성 세럼", ("나이아신아마이드",), "봄부터 햇빛이 세져서 잡티가 올라오기 쉬워요. 미백 기능성 세럼이 도움을 줄 수 있어요.", "brighten"))
+        else:
+            out.append({**sun, "why": "3월부터 자외선이 부쩍 세져요. 선크림을 아침 루틴 마지막에 꼭 넣어 주세요."})
+    elif season == "summer":
+        out.append({**sun, "title": "가볍고 덧바르기 쉬운 선크림", "why": "땀과 피지로 쉽게 지워져요. 2~3시간마다 덧바를 수 있게 가벼운 제형이 좋아요."})
+        if (oily or acne) and not no_exfoliant:
+            out.append(pick("bha", "BHA 토너·세럼 (주 2~3회)", ("살리실릭애씨드",), "여름엔 피지가 늘어 모공이 막히기 쉬워요. 주 2~3회만 써요."))
+        elif oily or acne:
+            out.append(pick("serum", "피지 관리 세럼", ("나이아신아마이드",), "피지와 결 관리에 도움을 줄 수 있는 순한 성분이에요."))
+        else:
+            out.append(pick("cream", "가벼운 수분 젤", ("히알루론산", "판테놀"), "에어컨 바람에 속은 건조해져요. 끈적이지 않는 수분 젤이 편해요."))
+        out.append(pick("calm", "진정 젤 (햇빛 본 날)", ("알로에베라잎추출물", "판테놀"), "햇빛을 오래 본 날 저녁엔 시원한 진정 젤로 열감을 가라앉혀요."))
+    else:  # autumn
+        out.append(pick("cream", "장벽 보습 크림", ("세라마이드", "판테놀"),
+                        "일교차가 크면 피부 장벽이 약해져요. 여름 젤보다 한 단계 촉촉한 크림으로 바꿀 때예요."))
+        if has("잡티", "톤", "칙칙", "자국") and not gentle:
+            out.append(pick("brighten", "미백 기능성 세럼", ("나이아신아마이드",), "여름 동안 생긴 잡티·자국을 가을에 관리하기 좋아요.", "brighten"))
+        elif has("주름", "탄력"):
+            out.append(pick("wrinkle", "주름개선 기능성 세럼", ("아데노신",), "건조해지면 잔주름이 더 보여요. 주름개선 기능성 세럼이 도움을 줄 수 있어요.", "wrinkle"))
+        elif not no_exfoliant:
+            out.append(pick("pha", "순한 각질 케어 (주 1회)", ("글루코노락톤",), "여름에 두꺼워진 각질을 순한 PHA로 주 1회만 정리해요."))
+        else:
+            out.append(pick("calm", "진정 세럼", ("판테놀", "병풀추출물"), "환절기엔 예민해지기 쉬워요. 새 제품은 한 번에 하나씩만요."))
+        out.append({**sun, "why": "가을 햇빛도 여전히 강해요. 선크림은 계절과 상관없이 아침 마지막 단계예요."})
+    return out[:3]
+
+
+@router.get("/season")
+def season_view(season: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if season not in SEASONS:
+        raise HTTPException(404, "알 수 없는 계절이에요.")
+    memories = _memories(db, user)
+    rec = recommend(memories)
+    return {"season": season, "picks": season_picks(season, memories), "skin": rec["skin"], "based_on": memories[:6],
+            "needs_skin_info": not memories}
