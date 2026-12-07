@@ -417,3 +417,11 @@ def test_typed_product_question_returns_that_type(client):
         assert names[0].startswith("아크네")  # 트러블 고민 → 아크네 제품 먼저
         assert [p["name"] for p in retrieval.candidate_products(db, "클렌징 오일 뭐가 좋아?", [], 5)] == ["호호바 클렌징오일"]
         assert all("선크림" not in p["name"] for p in retrieval.candidate_products(db, "수분크림 하나만", [], 5))
+
+
+def test_font_files_served_and_guarded(client):
+    r = client.get("/static/fonts/pretendard.css")
+    assert r.status_code == 200 and "Pretendard" in r.text
+    assert client.get("/static/fonts/PretendardVariable.subset.0.woff2").headers["content-type"] == "font/woff2"
+    assert client.get("/static/fonts/LICENSE.txt").status_code == 404
+    assert client.get("/static/fonts/..%2Fcommon.css").status_code == 404

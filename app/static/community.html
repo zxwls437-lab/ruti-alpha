@@ -3,21 +3,22 @@
 <title>RUTI 커뮤니티</title><link rel="stylesheet" href="/static/common.css">
 <style>
 .auth{max-width:380px;margin:40px auto}
-.ktitle{margin:0;font-size:22px;font-weight:600}
+.ktitle{margin:0;font-size:26px;font-weight:800;letter-spacing:-.035em}
 .ktabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-top:12px}.ktabs .chip-toggle{flex-shrink:0}
 button.small{min-height:40px;padding:4px 16px;font-size:14px;flex:0 0 auto}
 .actions{display:flex;gap:4px;margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
 .act{background:none;color:var(--muted);min-height:40px;padding:0 10px;font-weight:500;font-size:14px;border-radius:12px}
 .act.on{color:var(--brand);font-weight:700}.act.more{margin-left:auto;font-size:18px}
 .linkbtn{background:none;color:var(--muted);min-height:32px;padding:0 8px}
-.post{border:1px solid var(--line);border-radius:20px;padding:16px 16px 8px;margin-bottom:12px;background:var(--card)}
+.khead{margin:4px 0 12px}.khead .chip-toggle{background:var(--card)}.khead .chip-toggle[aria-pressed="true"]{background:var(--text);color:var(--card)}
+.post{border:0;box-shadow:var(--shadow);border-radius:22px;padding:16px 16px 8px;margin-bottom:12px;background:var(--card)}
 .post h3{margin:6px 0;font-size:16px}.post p{margin:6px 0;line-height:1.6;white-space:pre-wrap}
 .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .thumb{display:block;position:relative;border-radius:12px;overflow:hidden;margin:8px 0;background:#222;aspect-ratio:16/9}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .thumb span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:42px;text-shadow:0 2px 8px rgba(0,0,0,.5)}
 .pill{font-size:12px;padding:3px 9px;border-radius:12px;font-weight:600;background:var(--soft);color:var(--brand)}
-.pill.avoid{background:#FBE7E3;color:#A44A3F}.pill.check{background:#FCF1DE;color:#84601F}.pill.gray{background:var(--bg);color:var(--muted)}
+.pill.avoid{background:#FDECEA;color:#B3372E}.pill.check{background:#FFF3DA;color:#8A5A00}.pill.gray{background:var(--bg);color:var(--muted)}
 .comments{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 .comment{padding:6px 0;font-size:14px;line-height:1.5}
 </style></head><body>
@@ -32,9 +33,9 @@ button.small{min-height:40px;padding:4px 16px;font-size:14px;flex:0 0 auto}
   </form>
 
   <div id="app" class="hidden">
-    <section class="card">
-      <div class="row" style="justify-content:space-between"><h1 class="ktitle">커뮤니티</h1><button type="button" id="writeBtn" class="small">✏️ 글쓰기</button></div>
-      <form id="postForm" class="stack hidden" style="margin-top:12px">
+    <section class="khead">
+      <div class="row" style="justify-content:space-between"><h1 class="ktitle">커뮤니티</h1><button type="button" id="writeBtn" class="small">+ 글쓰기</button></div>
+      <form id="postForm" class="card stack hidden" style="margin:12px 0 0">
         <select name="kind" id="kindSel">
           <option value="question">질문</option><option value="talk">이야기</option><option value="video">유튜브 영상 공유</option>
         </select>

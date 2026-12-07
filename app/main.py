@@ -260,6 +260,18 @@ def static_file(name: str):
     return FileResponse(STATIC / name)
 
 
+_FONT = re.compile(r"^(PretendardVariable\.subset\.\d{1,3}\.woff2|pretendard\.css)$")
+
+
+@app.get("/static/fonts/{name}", include_in_schema=False)
+def font_file(name: str):
+    """Pretendard 글꼴 (SIL OFL 1.1). 필요한 글자 조각만 받아 간다."""
+    if not _FONT.match(name) or not (STATIC / "fonts" / name).is_file():
+        raise HTTPException(404)
+    media = "text/css" if name.endswith(".css") else "font/woff2"
+    return FileResponse(STATIC / "fonts" / name, media_type=media, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
 ICONS = {"icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png"}
 
 

@@ -3,14 +3,17 @@
 <title>RUTI 성분 분석</title><link rel="stylesheet" href="/static/common.css">
 <style>
 .auth{max-width:380px;margin:40px auto}
-.hello h1{margin:2px 0 0;font-size:24px;font-weight:600;letter-spacing:-.3px}
+.hello h1{margin:4px 0 2px;font-size:26px;font-weight:800;letter-spacing:-.035em}
 .skinbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:none;color:var(--text);padding:12px 0;min-height:44px;font-weight:400;width:100%;text-align:left}
-.skinbar b{color:var(--brand);font-size:14px}.skinbar .tag{margin:0;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:13px;padding:5px 12px}
-.hero{background:var(--soft);border-radius:28px;padding:20px;margin-bottom:16px;position:relative;overflow:hidden}
-.hero::before{content:"";position:absolute;right:-50px;top:-50px;width:170px;height:170px;border-radius:50%;background:color-mix(in srgb,var(--brand) 14%,transparent)}
+.skinbar b{color:var(--brand);font-size:14px}.skinbar .tag{margin:0;background:var(--card);border:1px solid var(--edge);color:var(--text);font-size:13px;padding:5px 12px}
+.hero{background:var(--brand);color:#fff;border-radius:26px;padding:22px;margin-bottom:12px;position:relative;overflow:hidden}
+@media (prefers-color-scheme:dark){.hero{background:#0F5C47}}
+.hero .shoot-sub,.hero .fine{color:rgba(255,255,255,.82)}.hero .fine a{color:#fff}.hero .linkish{color:#fff;text-decoration:underline;text-underline-offset:3px}
+.hero .error{color:#FFE1DC}.hero button:not(.linkish){background:#fff;color:var(--brand)}
+.hero::before{content:"";position:absolute;right:-30px;bottom:-60px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.08)}
 .shoot{display:flex;flex-direction:column;gap:12px;cursor:pointer;position:relative}
-.shoot-icon{width:56px;height:56px;border-radius:50%;background:var(--card);color:var(--brand);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(58,51,48,.08)}
-.shoot-title{display:block;font-size:22px;font-weight:700}.shoot-sub{display:block;color:var(--muted);font-size:14px;margin-top:4px}
+.shoot-icon{width:56px;height:56px;border-radius:18px;background:rgba(255,255,255,.18);color:#fff;display:flex;align-items:center;justify-content:center}
+.shoot-title{display:block;font-size:23px;font-weight:800;letter-spacing:-.03em}.shoot-sub{display:block;color:var(--muted);font-size:14px;margin-top:4px}
 .shoot img{max-width:100%;max-height:260px;border-radius:14px;display:block}
 .linkish{background:none;color:var(--brand);padding:8px 0;min-height:44px;font-weight:600;position:relative}
 .fine{font-size:12px;color:var(--muted);margin:4px 0 0;position:relative}
@@ -18,16 +21,16 @@
 .hist-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 14px}
 .chip{padding:6px 10px;border-radius:20px;font-size:13px;font-weight:600;background:var(--soft);color:var(--brand)}
-.chip.red{background:#FBE7E3;color:#A44A3F}.chip.orange{background:#FCF1DE;color:#84601F}.chip.gray{background:var(--bg);color:var(--muted)}
+.chip.red{background:#FDECEA;color:#B3372E}.chip.orange{background:#FFF3DA;color:#8A5A00}.chip.gray{background:var(--bg);color:var(--muted)}
 @media (prefers-color-scheme:dark){.chip.red{background:#4a1d20;color:#ff9aa1}.chip.orange{background:#46331a;color:#ffc874}}
-.ing{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
-.ing.red{border-color:#e6a1a6}.ing.orange{border-color:#e9c27e}
+.ing{border:0;background:var(--fill);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.ing.red{box-shadow:inset 3px 0 0 #E0786F}.ing.orange{box-shadow:inset 3px 0 0 #E2B865}
 .ing .head{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.ing .no{color:var(--muted);font-size:12px;min-width:22px}
 .ing details{margin-top:6px;font-size:13px;color:var(--muted)}.ing summary{cursor:pointer}
 .t{font-size:11px;padding:2px 7px;border-radius:20px;font-weight:600;white-space:nowrap;flex-shrink:0}
-.t.red{background:#FBEFEC;color:#9A5248}.t.orange{background:#FCF1DE;color:#84601F}.t.green{background:var(--soft);color:var(--brand)}.t.gray{background:var(--bg);color:var(--muted)}
+.t.red{background:#FDECEA;color:#B3372E}.t.orange{background:#FFF3DA;color:#8A5A00}.t.green{background:var(--soft);color:var(--brand)}.t.gray{background:var(--bg);color:var(--muted)}
 @media (prefers-color-scheme:dark){.t.red{background:#4a1d20;color:#ff9aa1}.t.orange{background:#46331a;color:#ffc874}}
-.verdict{border-radius:16px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--brand)}
+.verdict{border-radius:16px;padding:14px 16px;background:var(--card);border:1px solid var(--edge);border-left:5px solid var(--brand)}
 .verdict.good{border-left-color:#7FB29E}.verdict.check{border-left-color:#E2B865}.verdict.avoid{border-left-color:#D9897C}
 .vhead{display:flex;align-items:center;gap:10px;font-size:17px}.vicon{width:12px;height:12px;border-radius:50%;flex:0 0 12px;background:#7FB29E}
 .verdict.check .vicon{background:#E2B865}.verdict.avoid .vicon{background:#D9897C}
