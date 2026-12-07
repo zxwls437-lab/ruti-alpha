@@ -546,32 +546,86 @@ RUTI.skinType = {
   // 자가 테스트 8문항: 이마·코(T존)와 볼을 따로 보고(유분 +, 건조 -), 자극 반응을 따로 본다.
   // 피부과 설문들이 보는 기준(부위별 유분·당김·각질·모공, 제품·환경 자극 반응)을 바탕으로 만든 참고용이며 의학적으로 검증된 진단 도구가 아니다.
   // [질문, 왜 물어보나요, [[보기, 보기 설명, 점수], ...]]
+  // [질문, 보충 설명, [[보기, 보기 설명, 점수, 그림 상태], ...], 장면]
+  // 장면 그림: 어느 부위(이마·코 / 볼)를, 언제(세안 30분 뒤 / 오후) 보는지 움직이는 그림으로 보여 준다.
   QUIZ: [
     ['세안하고 30분 뒤, 이마와 코는 어때요?', '아무것도 안 바른 상태를 떠올려 주세요.',
-      [['당겨요', '뻣뻣하고 땅기는 느낌', {t: -2}], ['편안해요', '특별한 느낌이 없어요', {t: 0}],
-       ['살짝 윤기가 나요', '만지면 미끈해요', {t: 1}], ['기름이 묻어나요', '휴지를 대면 자국이 남아요', {t: 2}]]],
+      [['당겨요', '뻣뻣하고 땅기는 느낌', {t: -2}, 'tight'], ['편안해요', '특별한 느낌이 없어요', {t: 0}, 'ok'],
+       ['살짝 윤기가 나요', '만지면 미끈해요', {t: 1}, 'shine'], ['기름이 묻어나요', '휴지를 대면 자국이 남아요', {t: 2}, 'oil']],
+      {zone: 't', badge: '세안 30분 뒤', kind: 'wash'}],
     ['그때 볼은 어때요?', '이마·코와 느낌이 다를 수 있어요.',
-      [['당기고 건조해요', '세안 직후처럼 땅겨요', {c: -2}], ['살짝 당겨요', '조금 지나면 괜찮아요', {c: -1}],
-       ['편안해요', '촉촉하지도 번들거리지도 않아요', {c: 0}], ['번들거려요', '볼에도 윤기가 많아요', {c: 2}]]],
+      [['당기고 건조해요', '세안 직후처럼 땅겨요', {c: -2}, 'tight'], ['살짝 당겨요', '조금 지나면 괜찮아요', {c: -1}, 'tight1'],
+       ['편안해요', '촉촉하지도 번들거리지도 않아요', {c: 0}, 'ok'], ['번들거려요', '볼에도 윤기가 많아요', {c: 2}, 'oil']],
+      {zone: 'c', badge: '세안 30분 뒤', kind: 'wash'}],
     ['오후가 되면 이마와 코는요?', '시간이 지나면 원래 피부가 더 잘 보여요.',
-      [['각질이 보여요', '화장이 들뜨기도 해요', {t: -2}], ['아침이랑 비슷해요', '크게 달라지지 않아요', {t: 0}],
-       ['조금 번들거려요', '거울을 보면 윤기가 보여요', {t: 1}], ['기름종이가 필요해요', '화장이 무너져요', {t: 2}]]],
+      [['각질이 보여요', '화장이 들뜨기도 해요', {t: -2}, 'flake'], ['아침이랑 비슷해요', '크게 달라지지 않아요', {t: 0}, 'ok'],
+       ['조금 번들거려요', '거울을 보면 윤기가 보여요', {t: 1}, 'shine'], ['기름종이가 필요해요', '화장이 무너져요', {t: 2}, 'oil']],
+      {zone: 't', badge: '오후 3시', kind: 'noon'}],
     ['오후의 볼은요?', '',
-      [['건조하고 당겨요', '당김이 계속돼요', {c: -2}], ['아침이랑 비슷해요', '크게 달라지지 않아요', {c: 0}],
-       ['조금 번들거려요', '윤기가 살짝 돌아요', {c: 1}], ['많이 번들거려요', '이마·코만큼 번들거려요', {c: 2}]]],
+      [['건조하고 당겨요', '당김이 계속돼요', {c: -2}, 'tight'], ['아침이랑 비슷해요', '크게 달라지지 않아요', {c: 0}, 'ok'],
+       ['조금 번들거려요', '윤기가 살짝 돌아요', {c: 1}, 'shine'], ['많이 번들거려요', '이마·코만큼 번들거려요', {c: 2}, 'oil']],
+      {zone: 'c', badge: '오후 3시', kind: 'noon'}],
     ['거울로 가까이 보면, 모공은요?', '',
-      [['거의 안 보여요', '피부결이 매끈해요', {t: -1, c: -1}], ['코 주변만 보여요', '볼은 매끈해요', {t: 1}],
-       ['볼까지 보여요', '얼굴 전체에 보여요', {t: 1, c: 2}]]],
+      [['거의 안 보여요', '피부결이 매끈해요', {t: -1, c: -1}, 'ok'], ['코 주변만 보여요', '볼은 매끈해요', {t: 1}, 'poreT'],
+       ['볼까지 보여요', '얼굴 전체에 보여요', {t: 1, c: 2}, 'poreAll']],
+      {zone: 'all', kind: 'pore'}],
     ['얼굴이 당기거나 하얗게 일어날 때가 있나요?', '',
-      [['자주 있어요', '계절과 상관없이', {c: -2, t: -1}], ['겨울·환절기에만', '날씨가 건조할 때만', {c: -1}],
-       ['거의 없어요', '', {}]]],
+      [['자주 있어요', '계절과 상관없이', {c: -2, t: -1}, 'flake'], ['겨울·환절기에만', '날씨가 건조할 때만', {c: -1}, 'flake1'],
+       ['거의 없어요', '', {}, 'ok']],
+      {zone: 'c', kind: 'flake'}],
     ['새 화장품을 바르면 어때요?', '',
-      [['자주 따갑거나 빨개져요', '바르자마자 화끈하기도 해요', {s: 2}], ['가끔 그래요', '어떤 제품만 그래요', {s: 1}],
-       ['거의 괜찮아요', '새 제품도 대부분 편해요', {s: 0}]]],
+      [['자주 따갑거나 빨개져요', '바르자마자 화끈하기도 해요', {s: 2}, 'red'], ['가끔 그래요', '어떤 제품만 그래요', {s: 1}, 'red1'],
+       ['거의 괜찮아요', '새 제품도 대부분 편해요', {s: 0}, 'ok']],
+      {zone: 'c', kind: 'product'}],
     ['찬 바람이나 햇빛에 얼굴이 쉽게 빨개지나요?', '',
-      [['자주 그래요', '금방 빨개지거나 가려워요', {s: 2}], ['가끔 그래요', '심할 때만', {s: 1}],
-       ['거의 없어요', '날씨가 바뀌어도 편해요', {s: 0}]]],
+      [['자주 그래요', '금방 빨개지거나 가려워요', {s: 2}, 'red'], ['가끔 그래요', '심할 때만', {s: 1}, 'red1'],
+       ['거의 없어요', '날씨가 바뀌어도 편해요', {s: 0}, 'ok']],
+      {zone: 'c', kind: 'weather'}],
   ],
+  // ---------- 테스트 그림 ----------
+  _FACE: '<ellipse cx="100" cy="50" rx="56" ry="42" fill="#5B4436"/><rect x="88" y="138" width="24" height="30" fill="#F6DCCB"/>'
+    + '<ellipse cx="100" cy="96" rx="50" ry="58" fill="#F6DCCB" stroke="#D9B29C" stroke-width="1.5"/><path d="M50 78Q58 42 100 40Q142 42 150 78Q140 56 100 54Q60 56 50 78z" fill="#5B4436"/>'
+    + '<path d="M76 90q7 5 14 0M110 90q7 5 14 0" stroke="#5B4436" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+    + '<path d="M100 96q-4 14 2 18" stroke="#D9A88F" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M90 128q10 6 20 0" stroke="#C9736B" stroke-width="2.4" fill="none" stroke-linecap="round"/>',
+  _ZONE: {t: 'M64 62Q100 48 136 62L134 80L113 82L111 118Q100 124 89 118L87 82L66 80Z', c: 'M50 112a17 14 0 1 0 34 0a17 14 0 1 0 -34 0M116 112a17 14 0 1 0 34 0a17 14 0 1 0 -34 0'},
+  scene(sc){
+    const Z = RUTI.skinType._ZONE, zone = sc.zone === 'all' ? Z.t + Z.c : Z[sc.zone];
+    let extra = '';
+    if (sc.kind === 'wash') extra = '<g class="qz-drip"><path d="M168 92c0 0-7 9-7 14a7 7 0 0 0 14 0c0-5-7-14-7-14z" fill="#7DBFE8"/></g><g class="qz-drip d2"><path d="M30 104c0 0-5 7-5 10a5 5 0 0 0 10 0c0-3-5-10-5-10z" fill="#7DBFE8"/></g>';
+    if (sc.kind === 'noon') extra = '<g class="qz-spin"><circle cx="172" cy="40" r="13" fill="#FFC94D"/>' + [0, 60, 120, 180, 240, 300].map(a => `<rect x="170.5" y="18" width="3" height="6" rx="1.5" fill="#FFC94D" transform="rotate(${a} 172 40)"/>`).join('') + '</g>';
+    if (sc.kind === 'pore') extra = '<g class="qz-scan"><circle cx="100" cy="104" r="22" fill="#fff" fill-opacity=".35" stroke="#5B4436" stroke-width="4"/><path d="M116 120l16 16" stroke="#5B4436" stroke-width="6" stroke-linecap="round"/>'
+      + [[94, 100], [104, 98], [99, 108], [108, 106], [92, 110]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#B9806A"/>`).join('') + '</g>';
+    if (sc.kind === 'flake') extra = [[64, 106, 0], [76, 116, .7], [126, 108, .35], [138, 118, 1.1], [70, 100, 1.5]].map(([x, y, d]) => `<rect class="qz-flake" x="${x}" y="${y}" width="5" height="3" rx="1" fill="#fff" stroke="#E3CFC3" stroke-width=".6" style="animation-delay:${d}s"/>`).join('')
+      + '<path class="qz-tight" d="M58 96l-8-4M58 104l-10 0M142 96l8-4M142 104l10 0" stroke="#C9736B" stroke-width="2" stroke-linecap="round"/>';
+    if (sc.kind === 'product') extra = '<g class="qz-dab"><rect x="160" y="70" width="22" height="40" rx="6" fill="#fff" stroke="#9FB8B0" stroke-width="2"/><rect x="165" y="60" width="12" height="11" rx="3" fill="#9FB8B0"/><text x="171" y="94" font-size="9" text-anchor="middle" font-weight="800" fill="#6E8F86">NEW</text></g>'
+      + '<circle class="qz-blob" cx="150" cy="104" r="4" fill="#F1E4D6"/>';
+    if (sc.kind === 'weather') extra = '<g class="qz-wind"><path d="M6 80h30q8 0 8-7M2 96h40M8 112h28q8 0 8 7" stroke="#8DB7D6" stroke-width="3" fill="none" stroke-linecap="round"/></g>'
+      + '<g class="qz-spin"><circle cx="174" cy="40" r="12" fill="#FFC94D"/>' + [0, 60, 120, 180, 240, 300].map(a => `<rect x="172.5" y="19" width="3" height="6" rx="1.5" fill="#FFC94D" transform="rotate(${a} 174 40)"/>`).join('') + '</g>';
+    const red = sc.kind === 'product' || sc.kind === 'weather' ? '<g class="qz-redden"><ellipse cx="67" cy="112" rx="15" ry="11" fill="#E8776A"/><ellipse cx="133" cy="112" rx="15" ry="11" fill="#E8776A"/></g>' : '';
+    const hl = sc.kind === 'pore' || sc.kind === 'product' || sc.kind === 'weather' || sc.kind === 'flake' ? '' : `<path class="qz-zone" d="${zone}"/>`;
+    const badge = sc.badge ? `<g><rect x="${100 - sc.badge.length * 6.2}" y="4" width="${sc.badge.length * 12.4}" height="24" rx="12" class="qz-badge"/><text x="100" y="21" text-anchor="middle" font-size="12.5" font-weight="800" class="qz-badge-t">${sc.badge}</text></g>` : '';
+    const label = sc.zone === 't' && hl ? '<text x="100" y="162" text-anchor="middle" class="qz-lbl">이마·코</text>' : sc.zone === 'c' && hl ? '<text x="100" y="162" text-anchor="middle" class="qz-lbl">양쪽 볼</text>' : '';
+    const box = RUTI.el('div', {class: 'qz-scene', 'aria-hidden': 'true'});
+    box.innerHTML = `<svg viewBox="0 0 200 170">${RUTI.skinType._FACE}${red}${hl}${extra}${badge}${label}</svg>`;
+    return box;
+  },
+  // 보기마다 작은 얼굴: 그 부위가 어떤 상태인지 (당김·윤기·기름·각질·붉어짐·모공)
+  mini(state, zone){
+    const T = '<path d="M38 30Q50 25 62 30L61 37L55 38L54 52Q50 55 46 52L45 38L39 37Z"', C = (f, o = 1) => `<g opacity="${o}"><ellipse cx="36" cy="52" rx="7" ry="5.5" fill="${f}"/><ellipse cx="64" cy="52" rx="7" ry="5.5" fill="${f}"/></g>`;
+    const where = zone === 't' ? 't' : 'c', z = state.startsWith('pore') ? '' : where;
+    let mark = '';
+    const spots = z === 't' ? [[50, 30], [50, 44], [44, 32], [56, 32]] : [[34, 52], [66, 52], [38, 49], [62, 49]];
+    if (state === 'tight' || state === 'tight1') mark = (z === 't' ? '<path d="M40 34q2.5-3 5 0t5 0t5 0t5 0M46 47q2-2 4 0t4 0"' : '<path d="M29 52q2.5-3 5 0t5 0M61 52q2.5-3 5 0t5 0"') + ` stroke="#D0503F" stroke-width="2.2" fill="none" stroke-linecap="round" opacity="${state === 'tight1' ? .55 : 1}"/>`;
+    if (state === 'shine') mark = spots.slice(0, 2).map(([x, y]) => `<path d="M${x} ${y - 5}l1.6 3.4 3.4 1.6-3.4 1.6-1.6 3.4-1.6-3.4-3.4-1.6 3.4-1.6z" fill="#F2B705" stroke="#fff" stroke-width=".8"/>`).join('');
+    if (state === 'oil') mark = (z === 't' ? T + ' fill="#F2C94C" opacity=".55"/>' : C('#F2C94C', .6)) + spots.map(([x, y]) => `<path d="M${x} ${y - 4}c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6z" fill="#E0A800" stroke="#fff" stroke-width=".7"/>`).join('');
+    if (state === 'flake' || state === 'flake1') mark = spots.slice(0, state === 'flake' ? 4 : 2).map(([x, y]) => `<rect x="${x - 3}" y="${y - 1.5}" width="6" height="3.4" rx="1" fill="#fff" stroke="#B8A091" stroke-width=".8"/>`).join('');
+    if (state === 'red' || state === 'red1') mark = C('#E0574A', state === 'red' ? .85 : .45);
+    if (state === 'poreT' || state === 'poreAll') mark = [[48, 44], [52, 46], [50, 49], ...(state === 'poreAll' ? [[34, 50], [38, 53], [62, 50], [66, 53], [36, 56], [64, 56]] : [])].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#9A6650"/>`).join('');
+    if (state === 'ok') mark = '<circle cx="78" cy="22" r="8" fill="#2EA77A"/><path d="M74 22l3 3 5-6" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>';
+    const box = RUTI.el('span', {class: 'qz-mini', 'aria-hidden': 'true'});
+    box.innerHTML = `<svg viewBox="0 0 100 80"><ellipse cx="50" cy="26" rx="27" ry="20" fill="#5B4436"/><ellipse cx="50" cy="46" rx="25" ry="29" fill="#F6DCCB" stroke="#D9B29C"/><path d="M25 38Q29 20 50 19Q71 20 75 38Q70 27 50 26Q30 27 25 38z" fill="#5B4436"/><path d="M38 44q4 3 8 0M54 44q4 3 8 0" stroke="#5B4436" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M45 62q5 3 10 0" stroke="#C9736B" stroke-width="1.8" fill="none" stroke-linecap="round"/>${mark}</svg>`;
+    return box;
+  },
   // 점수 → 결과 (테스트에서 쓰기 쉽게 따로 둠)
   score(answers){
     const sum = k => answers.reduce((a, x) => a + (x[k] || 0), 0);
@@ -611,12 +665,12 @@ RUTI.skinType = {
         container.scrollIntoView({block: 'start', behavior: 'smooth'});
         return;
       }
-      const [q, why, opts] = Q[answers.length];
+      const [q, why, opts, sc] = Q[answers.length];
       const bar = el('div', {class: 'sk-progress'}, el('i', {style: `width:${answers.length / Q.length * 100}%`}));
       container.replaceChildren(...[el('div', {class: 'row', style: 'gap:10px'}, bar, el('span', {class: 'muted', style: 'flex:0 0 auto'}, `${answers.length + 1} / ${Q.length}`)),
-        el('p', {class: 'sk-q'}, q), why ? el('p', {class: 'sk-qsub'}, why) : null,
-        ...opts.map(([txt, sub, v]) => el('button', {type: 'button', class: 'sk-opt', onclick: () => { answers.push(v); step(); }},
-          el('span', {class: 'sk-opt-main'}, txt), sub ? el('span', {class: 'sk-opt-sub'}, sub) : null)),
+        sc ? RUTI.skinType.scene(sc) : null, el('p', {class: 'sk-q'}, q), why ? el('p', {class: 'sk-qsub'}, why) : null,
+        ...opts.map(([txt, sub, v, st]) => el('button', {type: 'button', class: 'sk-opt' + (st ? ' has-mini' : ''), onclick: () => { answers.push(v); step(); }},
+          st ? RUTI.skinType.mini(st, sc && sc.zone) : null, el('span', {class: 'sk-opt-txt'}, el('span', {class: 'sk-opt-main'}, txt), sub ? el('span', {class: 'sk-opt-sub'}, sub) : null))),
         answers.length ? el('button', {type: 'button', class: 'sk-redo', onclick: () => { answers.pop(); step(); }}, '‹ 이전 질문') : null].filter(Boolean));
       container.scrollIntoView({block: 'nearest', behavior: 'smooth'});
     };

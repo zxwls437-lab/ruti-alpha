@@ -398,3 +398,34 @@ html[data-season="xmas"] .topbar b{color:#1F6B4F}
 .sk-sheet.quizzing .sk-top,.sk-sheet.quizzing .sk-nav{display:none}
 .sk-qsub{margin:-4px 0 12px;font-size:13.5px;color:var(--muted)}
 .sk-sheet .sk-q{font-size:18px;font-weight:800;line-height:1.4}
+/* 피부 테스트 그림 */
+.qz-scene{display:flex;justify-content:center;background:var(--soft);border-radius:20px;padding:8px 0 2px;margin:6px 0 12px}
+.qz-scene svg{width:min(220px,62vw);height:auto;display:block}
+.qz-zone{fill:#2EA77A;fill-opacity:.22;stroke:#2EA77A;stroke-width:2.4;stroke-dasharray:6 5;animation:qzPulse 1.8s ease-in-out infinite}
+.qz-badge{fill:#fff;stroke:#E3D6CF}.qz-badge-t{fill:#5B4436}.qz-lbl{font-size:12px;font-weight:800;fill:#2E7D60}
+.qz-drip{animation:qzDrip 2.2s ease-in infinite}.qz-drip.d2{animation-delay:1.1s}
+.qz-spin{transform-box:fill-box;transform-origin:center;animation:qzSpin 8s linear infinite}
+.qz-scan{animation:qzScan 3.6s ease-in-out infinite}
+.qz-flake{animation:qzFlake 2.6s ease-in infinite}.qz-tight{animation:qzTight 1.2s ease-in-out infinite}
+.qz-dab{animation:qzDab 3s ease-in-out infinite}.qz-blob{animation:qzBlob 3s ease-in-out infinite}
+.qz-redden{animation:qzRed 3s ease-in-out infinite}.qz-wind{animation:qzWind 1.8s ease-in-out infinite}
+.qz-twinkle{transform-box:fill-box;transform-origin:center;animation:qzTw 1.6s ease-in-out infinite}
+@keyframes qzPulse{50%{fill-opacity:.38}}
+@keyframes qzDrip{0%{transform:translateY(-14px);opacity:0}30%{opacity:1}100%{transform:translateY(26px);opacity:0}}
+@keyframes qzSpin{to{transform:rotate(360deg)}}
+@keyframes qzScan{0%,100%{transform:translate(0,0)}33%{transform:translate(-30px,6px)}66%{transform:translate(30px,6px)}}
+@keyframes qzFlake{0%{transform:translateY(0);opacity:1}100%{transform:translateY(22px) rotate(40deg);opacity:0}}
+@keyframes qzTight{50%{opacity:.25}}
+@keyframes qzDab{0%,100%{transform:translate(0,0)}45%,55%{transform:translate(-16px,8px)}}
+@keyframes qzBlob{0%,40%{opacity:0}55%,100%{opacity:1}}
+@keyframes qzRed{0%,35%{opacity:0}65%,100%{opacity:.75}}
+@keyframes qzWind{50%{transform:translateX(10px);opacity:.5}}
+@keyframes qzTw{50%{transform:scale(.4);opacity:.4}}
+.sk-opt.has-mini{display:flex;align-items:center;gap:12px;padding:8px 14px 8px 8px}
+.qz-mini{flex:0 0 52px;height:44px;display:grid;place-items:center;background:var(--card);border-radius:12px}.qz-mini svg{width:50px;height:40px}
+.sk-opt-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+@media (prefers-reduced-motion:reduce){.qz-scene *,.qz-mini *{animation:none!important}}
+.sk-opt.has-mini{flex-direction:row;justify-content:flex-start;text-align:left;min-height:68px}
+.sk-opt.has-mini .sk-opt-txt{align-items:flex-start}
+.qz-mini{flex:0 0 64px;height:54px}.qz-mini svg{width:62px;height:50px}
+.qz-scene svg{width:min(180px,50vw)}
