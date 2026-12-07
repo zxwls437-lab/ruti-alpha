@@ -157,7 +157,7 @@ def test_avatar_state():
 def test_avatar_endpoint(client):
     headers = signup(client, "avatar1")
     d = client.get("/routine/avatar", headers=headers).json()
-    assert d["level"] == 1 and d["level_name"] == "새싹" and len(d["badges"]) == 7
+    assert d["level"] == 1 and d["level_name"] == "새싹" and len(d["badges"]) == 9
 
 
 def test_avatar_style_saves_and_rejects_unknown(client):
@@ -183,3 +183,22 @@ def test_avatar_look_v2(client):
     assert client.put("/routine/avatar/look", headers=h, json={"kind": "evil", "o": {}}).status_code == 422
     assert client.put("/routine/avatar/look", headers=h, json={"kind": "lorelei", "o": {"hair": "<svg onload=x>"}}).status_code == 422
     assert client.put("/routine/avatar/look", headers=h, json={"kind": "lorelei", "o": {"onclick": "x"}}).status_code == 422
+
+
+def test_first_finder_badge_only_for_first_photo_registration(client):
+    from app import scan
+    from app.db import SessionLocal
+    from app.models import User
+    h1, h2 = signup(client, "finder1"), signup(client, "finder2")
+    with SessionLocal() as db:
+        u1 = db.query(User).filter_by(username="finder1").one()
+        u2 = db.query(User).filter_by(username="finder2").one()
+        ing = ["정제수", "글리세린", "나이아신아마이드"]
+        assert scan.save_ingredient_list(db, u1, "새브랜드", "첫 토너", ing, photo=True) == "first"
+        assert scan.save_ingredient_list(db, u2, "새브랜드", "첫 토너", ing, photo=True) == "again"   # 같은 제품 → 확인만
+        assert scan.save_ingredient_list(db, u2, "새브랜드", "첫 토너", ing + ["향료"], photo=True) == "new"  # 다른 목록이어도 첫 등록 아님
+        assert scan.save_ingredient_list(db, u2, "", "붙여넣은 제품", ing) == "first"  # 글자 붙여넣기는 배지 없음
+    a1 = client.get("/routine/avatar", headers=h1).json()
+    a2 = client.get("/routine/avatar", headers=h2).json()
+    assert a1["first_finds"] == 1 and next(b for b in a1["badges"] if b["id"] == "finder1")["got"] and a1["xp"] == 15
+    assert a2["first_finds"] == 0

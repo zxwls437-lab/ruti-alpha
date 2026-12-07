@@ -9,12 +9,12 @@ from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, or_, select, true
+from sqlalchemy import delete, func, or_, select, true
 from sqlalchemy.orm import Session
 
 from . import account
 from .db import get_db
-from .models import PRODUCT_APPROVED, SOURCE_MFDS, Memory, Product, RoutineCheck, SkinLog, User, VanityItem
+from .models import PRODUCT_APPROVED, SOURCE_MFDS, Memory, Product, ProductIngredientList, RoutineCheck, SkinLog, User, VanityItem
 from .plans import KST
 from .scan import SENSITIVITY_GROUPS, matching_memo, normalize, strip_parens
 from .security import current_user
@@ -357,7 +357,7 @@ def delete_item_checks(db: Session, item_id: int) -> None:
 AVATAR_CONCERNS = {"acne": ("트러블", "여드름"), "red": ("붉어짐", "홍조"), "dry": ("건조", "속건조", "당김", "건성"),
                    "oil": ("피지", "번들", "지성"), "tone": ("잡티", "칙칙", "톤"), "pore": ("모공", "블랙헤드"), "wrinkle": ("주름", "탄력")}
 LEVELS = [(0, "새싹"), (30, "물방울"), (80, "촉촉"), (150, "말랑"), (250, "반짝"), (400, "빛나는"), (600, "보석"), (900, "별빛")]
-BADGES = [("first_check", "첫 루틴 체크", "🌱"), ("first_log", "첫 피부 기록", "📝"), ("streak3", "3일 연속", "🔥"),
+BADGES = [("first_check", "첫 루틴 체크", "🌱"), ("first_log", "첫 피부 기록", "📝"), ("finder1", "첫 등록자", "🏅"), ("finder10", "제품 탐험가", "🧭"), ("streak3", "3일 연속", "🔥"),
           ("streak7", "7일 연속", "💪"), ("streak14", "2주 연속", "🌟"), ("streak30", "30일 연속", "👑"), ("days30", "30일 기록", "🏅")]
 
 
@@ -373,7 +373,10 @@ def _streak(days: set[str], now: datetime) -> int:
     return n
 
 
-def avatar_state(memories: list[str], logs: list[tuple[str, int]], check_days: set[str], now: datetime) -> dict:
+FINDER_XP, FINDER_XP_CAP = 15, 30  # 첫 등록 1개당 15점, 최대 30개까지만 점수 (점수만 노린 등록 막기)
+
+
+def avatar_state(memories: list[str], logs: list[tuple[str, int]], check_days: set[str], now: datetime, first_finds: int = 0) -> dict:
     text = " ".join(memories)
     concerns = [k for k, words in AVATAR_CONCERNS.items() if any(w in text for w in words)]
     logs = sorted(logs)
@@ -382,19 +385,20 @@ def avatar_state(memories: list[str], logs: list[tuple[str, int]], check_days: s
     calm = (sum(recent) / len(recent) - 1) / 2 if recent else 0.4
     intensity = round(max(0.15, 1 - 0.75 * calm), 2)
     log_days = {d for d, _ in logs}
-    xp = 10 * len(check_days) + 5 * len(log_days) + 5 * max(0, _streak(check_days, now) - 1)
+    xp = 10 * len(check_days) + 5 * len(log_days) + 5 * max(0, _streak(check_days, now) - 1) + FINDER_XP * min(first_finds, FINDER_XP_CAP)
     level_i = max(i for i, (need, _) in enumerate(LEVELS) if xp >= need)
     cur, nxt = LEVELS[level_i][0], (LEVELS[level_i + 1][0] if level_i + 1 < len(LEVELS) else None)
     streak = _streak(check_days, now)
     got = {"first_check": bool(check_days), "first_log": bool(log_days), "streak3": streak >= 3, "streak7": streak >= 7,
-           "streak14": streak >= 14, "streak30": streak >= 30, "days30": len(check_days | log_days) >= 30}
+           "streak14": streak >= 14, "streak30": streak >= 30, "days30": len(check_days | log_days) >= 30,
+           "finder1": first_finds >= 1, "finder10": first_finds >= 10}
     week = lambda a, b: [m for d, m in logs if (now.date() - timedelta(days=b)).strftime("%Y-%m-%d") <= d <= (now.date() - timedelta(days=a)).strftime("%Y-%m-%d")]  # noqa: E731
     first = [m for _, m in logs[:7]]
     last7 = week(0, 6)
     return {
         "concerns": concerns, "intensity": intensity, "mood": logs[-1][1] if logs and logs[-1][0] == now.strftime("%Y-%m-%d") else 0,
         "level": level_i + 1, "level_name": LEVELS[level_i][1], "xp": xp, "level_xp": cur, "next_xp": nxt,
-        "streak": streak, "check_days": len(check_days), "log_days": len(log_days),
+        "streak": streak, "check_days": len(check_days), "log_days": len(log_days), "first_finds": first_finds,
         "badges": [{"id": b, "name": n, "icon": i, "got": got[b]} for b, n, i in BADGES],
         "compare": {"first_avg": round(sum(first) / len(first), 2) if first else None,
                     "last7_avg": round(sum(last7) / len(last7), 2) if last7 else None, "enough": len(logs) >= 8},
@@ -406,7 +410,9 @@ def my_avatar(user: User = Depends(current_user), db: Session = Depends(get_db))
     memories = _memories(db, user)
     logs = [(d, m) for d, m in db.execute(select(SkinLog.day, SkinLog.mood).where(SkinLog.user_id == user.id))]
     check_days = set(db.scalars(select(RoutineCheck.day).where(RoutineCheck.user_id == user.id)))
-    st = avatar_state(memories, logs, check_days, datetime.now(KST))
+    first_finds = db.scalar(select(func.count()).select_from(ProductIngredientList).where(
+        ProductIngredientList.created_by == user.id, ProductIngredientList.first_finder.is_(True))) or 0
+    st = avatar_state(memories, logs, check_days, datetime.now(KST), first_finds)
     st["style"] = parse_style(user.avatar_style)
     st["look"] = parse_look(user.avatar_look, st["style"])
     if st["look"]["kind"] == "photo" and not user.avatar_image:

@@ -485,21 +485,27 @@ def name_key(brand: str, name: str) -> str:
     return re.sub(r"[^0-9a-z가-힣]", "", f"{brand}{name}".lower())
 
 
-def save_ingredient_list(db: Session, user: User, brand: str, name: str, names: list[str]) -> bool:
-    """제품명이 있고 성분이 3개 이상일 때만 저장. 같은 목록이면 확인 횟수만 올린다."""
-    key = name_key(brand, name)
+def save_ingredient_list(db: Session, user: User, brand: str, name: str, names: list[str], photo: bool = False) -> str:
+    """제품명이 있고 성분이 3개 이상일 때만 저장. 같은 목록이면 확인 횟수만 올린다.
+    반환: "first"(RUTI에 처음 등록된 제품) | "new"(다른 목록 추가) | "again"(같은 목록 확인) | ""(저장 안 함).
+    첫 등록자 배지는 사진으로 또렷하게 읽은 경우만 준다 (글자 붙여넣기로 이름만 바꿔 배지를 모으지 못하게)."""
+    key = name_key(brand, name)[:400]
     if len(key) < 2 or len(names) < 3:
-        return False
+        return ""
     list_hash = hashlib.sha256("|".join(normalize(n) for n in names).encode()).hexdigest()
     row = db.scalar(select(ProductIngredientList).where(ProductIngredientList.name_key == key, ProductIngredientList.list_hash == list_hash))
     if row:
         row.confirmations += 1
         row.updated_at = utcnow()
+        status = "again"
     else:
-        db.add(ProductIngredientList(brand=brand.strip()[:150], name=name.strip()[:200], name_key=key[:400],
-                                     ingredients=json.dumps(names, ensure_ascii=False), list_hash=list_hash, created_by=user.id))
+        known = db.scalar(select(ProductIngredientList.id).where(ProductIngredientList.name_key == key).limit(1)) is not None
+        status = "new" if known else "first"
+        db.add(ProductIngredientList(brand=brand.strip()[:150], name=name.strip()[:200], name_key=key,
+                                     ingredients=json.dumps(names, ensure_ascii=False), list_hash=list_hash, created_by=user.id,
+                                     first_finder=status == "first" and photo))
     db.commit()
-    return True
+    return status
 
 
 def find_ingredient_list(db: Session, brand: str, name: str) -> ProductIngredientList | None:
@@ -595,7 +601,9 @@ def scan_image(payload: ImageScanIn, user: User = Depends(current_user), db: Ses
     name = payload.product_name.strip() or ocr.product_name
     # 제품이 여러 개 찍힌 사진은 전성분이 어느 제품 것인지 확실하지 않으므로, 사용자가 제품명을 직접 적었을 때만 저장
     can_share = ocr.readability == "clear" and (not multiple or bool(payload.product_name.strip()))
-    result["shared"] = can_share and save_ingredient_list(db, user, brand, name, names)
+    status = save_ingredient_list(db, user, brand, name, names, photo=True) if can_share else ""
+    result["shared"] = bool(status)
+    result["first_finder"] = status == "first"
     log.info("scan_image ok user=%s n=%d matched=%d shared=%s ms=%d", user.id, result["summary"]["total"], result["summary"]["matched"],
              result["shared"], (time.monotonic() - started) * 1000)
     return _save(db, user, "image", product_name, result)
@@ -607,7 +615,7 @@ def scan_text(payload: TextScanIn, user: User = Depends(current_user), db: Sessi
     if not names:
         raise HTTPException(422, "성분을 찾지 못했어요. 쉼표(,)로 구분된 전성분을 붙여넣어 주세요.")
     result = analyze(db, names, _memories(db, user))
-    result["shared"] = bool(payload.product_name.strip()) and save_ingredient_list(db, user, "", payload.product_name, names)
+    result["shared"] = bool(payload.product_name.strip()) and bool(save_ingredient_list(db, user, "", payload.product_name, names))
     return _save(db, user, "text", payload.product_name, result)
 
 
@@ -618,7 +626,7 @@ def scan_explain(scan_id: int, user: User = Depends(current_user), db: Session =
     stored = json.loads(row.result)
     memories = _memories(db, user)
     fresh = analyze(db, [i["input"] for i in stored.get("items", [])], memories)
-    for key in ("mode", "readability", "from_database", "shared", "multiple_products"):
+    for key in ("mode", "readability", "from_database", "shared", "multiple_products", "first_finder"):
         if key in stored:
             fresh[key] = stored[key]
     fresh["verdict"] = build_verdict(fresh, memories, fresh.get("readability", "clear"))

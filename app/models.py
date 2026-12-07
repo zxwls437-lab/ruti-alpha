@@ -215,6 +215,7 @@ class ProductIngredientList(Base):
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    first_finder: Mapped[bool] = mapped_column(Boolean, default=False)  # 이 제품을 RUTI에 처음 등록한 목록(사진으로)이면 True → 배지
 
 
 class Review(Base):
