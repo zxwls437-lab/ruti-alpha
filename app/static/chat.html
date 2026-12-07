@@ -111,7 +111,7 @@ $('ask').addEventListener('submit', async e => {
   addMsg('user', text);
   const pending = addMsg('assistant', '');
   pending.classList.add('pending'); pending.setAttribute('aria-label', 'RUTI가 답을 생각하고 있어요');
-  pending.append(RUTI.art.thinking([`${myName ? myName + '님 ' : ''}피부 정보를 살펴보는 중…`, '성분을 확인하는 중…', '짧고 쉽게 다듬는 중…']));
+  pending.append(RUTI.art.thinking([]));  // 글은 거슬려서 물방울 그림만
   requestAnimationFrame(() => { $('log').scrollTop = $('log').scrollHeight; });
   try {
     const r = await api('/conversation', {method: 'POST', body: {message: text}});

@@ -272,6 +272,8 @@
       </g></svg><span class="th-text"></span>`;
     // 금방 끝나는 답에는 글자를 띄우지 않는다. 2초 넘게 걸릴 때만 '무엇을 하는 중인지' 보여준다
     let i = -1;
+    box.setAttribute('aria-label', '답을 준비하고 있어요');
+    if (!lines.length) return box;  // 글 없이 물방울만
     const t = setInterval(() => {
       if (!box.isConnected) return clearInterval(t);
       i = (i + 1) % lines.length; box.querySelector('.th-text').textContent = lines[i];
