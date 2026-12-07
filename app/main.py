@@ -587,7 +587,9 @@ def conversation(payload: ConversationIn, user: User = Depends(current_user), db
         recent = db.scalars(select(ChatMessage).where(ChatMessage.user_id == user.id).order_by(ChatMessage.id.desc()).limit(turns)).all()
         history = [{"role": m.role, "content": m.content} for m in reversed(recent)]
         review_stats = reviews.reviews_in_text(db, user, message)
-        result = ai.generate_answer(message, memories[::-1], products, history, ingredients, review_stats, user.name or "")
+        my_products = retrieval.my_products_context(db, user.id)
+        named = retrieval.named_products_context(db, message)
+        result = ai.generate_answer(message, memories[::-1], products, history, ingredients, review_stats, user.name or "", my_products, named)
         status_code = "OK" if result.ok else "AI_UNAVAILABLE"
         if result.urgent:
             # 단어 목록이 놓친 위험 신호를 AI가 잡은 경우: 제품 추천 없이 진료 안내로 바꾼다

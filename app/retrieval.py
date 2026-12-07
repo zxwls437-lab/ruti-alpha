@@ -168,3 +168,48 @@ def ingredients_in_text(db: Session, text: str, limit: int = 5) -> list[dict]:
         d["restriction"] = d["restriction"][:600]
         result.append(d)
     return result
+
+
+# ---------- 상담에 넣는 '내 제품' 맥락 ----------
+# 내 화장대 제품과 최근 분석 결과, 사용자가 이름을 말한 제품의 공유된 전성분을 짧게 정리한다.
+# (AI가 '그 제품은 목록에 없어요' 대신 실제 성분을 보고 답하게)
+def my_products_context(db: Session, user_id: int, limit: int = 8) -> list[dict]:
+    import json as _json  # noqa: PLC0415
+
+    from .models import ScanResult, VanityItem  # noqa: PLC0415
+    from .routine import item_view  # noqa: PLC0415
+    out: list[dict] = []
+    for v in db.scalars(select(VanityItem).where(VanityItem.user_id == user_id).order_by(VanityItem.id.desc()).limit(limit)):
+        i = item_view(v)
+        out.append({"where": "내 화장대", "name": i["product_name"], "step": i["step_label"],
+                    "when": "·".join("아침" if s == "am" else "저녁" for s in i["slots"]), "ingredients": i["ingredients"][:30]})
+    seen = {o["name"] for o in out}
+    for r in db.scalars(select(ScanResult).where(ScanResult.user_id == user_id).order_by(ScanResult.id.desc()).limit(4)):
+        if not r.product_name or r.product_name in seen:
+            continue
+        try:
+            data = _json.loads(r.result)
+        except ValueError:
+            continue
+        verdict = data.get("verdict") or {}
+        out.append({"where": "최근 분석", "name": r.product_name, "verdict": verdict.get("title", ""),
+                    "reasons": [str(x)[:120] for x in (verdict.get("reasons") or [])][:3]})
+        seen.add(r.product_name)
+    return out[:limit + 4]
+
+
+def named_products_context(db: Session, message: str, limit: int = 2) -> list[dict]:
+    """메시지에 이름이 들어 있는 제품의 공유 전성분 (사용자들이 찍어 등록한 것)."""
+    import json as _json  # noqa: PLC0415
+
+    from sqlalchemy import func, literal  # noqa: PLC0415
+
+    from .models import ProductIngredientList  # noqa: PLC0415
+    from .scan import name_key  # noqa: PLC0415
+    key = name_key("", message)
+    if len(key) < 4:
+        return []
+    rows = db.scalars(select(ProductIngredientList).where(func.length(ProductIngredientList.name_key) >= 4,
+                                                          literal(key).contains(ProductIngredientList.name_key))
+                      .order_by(func.length(ProductIngredientList.name_key).desc()).limit(limit)).all()
+    return [{"brand": r.brand, "name": r.name, "ingredients": _json.loads(r.ingredients)[:40]} for r in rows]

@@ -53,3 +53,38 @@ def test_quick_reply_endpoint_no_ai(client, monkeypatch):
     monkeypatch.setattr(ai, "generate_answer", lambda *a, **k: (_ for _ in ()).throw(AssertionError("AI 호출하면 안 됨")))
     r = client.post("/conversation", json={"message": "안녕"}, headers=signup(client, "quick1")).json()
     assert r["status"] == "OK" and "반가워요" in r["answer"]
+
+
+def test_prompt_has_my_products_named_products_and_season():
+    from app import ai
+    msgs = ai.build_messages("독도 토너 어때요?", ["건성 피부"], [], [], my_products=[{"where": "내 화장대", "name": "레티놀 세럼"}],
+                             named_products=[{"brand": "라운드랩", "name": "독도 토너", "ingredients": ["정제수", "판테놀"]}])
+    data = msgs[1]["content"]
+    assert "<my_products>" in data and "레티놀 세럼" in data and "<named_products>" in data and "<today>" in data
+
+
+def test_internal_words_trigger_one_rewrite(monkeypatch):
+    from app import ai, llm
+    replies = iter(['{"answer": "그 제품은 목록에 없어요.", "product_ids": [], "urgent": false, "new_memories": []}',
+                    '{"answer": "성분표를 찍어 주시면 바로 봐 드릴게요.", "product_ids": [], "urgent": false, "new_memories": []}'])
+    monkeypatch.setattr(llm, "chat", lambda *a, **k: llm.LLMResult(next(replies), "test", "m"))
+    r = ai.generate_answer("독도 토너 어때?", [], [], [])
+    assert "목록" not in r.answer and "성분표" in r.answer
+
+
+def test_named_and_my_products_context(client):
+    from app import retrieval
+    from app.db import SessionLocal
+    from app.models import ProductIngredientList, User, VanityItem
+    from tests.test_api import signup
+    signup(client, "ctx1")
+    with SessionLocal() as db:
+        db.add(ProductIngredientList(brand="라운드랩", name="독도 토너", name_key="라운드랩독도토너", ingredients='["정제수", "판테놀", "글리세린"]', list_hash="z"))
+        uid = db.query(User).filter_by(username="ctx1").one().id
+        db.add(VanityItem(user_id=uid, product_name="데일리 레티놀 세럼", ingredients='["정제수", "레티놀"]'))
+        db.commit()
+        named = retrieval.named_products_context(db, "라운드랩 독도 토너 저한테 맞아요?")
+        assert named and named[0]["name"] == "독도 토너" and "판테놀" in named[0]["ingredients"]
+        assert retrieval.named_products_context(db, "토너") == []
+        mine = retrieval.my_products_context(db, uid)
+        assert mine[0]["name"] == "데일리 레티놀 세럼" and "레티놀" in mine[0]["ingredients"]
