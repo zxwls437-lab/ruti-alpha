@@ -429,3 +429,8 @@ html[data-season="xmas"] .topbar b{color:#1F6B4F}
 .sk-opt.has-mini .sk-opt-txt{align-items:flex-start}
 .qz-mini{flex:0 0 64px;height:54px}.qz-mini svg{width:62px;height:50px}
 .qz-scene svg{width:min(180px,50vw)}
+/* 로그인: 버튼을 한 줄에 하나씩, 크게 */
+form.auth > .row:has([data-signup]){flex-direction:column;align-items:stretch;gap:8px}
+form.auth > .row:has([data-signup]) button{width:100%;min-height:52px;font-size:16px}
+form.auth .forgot{align-self:center}
+#resultCard,.card{scroll-margin-top:96px}

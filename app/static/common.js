@@ -101,9 +101,10 @@ const RUTI = {
     const title = form.querySelector('h2');
     const back = RUTI.el('button', {type: 'button', class: 'forgot hidden', onclick: () => setMode(false)}, '이미 계정이 있어요 · 로그인');
     signupBtn.closest('.row').after(back);
+    signupBtn.textContent = '처음이에요 · 회원가입';
     const setMode = signup => {
       extra.classList.toggle('hidden', !signup); loginBtn.classList.toggle('hidden', signup); back.classList.toggle('hidden', !signup);
-      signupBtn.textContent = signup ? '가입하기' : '회원가입';
+      signupBtn.textContent = signup ? '가입하기' : '처음이에요 · 회원가입';
       signupBtn.classList.toggle('ghost', !signup);
       if (title) title.textContent = signup ? '회원가입' : '로그인';
       for (const x of form.querySelectorAll('.forgot-pw')) x.classList.toggle('hidden', signup);

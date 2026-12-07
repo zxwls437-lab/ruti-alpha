@@ -51,6 +51,7 @@
   #app>.hero{grid-column:1;margin:0;padding:34px}#app>.hero+section.card{grid-column:2;margin:0}
   #app>.hero .shoot-title{font-size:26px}
 }
+.hist-name{display:flex;flex-direction:column;gap:2px}.hist-date{font-size:12px;color:var(--muted);font-weight:400}
 </style></head><body>
 <nav><b>RUTI</b><a href="/chat">상담</a><a href="/scan" class="on">성분 분석</a><a href="/community">커뮤니티</a><a href="/mypage">내 정보</a><a href="/admin">관리자</a><a href="#" id="logout" class="hidden">로그아웃</a></nav>
 <main>
@@ -117,7 +118,7 @@
       </div>
       <button type="button" class="hidden" id="skinAsk" style="width:100%;margin-top:12px">내 피부 정보 고르고 다시 보기</button>
       <p class="notice hidden" id="fromDb" style="margin:12px 0 0"></p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="ghost" id="toggleAll" type="button">전체 성분 보기</button><button class="ghost" id="askBtn">RUTI에게 물어보기</button></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="ghost" id="toggleAll" type="button">전체 성분 보기</button><button class="ghost" id="askBtn">RUTI에게 묻기</button></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button type="button" class="ghost" id="usageBtn">사용법 보기</button>
       <button type="button" class="ghost" id="shareBtn">결과 공유하기</button></div>
       <button type="button" id="vanityAdd" style="width:100%;margin-top:8px">내 화장대(루틴)에 담기</button>
@@ -240,7 +241,7 @@ function showResult(r){
   const s = Object.assign({kr_ban: 0, kr_limit: 0, foreign_regulated: 0, memory_conflict: 0, unknown: 0}, r.summary);
   $('resultTitle').textContent = (r.product_name ? r.product_name + ' · ' : '') + `성분 ${s.total}개 분석`;
   renderVerdict(r);
-  $('allIngredients').classList.add('hidden'); $('toggleAll').textContent = `전체 성분 보기 (${s.total}개)`;
+  $('allIngredients').classList.add('hidden'); $('toggleAll').textContent = `성분 ${s.total}개 보기`;
   fillDetails(r);
   $('reviewForm').classList.add('hidden'); $('reviewNotices').textContent = ''; loadReviews();
   $('vanityAdd').textContent = '내 화장대(루틴)에 담기';
@@ -304,7 +305,7 @@ async function explainCurrent(){
 }
 $('toggleAll').addEventListener('click', () => {
   const open = $('allIngredients').classList.toggle('hidden') === false;
-  $('toggleAll').textContent = open ? '전체 성분 접기' : `전체 성분 보기 (${current.summary.total}개)`;
+  $('toggleAll').textContent = open ? '성분 접기' : `성분 ${current.summary.total}개 보기`;
 });
 // ---------- 후기 ----------
 let rating = 5;
@@ -437,7 +438,8 @@ async function loadHistory(){
   const {scans} = await api('/scan/history');
   const V = {good: ['green', '✓ 잘 맞아요'], check: ['orange', '확인 필요'], avoid: ['red', '주의']};
   $('history').replaceChildren(...scans.filter(s => s.summary).slice(0, 6).map(s => el('button', {type: 'button', class: 'hist', onclick: async () => showResult(await api('/scan/' + s.id))},
-    el('span', {class: 'hist-name'}, s.product_name || '이름 없는 제품'),
+    el('span', {class: 'hist-name'}, s.product_name || '이름 없는 제품',
+      el('span', {class: 'hist-date'}, (d => `${d.getMonth() + 1}월 ${d.getDate()}일 · 성분 ${s.summary.total ?? 0}개`)(new Date(s.created_at)))),
     V[s.level] ? el('span', {class: 't ' + V[s.level][0]}, V[s.level][1]) : el('span', {class: 'muted'}, `성분 ${s.summary.total ?? 0}개`))));
   if (!scans.length) $('history').append(el('p', {class: 'muted'}, '아직 분석한 제품이 없어요.'));
 }
