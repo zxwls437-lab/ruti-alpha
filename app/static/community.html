@@ -21,6 +21,12 @@ button.small{min-height:40px;padding:4px 16px;font-size:14px;flex:0 0 auto}
 .pill.avoid{background:#FDECEA;color:#B3372E}.pill.check{background:#FFF3DA;color:#8A5A00}.pill.gray{background:var(--bg);color:var(--muted)}
 .comments{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
 .comment{padding:6px 0;font-size:14px;line-height:1.5}
+.kempty{text-align:center;padding:26px 18px 18px}.kempty-art{width:64px;height:64px;margin:0 auto 10px;border-radius:22px;background:var(--soft);display:grid;place-items:center;font-size:30px}
+.kempty b{font-size:17px}.kempty p{color:var(--muted);font-size:14px;line-height:1.6;margin:6px 0 14px}
+.kempty-list{display:flex;flex-direction:column;gap:8px;text-align:left}
+.kempty-list button{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:10px 14px;border-radius:16px;background:var(--fill);color:var(--text);font-weight:500;font-size:14.5px;text-align:left}
+.kempty-list button span:nth-child(2){flex:1}.kempty-list i{font-style:normal;color:var(--muted);font-size:18px}
+.kempty-tag{flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--brand);background:var(--soft);border-radius:8px;padding:3px 7px}
 </style></head><body>
 <nav><b>RUTI</b><a href="/chat">상담</a><a href="/scan">성분 분석</a><a href="/community" class="on">커뮤니티</a><a href="/mypage">내 정보</a><a href="#" id="logout" class="hidden">로그아웃</a></nav>
 <main>
@@ -118,9 +124,21 @@ async function load(){
   const q = new URLSearchParams({kind: tab, similar: $('similar').checked});
   const {posts} = await api('/community/posts?' + q);
   $('feed').replaceChildren(...posts.map(postCard));
-  if (!posts.length) $('feed').append(el('p', {class: 'muted card'}, '아직 글이 없어요. 첫 글을 남겨 주세요!'));
+  if (!posts.length) $('feed').append(emptyFeed());
 }
 $('similar').addEventListener('change', load);
+// 글이 없을 때: 빈 문장 대신 '이런 걸 물어보세요' 예시를 눌러 바로 쓰기
+const STARTERS = [['question', '겨울에 볼이 너무 당겨요. 보습 크림 뭐 쓰세요?'], ['question', '트러블 피부인데 선크림 추천해 주세요'],
+  ['talk', '요즘 제 아침 루틴 공유해요'], ['question', '레티놀 처음 쓰는데 주의할 점 있을까요?']];
+function emptyFeed(){
+  const go = ([kind, title]) => { const f = $('postForm'); f.classList.remove('hidden'); f.kind.value = kind; f.kind.dispatchEvent(new Event('change')); f.title.value = title; f.body.focus(); f.scrollIntoView({block: 'start', behavior: 'smooth'}); };
+  return el('section', {class: 'card kempty'},
+    el('div', {class: 'kempty-art', 'aria-hidden': 'true'}, '💬'),
+    el('b', {}, '아직 글이 없어요'),
+    el('p', {}, '피부 고민이나 써 본 제품 이야기를 처음으로 나눠 주세요. 이런 걸 물어봐도 좋아요.'),
+    el('div', {class: 'kempty-list'}, ...STARTERS.map(st => el('button', {type: 'button', onclick: () => go(st)},
+      el('span', {class: 'kempty-tag'}, st[0] === 'question' ? '질문' : '이야기'), el('span', {}, st[1]), el('i', {'aria-hidden': 'true'}, '›')))));
+}
 $('writeBtn').addEventListener('click', () => $('postForm').classList.toggle('hidden'));
 $('kindSel').addEventListener('change', e => $('videoFields').classList.toggle('hidden', e.target.value !== 'video'));
 $('postForm').addEventListener('submit', async e => {

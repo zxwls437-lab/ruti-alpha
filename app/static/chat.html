@@ -28,6 +28,12 @@ button.small{min-height:36px;padding:4px 12px;font-size:13px}
 .msg.pending{padding:6px 12px;background:transparent;border:0}
 .ruti-row{display:flex;align-items:flex-end;gap:6px;align-self:flex-start;max-width:96%}.ruti-row .msg.assistant{max-width:none}.ruti-face{flex:0 0 34px;display:flex}
 @media (min-width:900px){.chatwrap{max-width:780px;margin:0 auto}.ruti-row{max-width:82%}.msg.user{max-width:70%}}
+.welcome-chat{margin:auto 0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 4px}
+.wc-face{width:84px;height:84px;border-radius:28px;background:var(--card);display:grid;place-items:center;box-shadow:var(--shadow);margin-bottom:12px}
+.wc-title{font-size:19px;letter-spacing:-.02em}.wc-sub{color:var(--muted);font-size:14px;margin:6px 0 16px;line-height:1.55}
+.wc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:520px}
+.wc-grid button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:92px;padding:14px;border-radius:18px;background:var(--card);color:var(--text);font-weight:600;font-size:14px;line-height:1.4;text-align:left;box-shadow:var(--shadow)}
+.wc-ic{font-size:20px}
 </style></head><body>
 <nav><b>RUTI</b><a href="/chat" class="on">상담</a><a href="/scan">성분 분석</a><a href="/community">커뮤니티</a><a href="/mypage">내 정보</a><a href="/admin">관리자</a><a href="/dev">개발 현황</a><a href="#" id="logout" class="hidden">로그아웃</a></nav>
 <main>
@@ -81,11 +87,24 @@ function addMsg(role, text, products = [], warn = false){
   $('log').append(role === 'assistant' && text ? el('div', {class: 'ruti-row'}, RUTI.art.face(34), m) : m);
   $('log').scrollTop = $('log').scrollHeight; return m;
 }
+// 첫 화면: 큰 RUTI 얼굴 + 계절에 맞춘 질문 예시 카드 (가로로 잘리던 칩 대신)
+function welcome(){
+  const season = RUTI.seasonKey ? RUTI.seasonKey() : '';
+  const first = {xmas: '겨울에 볼이 너무 당겨요. 뭘 발라야 해요?', winter: '겨울에 볼이 너무 당겨요. 뭘 발라야 해요?', spring: '봄에 피부가 따갑고 예민해요',
+    summer: '여름에 번들거리지 않는 선크림 알려줘', autumn: '환절기에 피부가 뒤집어졌어요'}[season] || '요즘 피부가 당겨요';
+  const qs = [[first, '🌡️'], ['트러블에 좋은 성분은?', '🔎'], ['내 피부에 맞는 아침 루틴 알려줘', '☀️'], ['레티놀 처음 써도 될까요?', '🌙']];
+  const ask = q => { $('ask').message.value = q; $('ask').requestSubmit(); };
+  return el('div', {class: 'welcome-chat'},
+    el('div', {class: 'wc-face'}, RUTI.art.face(64)),
+    el('b', {class: 'wc-title'}, `${myName ? myName + '님, ' : ''}무엇이든 물어보세요`),
+    el('p', {class: 'wc-sub'}, '피부 고민, 성분, 제품 순서까지 내 피부 정보에 맞춰 답해 드려요.'),
+    el('div', {class: 'wc-grid'}, ...qs.map(([q, ic]) => el('button', {type: 'button', onclick: () => ask(q)}, el('span', {class: 'wc-ic'}, ic), el('span', {}, q)))));
+}
 async function loadHistory(){
   const {messages} = await api('/conversation/history');
   $('log').replaceChildren();
-  if (!messages.length) addMsg('assistant', `안녕하세요${myName ? ', ' + myName + '님' : ''}! 피부 비서 RUTI예요 💧 피부 고민을 편하게 말씀해 주세요.`);
-  showSuggest(!messages.length);
+  if (!messages.length) $('log').append(welcome());
+  showSuggest(false);
   messages.forEach(m => addMsg(m.role, m.content, m.products));
 }
 // 내 피부 정보는 '내 정보'에서 고친다 (상담 화면 위에 두면 폰에서 잘못 눌리기 쉬움)
