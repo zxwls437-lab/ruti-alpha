@@ -263,3 +263,50 @@ form.auth h2{font-size:22px;font-weight:800}
 .av-opt[aria-pressed="true"]::after{content:"✓";position:absolute;right:4px;top:4px;width:18px;height:18px;border-radius:50%;background:var(--brand);color:var(--on-brand);font-size:11px;font-weight:800;display:grid;place-items:center}
 .av-swatch{width:64%;border:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
 .av-save{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));background:var(--card);padding:12px 0 calc(4px + env(safe-area-inset-bottom));margin-top:8px}
+/* ===== 계절 테마 (season.js) ===== */
+.season-fx{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.season-fx i{position:absolute;top:-24px;display:block;animation-name:szFall,szSway;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite}
+.sz-snow{border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(160,190,220,.9)}
+.sz-petal{border-radius:70% 0 70% 0;background:#F8B9CF}
+.sz-leaf{border-radius:0 80% 0 80%;background:#E8833A}
+.sz-bubble{border-radius:50%;border:1.5px solid rgba(78,168,224,.6);background:rgba(255,255,255,.35)}
+@keyframes szFall{to{transform:translateY(calc(100vh + 40px)) rotate(240deg)}}
+@keyframes szSway{0%,100%{margin-left:-14px}50%{margin-left:14px}}
+html[data-season="summer"] .season-fx i{animation-name:szRise,szSway;top:auto;bottom:-24px}
+@keyframes szRise{to{transform:translateY(calc(-100vh - 40px))}}
+.topbar b{position:relative}
+.sz-hat{position:absolute;left:-13px;top:-11px;width:24px;height:20px;transform:rotate(-18deg)}.sz-hat svg{width:100%;height:100%;display:block}
+.sz-lights{position:absolute;left:0;right:0;bottom:-15px;height:18px;pointer-events:none}
+.sz-bulb{animation:szBlink 1.6s ease-in-out infinite}.sz-bulb.b1{animation-delay:.8s}
+@keyframes szBlink{0%,100%{opacity:1}50%{opacity:.35}}
+.season-card{position:relative;display:flex;align-items:center;gap:8px;border-radius:26px;padding:18px 14px 18px 20px;overflow:hidden;
+  background:linear-gradient(135deg,#FFF4F1 0%,#F3FAF6 100%);box-shadow:var(--shadow)}
+html[data-season="xmas"] .season-card{background:linear-gradient(135deg,#B8352E 0%,#D9473F 55%,#E35D4F 100%);color:#fff}
+html[data-season="winter"] .season-card{background:linear-gradient(135deg,#E8F1FB,#F6F9FD)}
+html[data-season="spring"] .season-card{background:linear-gradient(135deg,#FFF0F5,#FFF8F2)}
+html[data-season="summer"] .season-card{background:linear-gradient(135deg,#E6F5FD,#FFF9E8)}
+html[data-season="autumn"] .season-card{background:linear-gradient(135deg,#FFF2E6,#FFF9F0)}
+.season-card::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,rgba(255,255,255,.55) 1.4px,transparent 1.6px),radial-gradient(circle,rgba(255,255,255,.35) 1px,transparent 1.2px);background-size:34px 34px,22px 22px;background-position:0 0,11px 13px;opacity:0}
+html[data-season="xmas"] .season-card::before,html[data-season="winter"] .season-card::before{opacity:1}
+html[data-season="winter"] .season-card::before{background-image:radial-gradient(circle,#C9DCEF 1.4px,transparent 1.6px)}
+.sz-body{flex:1;min-width:0;position:relative;z-index:1}
+.sz-kicker{display:inline-block;font-size:11.5px;font-weight:800;letter-spacing:.02em;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.7);color:#B8352E}
+html[data-season="xmas"] .sz-kicker{background:rgba(255,255,255,.2);color:#fff}
+.sz-title{display:block;font-size:20px;font-weight:800;letter-spacing:-.03em;margin:8px 0 4px}
+.season-card p{margin:0;font-size:13.5px;line-height:1.55;opacity:.92}
+.sz-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.sz-go,.sz-chip{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border-radius:999px;font-size:13.5px;font-weight:700;text-decoration:none}
+.sz-go{background:var(--text);color:var(--card)}
+html[data-season="xmas"] .sz-go{background:#fff;color:#B8352E}
+.sz-chip{background:rgba(255,255,255,.6);color:inherit;border:0}
+html[data-season="xmas"] .sz-chip{background:rgba(255,255,255,.18);color:#fff}
+.sz-art{flex:0 0 112px;position:relative;z-index:1}.sz-art svg{width:112px;height:auto;display:block}
+.sz-x{position:absolute;right:8px;top:8px;z-index:2;width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;background:rgba(255,255,255,.25);color:inherit;font-size:18px;font-weight:500}
+.sz-star{animation:szBlink 2s ease-in-out infinite;transform-origin:70px 13px}
+.sz-twinkle circle{animation:szBlink 1.8s ease-in-out infinite}.sz-twinkle circle:nth-child(2n){animation-delay:.9s}
+@media (prefers-reduced-motion:reduce){.sz-bulb,.sz-star,.sz-twinkle circle{animation:none}}
+@media (prefers-color-scheme:dark){
+  html:not([data-season="xmas"]) .season-card{background:linear-gradient(135deg,#1F2A26,#262230)}
+  .sz-kicker{background:rgba(255,255,255,.12);color:#fff}.sz-go{background:#fff;color:#191F28}
+}
+@media (min-width:900px){#app .season-card{grid-column:1 / -1;grid-row:2;margin:0}#app:has(.season-card) .sky{grid-row:3 / span 3}#app .sz-art{flex-basis:150px}#app .sz-art svg{width:150px}}

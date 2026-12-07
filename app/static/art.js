@@ -238,6 +238,8 @@
       lv >= 4 ? '<g transform="translate(40 50)"><circle r="7" fill="#F7A8B8"/><circle r="3" fill="#FFE08A"/>' +
         [0, 72, 144, 216, 288].map(a => `<circle r="5" fill="#F7A8B8" transform="rotate(${a}) translate(0 -8)"/>`).join('') + '<circle r="3.4" fill="#FFE08A"/></g>' : '',
       lv >= 6 ? `<g transform="translate(0 ${crownUp})"><path d="M74 34l10 14 16-18 16 18 10-14 4 26H70z" fill="#FFCF5C" stroke="#E4A92F" stroke-width="2" stroke-linejoin="round"/><circle cx="100" cy="40" r="3.5" fill="#F27C8C"/></g>` : '',
+      // 크리스마스 (12월): 산타 모자. 왕관이 있으면 모자 대신 왕관
+      !opts.plain && lv < 6 && typeof RUTI !== 'undefined' && RUTI.seasonKey && RUTI.seasonKey() === 'xmas' ? `<g transform="translate(0 ${crownUp - 4}) rotate(-12 100 40)"><path d="M62 52C70 24 92 8 122 12c-6 8 -4 18 4 28z" fill="#D9473F"/><path d="M110 12c8-3 17 2 18 10" stroke="#B8352E" stroke-width="3" fill="none"/><rect x="56" y="46" width="76" height="16" rx="8" fill="#fff" stroke="#E7E2DD" stroke-width="1.5"/><circle cx="128" cy="38" r="8" fill="#fff" stroke="#E7E2DD" stroke-width="1.5"/></g>` : '',
       lv >= 8 ? '<circle cx="100" cy="104" r="86" fill="none" stroke="#FFE7A3" stroke-width="3" stroke-dasharray="2 10" class="av-halo"/>' : '',
     ].join('');
     const cid = 'avc' + Math.random().toString(36).slice(2, 8);

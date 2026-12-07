@@ -41,6 +41,13 @@ const RUTI = {
     for (const c of children.flat()) if (c != null) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
     return e;
   },
+  // 계절 (한국 시간): 12월 xmas · 1~2월 winter · 3~5월 spring · 6~8월 summer · 9~11월 autumn. ?season=xmas 로 미리보기
+  seasonKey(){
+    const q = new URLSearchParams(location.search).get('season');
+    if (['xmas', 'winter', 'spring', 'summer', 'autumn'].includes(q)) return q;
+    const m = new Date(Date.now() + 9 * 3600e3).getUTCMonth() + 1;
+    return m === 12 ? 'xmas' : m <= 2 ? 'winter' : m <= 5 ? 'spring' : m <= 8 ? 'summer' : 'autumn';
+  },
   CONSENTS: [
     ['age14', '[필수] 만 14세 이상이에요'], ['terms', '[필수] 이용약관에 동의해요'], ['privacy', '[필수] 개인정보 수집·이용에 동의해요'],
     ['sensitive', '[필수] 피부 상태 등 민감정보 처리에 동의해요'], ['marketing', '[선택] 새 기능·혜택 알림을 받을게요'],
@@ -300,6 +307,7 @@ window.addEventListener('beforeinstallprompt', e => {
   if (logout) top.insertBefore(logout, me);
   nav.replaceWith(top);
   document.body.classList.add('app');
+  document.head.append(RUTI.el('script', {src: '/static/season.js', defer: true}));  // 계절 테마
   // 앱 안에서는 진짜(네이티브) 하단 탭을 쓰므로 웹 탭은 붙이지 않는다
   if (RUTI.inApp) document.body.classList.add('in-app'); else document.body.append(tabs);
   if (RUTI.token) RUTI.api('/auth/me').then(u => {
