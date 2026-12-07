@@ -124,3 +124,11 @@
   제품 2개 이상이면 한 번 다시 쓰기. 약·시술은 못 하는 이유를 솔직히. 특정 대상(매터니티·베이비·남성)용 제품 거르기. 피부 아바타·레벨업(`/routine/avatar`).
 - 2026-11-27 (대표 지시) 모든 AI를 gpt-4.1로: `OPENAI_MODEL=gpt-4.1`, 가격 `OPENAI_PRICE_INPUT_PER_M=2.0`·`OUTPUT=8.0`(비용 기록용).
   하루 AI 예산 `RUTI_DAILY_BUDGET_USD=3`은 그대로 — 사용자가 늘면 올려야 함.
+- 2026-11-28: 화면 단순화(홈 하늘 카드·루틴 추천 접기), 컴퓨터 화면(위쪽 메뉴·배경·랜딩·두 칸), 상담 RUTI 얼굴·즉시 인사,
+  보안: 운영에서 /docs 숨김(`RUTI_ENABLE_DOCS=1`로 켬), HSTS, `errors.watch` 보안 감시(관리자 '오류·보안 기록' 🛡).
+  로그 분석 결과(11/25~27, 1,075건) 공격 흔적 없음.
+- 2026-11-30: 아바타 꾸미기 v2 — DiceBear(오픈소스, app/static/avatars.js에 core+Adventurer+Lorelei만 묶음, 출처는 꾸미기 창 아래 표기) + RUTI 기본 그림. 저장: users.avatar_look(JSON), PUT /routine/avatar/look (값은 영문 소문자·숫자만 허용). 여드름 등 피부 표시는 스타일별 얼굴 기준점(art.js FACE)에 겹쳐 그림. 서버 응답 gzip 압축 추가. 다시 묶기: npm i @dicebear/core@9.4.2 @dicebear/adventurer@9.4.2 @dicebear/lorelei@9.4.2 후 esbuild로 iife 번들 (window.RUTIDiceBear).
+- 2026-11-30: 셀카로 아바타 — A(닮은 아바타: app/static/selfie.js, 사진은 폰 안 canvas에서만 색 읽기, 서버 전송 없음) / B(AI 만화: app/avatar_ai.py, POST /routine/avatar/cartoon, OpenAI images/edits gpt-image-1, 동의 face_ai 기록, 원본 미저장·결과만 users.avatar_image, 30일 무료 1회·Plus 5회 RUTI_FREE_AVATAR_PER_30D/RUTI_PLUS_AVATAR_PER_30D, 모델·품질 OPENAI_IMAGE_MODEL/OPENAI_IMAGE_QUALITY). 개인정보 처리방침·Play 데이터 안전 문서 반영.
+  - 이 계정은 gpt-image-1이 막혀 있어(조직 인증 전) Render에 OPENAI_IMAGE_MODEL=gpt-image-1-mini, 가격 2.0/2.5/8.0 설정. 조직 인증 후 gpt-image-1로 바꾸려면 env와 가격(5/10/40)을 같이 바꾼다.
+- 2026-11-30: 상담 추천에 제품 종류 인식(retrieval.PRODUCT_TYPES) — '폼클렌징 추천' 시 그 종류만 후보. 일반 화장품 검색: app/shop.py 네이버 쇼핑 검색 API(실시간, DB 저장 안 함, 화장품/미용만). Render env NAVER_CLIENT_ID/NAVER_CLIENT_SECRET 넣으면 켜짐. 공개 DB 조사: 일반화장품은 식약처 등록 의무가 없어 공개 목록 없음, Open Beauty Facts 한국 제품 55개뿐, 화해·글로우픽·올리브영 수집은 약관 위반이라 안 함.
+  - ⚠️ 2026-12-07 확인: 네이버 쇼핑 검색 API는 2026-07-31 종료(대체 API 없음). app/shop.py는 키가 없으면 아무것도 안 함 → 사실상 미사용. 쿠팡 파트너스 검색 API는 판매 15만원 후 최종 승인 + 시간당 약 10회라 실서비스 부적합. 일반 화장품은 사용자 사진 등록(공유 전성분)으로 늘린다.

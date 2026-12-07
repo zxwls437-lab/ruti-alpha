@@ -6,6 +6,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field, field_validator
@@ -17,8 +18,8 @@ from .config import env, env_bool, env_int
 from .db import SessionLocal, get_db, init_db, utcnow
 from .models import (PRODUCT_APPROVED, PRODUCT_PENDING, PRODUCT_REJECTED, SOURCE_MANUAL, ChatMessage, Ingredient, LlmUsage, Memory, Product,
                      ProductIngredientList, User)
-from .security import (BodySizeLimit, bearer, client_ip, create_session, current_user, hash_password, limiter, require_admin,
-                       revoke_session, verify_password)
+from .security import (BodySizeLimit, bearer, blocklist, client_ip, create_session, current_user, hash_password, limiter, password_problem,
+                       require_admin, revoke_session, verify_password)
 from .status import STATUS
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -57,9 +58,14 @@ async def lifespan(_app: FastAPI):
     yield
 
 
-app = FastAPI(title="RUTI API", version="0.5.0", lifespan=lifespan)
-from . import errors, push  # noqa: E402
+# API 설명서(/docs)는 운영에서는 숨긴다 (공격자에게 관리자 주소 목록을 보여주지 않게). 개발 때만 RUTI_ENABLE_DOCS=1
+_docs = env("RUTI_ENABLE_DOCS") == "1" or not env("DATABASE_URL").startswith("postgres")
+app = FastAPI(title="RUTI API", version="0.5.0", lifespan=lifespan,
+              docs_url="/docs" if _docs else None, redoc_url=None, openapi_url="/openapi.json" if _docs else None)
+app.add_middleware(GZipMiddleware, minimum_size=1024)  # 화면 파일·제품 목록을 압축해서 보내 폰에서 빨리 열리게
+from . import avatar_ai, errors, push  # noqa: E402
 app.include_router(errors.router)
+app.include_router(avatar_ai.router)
 app.include_router(push.router)
 app.include_router(legal.router)
 app.include_router(datasync.router)
@@ -76,6 +82,9 @@ app.include_router(blocks.router)
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
+    ip = client_ip(request)
+    if blocklist.blocked(ip) and request.url.path != "/health":
+        return JSONResponse(status_code=403, content={"detail": "비정상적인 접근이 감지되어 잠시 차단됐어요. 잠시 후 다시 시도해 주세요."})
     try:
         response = await call_next(request)
     except Exception as e:  # 처리 못 한 오류: 기록하고 그대로 올려 보낸다 (기본 500 응답)
@@ -84,10 +93,12 @@ async def security_headers(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
-    # 항상 https로만 접속 (http 접속에서는 브라우저가 무시하므로 로컬 개발에는 영향 없음)
-    response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
     # 화면 스크립트는 그대로 두고, 다른 사이트에 끼워 넣기·플러그인·base 태그 바꿔치기·외부로 폼 보내기만 막는다
     response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'")
+    # 보안 감시: 흔한 해킹 탐색 주소(.env, wp-admin, .git 등)·관리자 주소 무단 접근·로그인 연속 실패를 기록
+    errors.watch(request, response.status_code, ip)
     # 화면 파일은 항상 최신 버전을 확인하게 한다 (업데이트 후 옛 화면이 남아 오류 나는 것 방지)
     path = request.url.path
     if (path in ("/", "/home", "/routine", "/dev", "/chat", "/scan", "/community", "/mypage", "/admin") or path.startswith("/static/")) and not path.startswith("/static/icons/"):
@@ -277,7 +288,7 @@ def admin_page():
 
 @app.get("/static/{name}", include_in_schema=False)
 def static_file(name: str):
-    if name not in {"common.css", "common.js", "explain.js", "usage.js", "art.js", "offline.html"}:
+    if name not in {"common.css", "common.js", "explain.js", "usage.js", "art.js", "avatars.js", "selfie.js", "offline.html"}:
         raise HTTPException(404)
     return FileResponse(STATIC / name)
 
@@ -325,6 +336,8 @@ def signup(payload: SignupIn, request: Request, db: Session = Depends(get_db)):
     if not limiter.hit(f"signup:{client_ip(request)}", env_int("RUTI_SIGNUP_RATE_PER_HOUR", 10), 3600):
         raise HTTPException(429, "잠시 후 다시 시도해 주세요.")
     account.validate_signup_consents(payload.consents)
+    if problem := password_problem(payload.password, payload.username):
+        raise HTTPException(422, problem)
     if db.scalar(select(User).where(User.username == payload.username)):
         raise HTTPException(409, "이미 사용 중인 아이디입니다.")
     if payload.nickname and account.nickname_taken(db, payload.nickname):
@@ -485,7 +498,11 @@ def find_products(q: str, limit: int = 20, _user: User = Depends(current_user), 
         if lst.id not in used:
             out.append({"id": None, "name": lst.name, "brand": lst.brand, "source": "shared", "functions": "", "usage": "",
                         "ingredients": json.loads(lst.ingredients)})
-    return {"products": out[:limit]}
+    # 우리 DB에 없는 일반 화장품: 네이버 쇼핑 검색 (키가 있을 때만, 이미 찾은 제품과 겹치면 뺀다)
+    from . import shop
+    have = {re.sub(r"\s+", "", (o["name"] or "").lower()) for o in out}
+    shop_items = [s for s in shop.search(q, 10) if re.sub(r"\s+", "", s["name"].lower()) not in have]
+    return {"products": out[:limit], "shop": shop_items, "shop_enabled": shop.enabled()}
 
 
 @app.get("/products/{product_id}", tags=["제품"])

@@ -160,12 +160,20 @@ const RUTI = {
   // 열린 창이 있을 때 휴대폰 '뒤로'를 누르면 화면을 떠나지 않고 창만 닫히게 (onBack을 부른다). 반환: 정리 함수
   // 창이 여러 개 겹치면 맨 위 창만 닫는다 (_backStack). 코드로 닫을 때 부르는 history.back()의 popstate는 무시 (_backSkip)
   _backStack: [], _backSkip: 0,
+  // 창을 닫자마자 새 창을 열면(닫기의 history.back()이 아직 처리 전) 기록이 꼬여 앱 화면을 떠나버린다 → 뒤로가기가 끝난 뒤에 기록을 쌓는다
+  _pushWait: [],
+  _push(){ try { history.pushState({rutiSheet: true}, ''); return true; } catch { return false; } },
   backClosable(onBack){
-    try { history.pushState({rutiSheet: true}, ''); } catch { return () => {}; }
+    if (RUTI._backSkip > 0) RUTI._pushWait.push(true);
+    else if (!RUTI._push()) return () => {};
     if (!RUTI._backBound) {
       RUTI._backBound = true;
       window.addEventListener('popstate', () => {
-        if (RUTI._backSkip > 0) { RUTI._backSkip--; return; }
+        if (RUTI._backSkip > 0) {
+          RUTI._backSkip--;
+          if (!RUTI._backSkip) while (RUTI._pushWait.length) { RUTI._pushWait.pop(); RUTI._push(); }
+          return;
+        }
         const top = RUTI._backStack.pop(); if (top) { top.popped = true; top.onBack(); }
       });
     }

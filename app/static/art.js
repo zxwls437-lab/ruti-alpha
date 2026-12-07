@@ -122,47 +122,134 @@
     return wrap;
   }
 
-  // 피부 아바타: 고른 고민과 오늘 기록대로 얼굴이 바뀌고(옅을수록 편안), 레벨이 오르면 꾸미기가 생긴다
-  function avatarSVG(st, size = 120) {
-    const k = st.intensity ?? 0.6, has = c => (st.concerns || []).includes(c), lv = st.level || 1, mood = st.mood || 0;
-    const skin = k < 0.4 ? '#FBE0CE' : '#F6D5BF';
+  // 피부 아바타: 고른 고민과 오늘 기록대로 얼굴 위 표시가 바뀌고(옅을수록 편안), 레벨이 오르면 보상 장식이 생긴다.
+  // 생김새는 사용자가 꾸민다 (st.look): RUTI 기본 그림 또는 DiceBear 아바타(Adventurer·Lorelei, /static/avatars.js)
+  const AV = {
+    skin: {light: ['#FBE3D3', '밝은'], medium: ['#F3CFB4', '보통'], tan: ['#E2B08C', '건강한'], deep: ['#B57A55', '깊은']},
+    hair: {bob: '단발', long: '긴 머리', short: '숏컷', bun: '똥머리'},
+    hair_color: {brown: ['#5B4636', '흑갈색'], black: ['#2E2A2A', '검정'], chestnut: ['#8A5A3B', '밤색'], rose: ['#B9767A', '로즈']},
+    acc: {none: '없음', ribbon: '리본', band: '머리띠', glasses: '안경'},
+    bg: {mint: ['#E3F1EA', '민트'], pink: ['#FBE4EA', '핑크'], sky: ['#E1EDFA', '하늘'], butter: ['#FBF1D3', '버터'],
+      lavender: ['#ECE6FA', '라벤더'], peach: ['#FDE5D8', '피치'], gray: ['#EEEEEE', '그레이'], green: ['#D3EADB', '그린']},
+  };
+  // 얼굴 기준점 (200×200 안): 볼 왼/오, 이마, 코, 눈 왼/오, 여드름 자리(덜 심하면 앞쪽 것만)
+  const FACE = {
+    ruti: {cl: [72, 116], cr: [128, 116], fh: [100, 76], nose: [100, 112], el: [84, 100], er: [116, 100],
+      acne: [[66, 114, 3.4], [130, 112, 3.2], [100, 74, 2.8], [76, 126, 2.6], [124, 126, 3], [72, 104, 2.2], [134, 122, 2.4], [92, 146, 2.6], [114, 80, 2.2], [108, 148, 2]]},
+    adventurer: {cl: [46, 130], cr: [124, 126], fh: [84, 93], nose: [84, 122], el: [59, 109], er: [109, 106],
+      acne: [[44, 130, 3.6], [126, 128, 3.4], [84, 150, 3], [54, 143, 2.8], [116, 142, 3], [62, 127, 2.2], [136, 116, 2.2], [98, 156, 2.6], [72, 154, 2.2], [84, 94, 2]]},
+    lorelei: {cl: [80, 120], cr: [140, 116], fh: [124, 80], nose: [126, 110], el: [98, 93], er: [135, 90],
+      acne: [[80, 121, 3.4], [140, 117, 3], [112, 126, 2.4], [90, 134, 2.6], [134, 131, 2.6], [74, 108, 2.2], [106, 142, 2.4], [132, 140, 2], [120, 141, 2], [98, 140, 2]]},
+  };
+  FACE.photo = {cl: [70, 120], cr: [130, 120], fh: [100, 72], nose: [100, 110], el: [82, 98], er: [118, 98],
+    acne: [[68, 120, 3.4], [132, 120, 3.2], [100, 70, 2.8], [78, 132, 2.6], [122, 132, 3], [64, 108, 2.2], [136, 110, 2.4], [94, 146, 2.6], [112, 74, 2.2], [108, 146, 2]]};
+  function lookOf(st) {
+    if (st.look && FACE[st.look.kind]) return st.look;
+    const sty = st.style || {};
+    return {kind: 'ruti', bg: sty.bg || 'mint', o: sty};
+  }
+  // DiceBear 파일은 필요할 때만 받는다 (약 160KB)
+  let diceP = null;
+  function ensureDice() {
+    if (window.RUTIDiceBear) return Promise.resolve(true);
+    return diceP = diceP || new Promise(res => {
+      const s = document.createElement('script'); s.src = '/static/avatars.js';
+      s.onload = () => res(true); s.onerror = () => { diceP = null; res(false); };
+      document.head.appendChild(s);
+    });
+  }
+  const OPTIONAL = ['glasses', 'earrings', 'features', 'hairAccessories', 'freckles', 'beard'];
+  function diceSVG(kind, o) {
+    const D = window.RUTIDiceBear;
+    const opt = {seed: 'ruti', size: 200, randomizeIds: true};
+    OPTIONAL.forEach(k => { opt[k + 'Probability'] = 0; });
+    for (const [k, v] of Object.entries(o || {})) {
+      if (OPTIONAL.includes(k)) { if (v !== 'none') { opt[k] = [v]; opt[k + 'Probability'] = 100; } }
+      else opt[k] = [v];
+    }
+    try { return D.createAvatar(D.styles[kind], opt).toString(); } catch { return ''; }
+  }
+  function marksSVG(F, has, k, dark) {
+    const o = v => (v * k).toFixed(2), [cl, cr, fh, nose, el, er] = [F.cl, F.cr, F.fh, F.nose, F.el, F.er];
+    const spot = dark ? '#7A4A30' : '#B98B6E', line = dark ? '#7A4A30' : '#C79A82';
+    // 심할수록 개수가 늘고(최대 10개) 진해진다. 붉은 테두리 + 진한 가운데 + 빛 반사로 부풀어 보이게
+    const acne = F.acne.slice(0, Math.max(1, Math.round(F.acne.length * k))).map(([x, y, r]) =>
+      `<circle cx="${x}" cy="${y}" r="${(r * 1.9).toFixed(1)}" fill="#E8776B" opacity=".35"/><circle cx="${x}" cy="${y}" r="${r}" fill="#D2564A"/><circle cx="${x - r * .35}" cy="${y - r * .35}" r="${(r * .32).toFixed(2)}" fill="#fff" opacity=".75"/>`).join('');
+    return [
+      has('red') ? `<ellipse cx="${cl[0]}" cy="${cl[1]}" rx="16" ry="10" fill="#EE8C84" opacity="${o(.55)}"/><ellipse cx="${cr[0]}" cy="${cr[1]}" rx="16" ry="10" fill="#EE8C84" opacity="${o(.55)}"/>` : '',
+      has('acne') ? `<g opacity="${Math.min(1, .45 + k * .6).toFixed(2)}">${acne}</g>` : '',
+      has('dry') ? `<g stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="${o(.95)}"><path d="M${cl[0] - 10} ${cl[1] - 12}l6-3M${cl[0] - 8} ${cl[1] - 6}l5-1M${cr[0] + 10} ${cr[1] - 12}l-6-3M${cr[0] + 8} ${cr[1] - 6}l-5-1"/></g>` : '',
+      has('oil') ? `<ellipse cx="${fh[0]}" cy="${fh[1]}" rx="16" ry="6" fill="#fff" opacity="${o(.6)}"/><ellipse cx="${nose[0]}" cy="${nose[1]}" rx="4" ry="9" fill="#fff" opacity="${o(.5)}"/>` : '',
+      has('tone') ? `<g fill="${spot}" opacity="${o(.55)}"><circle cx="${cl[0] - 2}" cy="${cl[1] - 16}" r="2"/><circle cx="${cl[0] + 4}" cy="${cl[1] - 20}" r="1.6"/><circle cx="${cr[0] + 2}" cy="${cr[1] - 18}" r="2"/><circle cx="${cr[0] - 4}" cy="${cr[1] - 12}" r="1.5"/></g>` : '',
+      has('pore') ? `<g fill="${line}" opacity="${o(.7)}"><circle cx="${nose[0] - 4}" cy="${nose[1] + 2}" r="1"/><circle cx="${nose[0] + 4}" cy="${nose[1] + 2}" r="1"/><circle cx="${nose[0]}" cy="${nose[1] + 6}" r="1"/><circle cx="${nose[0] - 6}" cy="${nose[1] + 7}" r=".9"/><circle cx="${nose[0] + 6}" cy="${nose[1] + 7}" r=".9"/></g>` : '',
+      has('wrinkle') ? `<g stroke="${line}" stroke-width="1.6" fill="none" opacity="${o(.8)}" stroke-linecap="round"><path d="M${el[0] - 8} ${el[1] + 8}q8 3 16 0M${er[0] - 8} ${er[1] + 8}q8 3 16 0M${fh[0] - 14} ${fh[1] - 4}q14-4 28 0"/></g>` : '',
+    ].join('');
+  }
+  function rutiFace(o, mood) {
+    const skin = (AV.skin[o.skin] || AV.skin.light)[0], hc = (AV.hair_color[o.hair_color] || AV.hair_color.brown)[0], dark = o.skin === 'deep';
     const eyes = mood === 3 ? '<path d="M76 98q8-8 16 0M108 98q8-8 16 0" stroke="#3A3330" stroke-width="3.2" fill="none" stroke-linecap="round"/>'
       : mood === 1 ? '<circle cx="84" cy="100" r="4" fill="#3A3330"/><circle cx="116" cy="100" r="4" fill="#3A3330"/><path d="M76 90l14-4M124 90l-14-4" stroke="#3A3330" stroke-width="2.4" stroke-linecap="round"/>'
       : '<circle cx="84" cy="100" r="4.4" fill="#3A3330"/><circle cx="116" cy="100" r="4.4" fill="#3A3330"/><circle cx="85.5" cy="98.5" r="1.4" fill="#fff"/><circle cx="117.5" cy="98.5" r="1.4" fill="#fff"/>';
     const mouth = mood === 3 ? '<path d="M88 124q12 12 24 0" stroke="#3A3330" stroke-width="3" fill="#E88C86" stroke-linecap="round"/>'
       : mood === 1 ? '<path d="M90 128q10-7 20 0" stroke="#3A3330" stroke-width="3" fill="none" stroke-linecap="round"/>'
       : '<path d="M90 124q10 7 20 0" stroke="#3A3330" stroke-width="3" fill="none" stroke-linecap="round"/>';
-    const o = v => (v * k).toFixed(2);
-    const marks = [
-      has('red') ? `<ellipse cx="72" cy="116" rx="16" ry="10" fill="#EE8C84" opacity="${o(.55)}"/><ellipse cx="128" cy="116" rx="16" ry="10" fill="#EE8C84" opacity="${o(.55)}"/>` : '',
-      has('acne') ? `<g fill="#D9786C" opacity="${o(1)}"><circle cx="66" cy="112" r="3.2"/><circle cx="74" cy="122" r="2.4"/><circle cx="132" cy="110" r="2.8"/><circle cx="126" cy="122" r="3.2"/><circle cx="104" cy="72" r="2.6"/></g>` : '',
-      has('dry') ? `<g stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="${o(.95)}"><path d="M62 104l6-3M64 110l5-1M136 104l-6-3M134 110l-5-1"/></g>` : '',
-      has('oil') ? `<ellipse cx="100" cy="74" rx="16" ry="6" fill="#fff" opacity="${o(.6)}"/><ellipse cx="100" cy="112" rx="4" ry="9" fill="#fff" opacity="${o(.5)}"/>` : '',
-      has('tone') ? `<g fill="#B98B6E" opacity="${o(.55)}"><circle cx="70" cy="100" r="2"/><circle cx="76" cy="96" r="1.6"/><circle cx="130" cy="98" r="2"/><circle cx="124" cy="104" r="1.5"/></g>` : '',
-      has('pore') ? `<g fill="#C79A82" opacity="${o(.7)}"><circle cx="96" cy="114" r="1"/><circle cx="104" cy="114" r="1"/><circle cx="100" cy="118" r="1"/><circle cx="94" cy="119" r=".9"/><circle cx="106" cy="119" r=".9"/></g>` : '',
-      has('wrinkle') ? `<g stroke="#C79A82" stroke-width="1.6" fill="none" opacity="${o(.8)}" stroke-linecap="round"><path d="M76 108q8 3 16 0M108 108q8 3 16 0M86 64q14-4 28 0"/></g>` : '',
-    ].join('');
-    const glow = k < 0.4 ? '<g fill="#fff" opacity=".9"><path class="av-spark" d="M150 64l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path class="av-spark d2" d="M52 70l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>' : '';
+    const BANGS = `<path d="M52 92c4-30 24-44 48-44s44 14 48 44c-10-18-26-28-48-28s-38 10-48 28z" fill="${hc}"/>`;
+    const BOB = `<path d="M44 104c0-46 26-70 56-70s56 24 56 70c0 6-2 12-4 16-2-34-20-50-52-50s-50 16-52 50c-2-4-4-10-4-16z" fill="${hc}"/>`;
+    const hair = {
+      bob: [BOB, BANGS],
+      long: [`<path d="M42 102c0-46 26-70 58-70s58 24 58 70v66q0 10-10 10h-18v-70H70v70H52q-10 0-10-10z" fill="${hc}"/>`, BANGS],
+      short: [`<path d="M48 100c0-42 24-64 52-64s52 22 52 64c0 4-1 8-2 10-4-30-22-46-50-46s-46 16-50 46c-1-2-2-6-2-10z" fill="${hc}"/>`,
+        `<path d="M52 92c4-30 24-44 48-44s44 14 48 44c-6-12-14-20-26-24-16 10-38 12-56 4-6 5-10 12-14 20z" fill="${hc}"/>`],
+      bun: [`<circle cx="100" cy="32" r="17" fill="${hc}"/>` + BOB, BANGS],
+    }[o.hair] || [BOB, BANGS];
+    const acc = {
+      ribbon: '<g transform="translate(142 58) rotate(20)"><path d="M0 0L-16-10v20zM0 0l16-10v20z" fill="#F27C9C"/><circle r="4.5" fill="#E35D80"/></g>',
+      band: '<path d="M54 84q46-52 92 0" stroke="#F4A7B9" stroke-width="7" fill="none" stroke-linecap="round"/>',
+      glasses: '<g stroke="#3A3330" stroke-width="2.6" fill="#fff" fill-opacity=".18"><circle cx="84" cy="100" r="12.5"/><circle cx="116" cy="100" r="12.5"/></g><path d="M96.5 99q3.5-3 7 0M71.5 98l-19-4M128.5 98l19-4" stroke="#3A3330" stroke-width="2.6" fill="none" stroke-linecap="round"/>',
+    }[o.acc] || '';
+    return {dark, top: acc,
+      base: `${hair[0]}<ellipse cx="100" cy="108" rx="50" ry="56" fill="${skin}"/><ellipse cx="50" cy="110" rx="7" ry="10" fill="${skin}"/><ellipse cx="150" cy="110" rx="7" ry="10" fill="${skin}"/>${hair[1]}` +
+        `<ellipse cx="74" cy="118" rx="9" ry="5" fill="#F2A7A0" opacity="${dark ? '.3' : '.45'}"/><ellipse cx="126" cy="118" rx="9" ry="5" fill="#F2A7A0" opacity="${dark ? '.3' : '.45'}"/>`,
+      after: `${eyes}<path d="M100 104v8" stroke="#000" stroke-opacity=".14" stroke-width="2.4" stroke-linecap="round"/>${mouth}`};
+  }
+  // opts.plain: 꾸미기 미리보기용 (피부 표시·레벨 장식 없이 생김새만)
+  function avatarSVG(st, size = 120, opts = {}) {
+    const k = st.intensity ?? 0.6, has = c => !opts.plain && (st.concerns || []).includes(c), lv = opts.plain ? 1 : (st.level || 1), mood = opts.plain ? 0 : (st.mood || 0);
+    let look = lookOf(st);
+    if (look.kind === 'photo' ? !st.image : look.kind !== 'ruti' && !window.RUTIDiceBear) look = {kind: 'ruti', bg: look.bg, o: {}};  // 그림이 없거나 아직 못 받았으면 기본 그림
+    const bg = (AV.bg[look.bg] || AV.bg.mint)[0];
+    let base, after = '', top = '', dark = false;
+    if (look.kind === 'ruti') ({base, after, top, dark} = rutiFace(look.o || {}, mood));
+    else if (look.kind === 'photo') {
+      // AI 만화 그림 (data:image/...;base64 만 받는다)
+      const src = /^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(st.image) ? st.image : '';
+      base = `<image href="${src}" x="8" y="12" width="184" height="184" preserveAspectRatio="xMidYMid slice"/>`;
+      after = mood === 1 ? '<path d="M158 70c5 8 8 12 8 16a8 8 0 0 1-16 0c0-4 3-8 8-16z" fill="#8EC5F0" stroke="#5A9AD0" stroke-width="1.5"/>' : '';
+    } else {
+      base = diceSVG(look.kind, look.o).replace(/^<svg /, '<svg x="0" y="0" ');
+      dark = ['9e5622', '763900', 'c98b5e'].includes((look.o || {}).skinColor);
+      // 오늘 기록: 안 좋으면 땀방울, 좋으면 반짝 (꾸민 얼굴 표정은 그대로)
+      after = mood === 1 ? '<path d="M158 70c5 8 8 12 8 16a8 8 0 0 1-16 0c0-4 3-8 8-16z" fill="#8EC5F0" stroke="#5A9AD0" stroke-width="1.5"/>' : '';
+    }
+    const glow = !opts.plain && (k < 0.4 || mood === 3) ? '<g fill="#fff" opacity=".95"><path class="av-spark" d="M150 64l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path class="av-spark d2" d="M52 70l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>' : '';
+    const crownUp = look.kind !== 'ruti' ? -8 : (look.o || {}).hair === 'bun' ? -14 : 0;
     const deco = [
       lv >= 2 ? '<g class="av-spark" fill="#FFD36E"><path d="M160 40l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></g>' : '',
-      lv >= 4 ? '<g transform="translate(58 50)"><circle r="7" fill="#F7A8B8"/><circle r="3" fill="#FFE08A"/>' +
+      lv >= 4 ? '<g transform="translate(40 50)"><circle r="7" fill="#F7A8B8"/><circle r="3" fill="#FFE08A"/>' +
         [0, 72, 144, 216, 288].map(a => `<circle r="5" fill="#F7A8B8" transform="rotate(${a}) translate(0 -8)"/>`).join('') + '<circle r="3.4" fill="#FFE08A"/></g>' : '',
-      lv >= 6 ? '<path d="M74 34l10 14 16-18 16 18 10-14 4 26H70z" fill="#FFCF5C" stroke="#E4A92F" stroke-width="2" stroke-linejoin="round"/><circle cx="100" cy="40" r="3.5" fill="#F27C8C"/>' : '',
+      lv >= 6 ? `<g transform="translate(0 ${crownUp})"><path d="M74 34l10 14 16-18 16 18 10-14 4 26H70z" fill="#FFCF5C" stroke="#E4A92F" stroke-width="2" stroke-linejoin="round"/><circle cx="100" cy="40" r="3.5" fill="#F27C8C"/></g>` : '',
       lv >= 8 ? '<circle cx="100" cy="104" r="86" fill="none" stroke="#FFE7A3" stroke-width="3" stroke-dasharray="2 10" class="av-halo"/>' : '',
     ].join('');
-    return `<svg viewBox="0 0 200 200" width="${size}" height="${size}" role="img" aria-label="내 피부 아바타 레벨 ${lv}">
-      <circle cx="100" cy="104" r="92" fill="var(--soft,#EAF2EE)"/>
-      <path d="M44 104c0-46 26-70 56-70s56 24 56 70c0 6-2 12-4 16-2-34-20-50-52-50s-50 16-52 50c-2-4-4-10-4-16z" fill="#5B4636"/>
-      <ellipse cx="100" cy="108" rx="50" ry="56" fill="${skin}"/>
-      <ellipse cx="50" cy="110" rx="7" ry="10" fill="${skin}"/><ellipse cx="150" cy="110" rx="7" ry="10" fill="${skin}"/>
-      <path d="M52 92c4-30 24-44 48-44s44 14 48 44c-10-18-26-28-48-28s-38 10-48 28z" fill="#5B4636"/>
-      <ellipse cx="74" cy="118" rx="9" ry="5" fill="#F2A7A0" opacity=".45"/><ellipse cx="126" cy="118" rx="9" ry="5" fill="#F2A7A0" opacity=".45"/>
-      ${marks}${eyes}<path d="M100 104v8" stroke="#E0B49A" stroke-width="2.4" stroke-linecap="round"/>${mouth}${glow}${deco}
+    const cid = 'avc' + Math.random().toString(36).slice(2, 8);
+    return `<svg viewBox="0 0 200 200" width="${size}" height="${size}" role="img" aria-label="내 피부 아바타${opts.plain ? '' : ' 레벨 ' + lv}">
+      <defs><clipPath id="${cid}"><circle cx="100" cy="104" r="92"/></clipPath></defs>
+      <circle cx="100" cy="104" r="92" fill="${bg}"/>
+      <g clip-path="url(#${cid})">${base}${marksSVG(FACE[look.kind], has, k, dark)}${after}</g>${top}${glow}${deco}
     </svg>`;
   }
   function avatar(st, opts = {}) {
     const box = document.createElement('div');
-    box.className = 'av-box'; box.innerHTML = avatarSVG(st, opts.size || 120);
+    box.className = 'av-box'; box.innerHTML = avatarSVG(st, opts.size || 120, opts);
     return box;
   }
 
@@ -226,5 +313,5 @@
     const st = document.createElement('style'); st.id = 'art-style'; st.textContent = CSS; document.head.append(st);
   }
   const R = root.RUTI || root;
-  R.art = {product, productSVG, hero, kindOf, avatar, avatarSVG, thinking, face};
+  R.art = {product, productSVG, hero, kindOf, avatar, avatarSVG, AV, ensureDice, lookOf, thinking, face};
 })(typeof RUTI !== 'undefined' ? {RUTI} : window);

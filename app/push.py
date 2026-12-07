@@ -19,6 +19,25 @@ from .models import PushSubscription, User
 from .plans import KST
 from .security import current_user, limiter
 
+
+# 서버가 이 주소로 직접 요청을 보내므로(웹 푸시), 브라우저 회사의 공식 알림 서버만 허용한다.
+# 아무 주소나 받으면 서버를 이용해 내부망·다른 사이트를 찌르는 공격(SSRF)에 쓰일 수 있다.
+_PUSH_HOSTS = ("fcm.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com", ".notify.windows.com",
+               ".push.apple.com", "push.services.mozilla.com")
+
+
+def push_endpoint_allowed(endpoint: str) -> bool:
+    from urllib.parse import urlsplit
+    try:
+        u = urlsplit(endpoint)
+    except ValueError:
+        return False
+    host = (u.hostname or "").lower()
+    if u.scheme != "https" or not host or u.username or u.password or (u.port not in (None, 443)):
+        return False
+    return any(host == h.lstrip(".") or (h.startswith(".") and host.endswith(h)) for h in _PUSH_HOSTS)
+
+
 router = APIRouter(prefix="/push", tags=["웹 알림"])
 log = logging.getLogger("ruti")
 TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
@@ -49,7 +68,7 @@ class SubscribeIn(BaseModel):
 def subscribe(payload: SubscribeIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     if not webpush.configured():
         raise HTTPException(503, "알림 기능이 아직 준비되지 않았어요.")
-    if not payload.endpoint.startswith("https://"):
+    if not push_endpoint_allowed(payload.endpoint):
         raise HTTPException(422, "알림 주소가 올바르지 않아요.")
     for v in (payload.am, payload.pm):
         if v and not TIME.match(v):

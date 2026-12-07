@@ -166,3 +166,91 @@ class BodySizeLimit:
             return message
 
         await self.app(scope, limited_receive, send)
+
+
+# ---------- 자동 차단 (침입 시도 IP 잠시 막기) ----------
+
+class Blocklist:
+    """해킹 도구처럼 행동하는 IP를 잠시 막는다.
+
+    - 해킹 탐색 주소(.env, wp-admin 등)에 접근할 때마다 경고 1점, 짧은 시간에 점수가 쌓이면 일정 시간 모든 요청 403
+    - 메모리 방식(서버 재시작 시 초기화). 요청 IP를 위조할 수 있으면 남의 IP를 막게 만들 수 있으므로,
+      위조할 수 없는 IP 헤더(RUTI_CLIENT_IP_HEADER)가 설정됐을 때만 실제로 막고 그 전에는 기록만 한다.
+      강제로 켜려면 RUTI_AUTO_BLOCK=true, 끄려면 false.
+    """
+
+    def __init__(self) -> None:
+        self._strikes: dict[str, deque] = defaultdict(deque)
+        self._until: dict[str, float] = {}
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def enabled() -> bool:
+        flag = env("RUTI_AUTO_BLOCK", "").strip().lower()
+        if flag in ("true", "1", "yes"):
+            return True
+        if flag in ("false", "0", "no"):
+            return False
+        return bool(env("RUTI_CLIENT_IP_HEADER", "").strip())
+
+    def blocked(self, ip: str) -> bool:
+        if not ip or ip == "unknown" or not self.enabled():
+            return False
+        with self._lock:
+            until = self._until.get(ip)
+            if until and until > time.monotonic():
+                return True
+            self._until.pop(ip, None)
+            return False
+
+    def strike(self, ip: str) -> bool:
+        """경고 1점. 이번 경고로 차단이 시작되면 True."""
+        if not ip or ip == "unknown":
+            return False
+        limit, window = env_int("RUTI_BLOCK_STRIKES", 5), env_int("RUTI_BLOCK_WINDOW_SECONDS", 600)
+        now = time.monotonic()
+        with self._lock:
+            if len(self._strikes) > 50_000:
+                self._strikes.clear()
+            q = self._strikes[ip]
+            while q and now - q[0] > window:
+                q.popleft()
+            q.append(now)
+            if len(q) >= limit and not (self._until.get(ip, 0) > now):
+                self._until[ip] = now + env_int("RUTI_BLOCK_SECONDS", 3600)
+                q.clear()
+                return self.enabled()
+        return False
+
+    def reset(self) -> None:
+        with self._lock:
+            self._strikes.clear()
+            self._until.clear()
+
+
+blocklist = Blocklist()
+
+
+# ---------- 너무 쉬운 비밀번호 막기 ----------
+
+_COMMON_PASSWORDS = set("""
+12345678 123456789 1234567890 0123456789 87654321 11111111 00000000 12341234 11223344 123123123 1q2w3e4r 1q2w3e4r5t
+1q2w3e4r! qwer1234 qwerty12 qwerty123 qwertyui asdf1234 asdfasdf zxcvbnm1 password password1 password12 password123
+passw0rd p@ssw0rd p@ssword iloveyou abcd1234 abc12345 a1234567 aa123456 q1w2e3r4 1qaz2wsx qazwsxedc admin123 admin1234
+letmein1 welcome1 sunshine princess dragon12 football baseball superman monkey12 master12 google12 naver123 kakao123
+samsung1 korea123 love1234 sarang12 ruti1234 rutiruti skincare 99999999 88888888 77777777 12121212 13579246 147258369
+""".split())
+
+
+def password_problem(password: str, username: str = "") -> str | None:
+    """너무 쉬운 비밀번호면 사용자에게 보여 줄 이유를, 괜찮으면 None."""
+    p = password.lower()
+    if p in _COMMON_PASSWORDS:
+        return "너무 흔한 비밀번호예요. 다른 사람이 쉽게 맞힐 수 있어요."
+    if len(set(p)) <= 2:
+        return "같은 글자만 반복한 비밀번호는 쓸 수 없어요."
+    if username and len(username) >= 3 and username.lower() in p:
+        return "비밀번호에 아이디를 넣을 수 없어요."
+    if p.isdigit() and (p in "01234567890123456789" or p in "98765432109876543210"):
+        return "연속된 숫자는 비밀번호로 쓸 수 없어요."
+    return None

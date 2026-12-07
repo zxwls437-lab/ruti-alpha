@@ -36,7 +36,7 @@ def test_signup_login_logout(client):
     signup(client, "alice")
     assert client.post("/auth/signup", json=signup_body("alice")).status_code == 409
     assert client.post("/auth/login", json={"username": "alice", "password": "nope-nope"}).status_code == 401
-    token = client.post("/auth/login", json={"username": "ALICE", "password": "password123"}).json()["token"]
+    token = client.post("/auth/login", json={"username": "ALICE", "password": "skinCare-42x"}).json()["token"]
     h = {"Authorization": f"Bearer {token}"}
     me = client.get("/auth/me", headers=h).json()
     assert me["username"] == "alice" and me["name"] == "테스터" and me["is_admin"] is False and me["needs_consent"] == []
@@ -356,7 +356,7 @@ def test_admin_reset_password(client):
     r = client.post("/admin/users/forgetful1/reset-password", headers=admin).json()
     temp = r["temp_password"]
     assert client.get("/auth/me", headers=user).status_code == 401  # 기존 로그인은 끊김
-    assert client.post("/auth/login", json={"username": "forgetful1", "password": "password123"}).status_code == 401
+    assert client.post("/auth/login", json={"username": "forgetful1", "password": "skinCare-42x"}).status_code == 401
     assert client.post("/auth/login", json={"username": "forgetful1", "password": temp}).status_code == 200
     assert client.post("/admin/users/nobody/reset-password", headers=admin).status_code == 404
 
@@ -396,7 +396,36 @@ def test_head_requests_and_security_headers(client):
         r = client.head(path)
         assert r.status_code == 200, path
         assert r.content == b""
-    r = client.get("/chat")
+    r = client.get("/chat", headers={"X-Forwarded-Proto": "https"})
     assert "max-age=" in r.headers["Strict-Transport-Security"]
     assert "frame-ancestors 'none'" in r.headers["Content-Security-Policy"]
     assert client.head("/auth/signup").status_code == 405  # POST 전용 주소는 그대로
+
+
+def test_security_watch(client):
+    from tests.conftest import make_admin
+    admin = make_admin(client, "secadmin")
+    user = signup(client, "secuser1")
+    assert client.get("/.env").status_code == 404
+    assert client.get("/wp-admin/setup.php").status_code == 404
+    assert client.get("/admin/users", headers=user).status_code == 403
+    assert client.get("/nothing-here").status_code == 404  # 평범한 404는 기록하지 않음
+    errs = client.get("/admin/errors", headers=admin).json()["errors"]
+    sec = {e["path"] for e in errs if e["kind"] == "security"}
+    assert sec == {"/.env", "/wp-admin/setup.php", "/admin/users"}
+
+
+def test_typed_product_question_returns_that_type(client):
+    from app import retrieval
+    from app.db import SessionLocal
+    from app.models import PRODUCT_APPROVED, SOURCE_MFDS, Product
+    with SessionLocal() as db:
+        for i, name in enumerate(["건성피부 수분크림", "건성 보습 앰플", "약산성 폼클렌징", "아크네 클렌징폼", "선크림 마일드", "호호바 클렌징오일"]):
+            db.add(Product(name=name, brand="테스트", category="", status=PRODUCT_APPROVED, source=SOURCE_MFDS, key_ingredients="", description="", skin_types=""))
+        db.commit()
+        got = retrieval.candidate_products(db, "폼클렌징 추천해줘", ["건성 피부", "트러블이 고민이에요"], 5)
+        names = [p["name"] for p in got]
+        assert names and all(("폼" in n or "클렌징폼" in n) for n in names), names
+        assert names[0].startswith("아크네")  # 트러블 고민 → 아크네 제품 먼저
+        assert [p["name"] for p in retrieval.candidate_products(db, "클렌징 오일 뭐가 좋아?", [], 5)] == ["호호바 클렌징오일"]
+        assert all("선크림" not in p["name"] for p in retrieval.candidate_products(db, "수분크림 하나만", [], 5))

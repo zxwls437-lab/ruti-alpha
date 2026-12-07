@@ -15,7 +15,7 @@ from app.models import User
 from app.retrieval import ingredient_names
 from app.scan import index as scan_index
 from app import llm
-from app.security import limiter
+from app.security import blocklist, limiter
 
 
 @pytest.fixture()
@@ -23,6 +23,7 @@ def client():
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
     limiter.reset()
+    blocklist.reset()
     ingredient_names.reset()
     scan_index.reset()
     llm.cache.reset()
@@ -35,11 +36,11 @@ def client():
 ALL_CONSENTS = {"age14": True, "terms": True, "privacy": True, "sensitive": True, "marketing": False}
 
 
-def signup_body(username="testuser1", password="password123", **extra):
+def signup_body(username="testuser1", password="skinCare-42x", **extra):
     return {"username": username, "password": password, "name": "테스터", "consents": dict(ALL_CONSENTS), **extra}
 
 
-def signup(client, username="testuser1", password="password123"):
+def signup(client, username="testuser1", password="skinCare-42x"):
     r = client.post("/auth/signup", json=signup_body(username, password))
     assert r.status_code == 201, r.text
     return {"Authorization": f"Bearer {r.json()['token']}"}

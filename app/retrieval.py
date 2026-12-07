@@ -33,7 +33,60 @@ def keywords(text: str, limit: int = 12) -> list[str]:
     return out[:limit]
 
 
+# 제품 종류를 물으면(폼클렌징 추천해줘) 그 종류만 후보로. 더 구체적인 것부터 검사한다 (선크림이 '크림'에 먼저 걸리지 않게)
+PRODUCT_TYPES = [
+    ("cleansing_oil", ("클렌징오일", "클렌징 오일", "오일클렌저", "오일 클렌저", "클렌징밤", "클렌징 밤"), ("클렌징오일", "오일클렌", "클렌징밤", "클렌징 오일")),
+    ("cleansing_water", ("클렌징워터", "클렌징 워터", "미셀라"), ("클렌징워터", "미셀라")),
+    ("foam_cleanser", ("폼클렌징", "폼 클렌징", "클렌징폼", "클렌징 폼", "폼클렌저", "세안제", "클렌저", "세안폼", "세안 폼"), ("폼클렌", "클렌징폼", "클렌징 폼", "폼 클렌", "클렌저", "세안폼", "버블폼", "젤클렌")),
+    ("sunscreen", ("선크림", "썬크림", "선블록", "썬블록", "자외선 차단", "자외선차단", "선스틱", "썬스틱", "선로션", "선젤", "선쿠션"), ("선크림", "썬크림", "선블록", "썬블럭", "선블럭", "선스틱", "썬스틱", "선로션", "선젤", "선쿠션", "썬쿠션", "선플루이드", "선세럼", "선밀크")),
+    ("eye_cream", ("아이크림", "눈가 크림"), ("아이크림", "아이 크림")),
+    ("toner", ("토너", "스킨토너", "토너패드", "닦토"), ("토너",)),
+    ("serum", ("세럼", "에센스", "앰플", "앰플"), ("세럼", "에센스", "앰플")),
+    ("lotion", ("로션", "에멀전", "에멀젼"), ("로션", "에멀전", "에멀젼")),
+    ("mask", ("마스크팩", "시트팩", "팩 추천", "마스크 팩"), ("마스크", "시트팩")),
+    ("cream", ("크림", "수분크림", "보습크림"), ("크림",)),
+]
+_NOT_TYPE = {"cream": ("선크림", "썬크림", "아이크림", "클렌징크림", "핸드크림", "비비크림", "씨씨크림"), "lotion": ("선로션", "바디로션"), "serum": ("선세럼",)}
+
+
+# 사람들이 말하는 고민 ↔ 제품 이름에 흔히 쓰이는 말
+_ALSO = {"트러블": ("아크네", "여드름", "트러블", "ac"), "여드름": ("아크네", "트러블", "ac"), "건성": ("보습", "수분", "촉촉", "모이스처"),
+         "건조": ("보습", "수분", "촉촉", "모이스처"), "민감": ("약산성", "저자극", "시카", "센텔라", "판테놀"), "지성": ("피지", "모공", "산뜻", "오일컨트롤"),
+         "모공": ("모공", "포어", "블랙헤드"), "미백": ("미백", "브라이트", "화이트닝", "톤업", "비타"), "주름": ("주름", "탄력", "레티놀", "펩타이드")}
+
+
+def product_type(message: str) -> tuple[str, tuple[str, ...]] | None:
+    m = message.replace("  ", " ")
+    for kind, asks, names in PRODUCT_TYPES:
+        if any(a in m for a in asks):
+            return kind, names
+    return None
+
+
+def _typed_candidates(db: Session, kind: str, names: tuple[str, ...], message: str, memories: list[str], limit: int) -> list[dict]:
+    """종류를 물었을 때: 이름에 그 종류가 들어간 제품만. 직접 등록 제품 → 최신 식약처 제품 순, 내 피부 고민과 맞는 것 먼저."""
+    name_cond = or_(*(Product.name.ilike(like(n), escape="\\") for n in names), *(Product.category.ilike(like(n), escape="\\") for n in names))
+    rows = list(db.scalars(select(Product).where(Product.status == PRODUCT_APPROVED, Product.source != SOURCE_MFDS, name_cond).limit(100)).all())
+    rows += list(db.scalars(select(Product).where(Product.status == PRODUCT_APPROVED, Product.source == SOURCE_MFDS, name_cond)
+                            .order_by(Product.id.desc()).limit(150)).all())
+    bad = _NOT_TYPE.get(kind, ())
+    rows = [r for r in rows if not any(b in r.name for b in bad)]
+    kws = [k for k in keywords(message + " " + " ".join(memories)) if not any(k in n or n in k for n in names)]
+    kws += [w for k in list(kws) for key, ws in _ALSO.items() if key in k for w in ws]
+
+    def score(p: Product) -> tuple:
+        text = " ".join((p.name, p.brand, p.category, p.key_ingredients, p.description, p.skin_types)).lower()
+        return (-sum(1 for k in kws if k in text), p.source != SOURCE_MANUAL, -bool(p.key_ingredients), -p.id)
+
+    return [p.to_public() for p in sorted(rows, key=score)[:limit]]
+
+
 def candidate_products(db: Session, message: str, memories: list[str], limit: int) -> list[dict]:
+    typed = product_type(message)
+    if typed:
+        found = _typed_candidates(db, typed[0], typed[1], message, memories, limit)
+        if found:
+            return found
     kws = keywords(message + " " + " ".join(memories))
     cols = (Product.name, Product.brand, Product.category, Product.key_ingredients, Product.description, Product.skin_types)
     rows: list[Product] = []
@@ -42,7 +95,7 @@ def candidate_products(db: Session, message: str, memories: list[str], limit: in
         # 말했을 때만 찾는다 (설명의 '피부' 같은 흔한 말로 오래된 제품이 마구 추천되지 않게)
         cond = or_(*(c.ilike(like(k), escape="\\") for k in kws for c in cols))
         rows = list(db.scalars(select(Product).where(Product.status == PRODUCT_APPROVED, Product.source != SOURCE_MFDS, cond).limit(300)).all())
-        named = [k for k in kws if len(k) >= 2]
+        named = [k for k in keywords(message) if len(k) >= 2]  # 식약처 제품은 질문에 나온 말로만 (피부 정보 단어로 엉뚱한 제품이 차지하지 않게)
         if named:
             name_cond = or_(*(c.ilike(like(k), escape="\\") for k in named for c in (Product.name, Product.brand)))
             rows += list(db.scalars(select(Product).where(Product.status == PRODUCT_APPROVED, Product.source == SOURCE_MFDS, name_cond).limit(50)).all())

@@ -96,7 +96,7 @@ def test_delete_own_and_account_deletion(client):
     assert client.delete(f"/community/posts/{mine}", headers=keep).status_code == 404
     data = json.loads(client.get("/me/export", headers=h).content)
     assert data["posts"][0]["title"] == "내 글" and data["comments"][0]["body"] == "제 댓글이에요"
-    client.request("DELETE", "/me", headers=h, json={"password": "password123"})
+    client.request("DELETE", "/me", headers=h, json={"password": "skinCare-42x"})
     post = client.get(f"/community/posts/{pid}", headers=keep).json()
     assert post["post"]["comment_count"] == 0 and post["comments"] == [] and post["post"]["helpful_count"] == 0 or post["post"]["comment_count"] == 0
     with SessionLocal() as db:

@@ -76,9 +76,9 @@ def test_consent_changes(client):
 
 def test_legacy_user_needs_consent(client):
     with SessionLocal() as db:
-        db.add(User(username="olduser", password_hash=hash_password("password123")))
+        db.add(User(username="olduser", password_hash=hash_password("skinCare-42x")))
         db.commit()
-    r = client.post("/auth/login", json={"username": "olduser", "password": "password123"}).json()
+    r = client.post("/auth/login", json={"username": "olduser", "password": "skinCare-42x"}).json()
     assert r["user"]["needs_consent"] == ["age14", "terms", "privacy", "sensitive"]
     h = {"Authorization": f"Bearer {r['token']}"}
     assert client.post("/memory", headers=h, json={"content": "x"}).status_code == 403
@@ -88,10 +88,10 @@ def test_legacy_user_needs_consent(client):
 
 def test_password_change_logs_out_other_sessions(client):
     h1 = signup(client, "pwuser")
-    t2 = client.post("/auth/login", json={"username": "pwuser", "password": "password123"}).json()["token"]
+    t2 = client.post("/auth/login", json={"username": "pwuser", "password": "skinCare-42x"}).json()["token"]
     h2 = {"Authorization": f"Bearer {t2}"}
     assert client.post("/me/password", headers=h1, json={"current_password": "wrong", "new_password": "newpass123"}).status_code == 400
-    assert client.post("/me/password", headers=h1, json={"current_password": "password123", "new_password": "newpass123"}).status_code == 200
+    assert client.post("/me/password", headers=h1, json={"current_password": "skinCare-42x", "new_password": "newpass123"}).status_code == 200
     assert client.get("/auth/me", headers=h1).status_code == 200
     assert client.get("/auth/me", headers=h2).status_code == 401
     assert client.post("/auth/login", json={"username": "pwuser", "password": "newpass123"}).status_code == 200
@@ -115,7 +115,7 @@ def test_delete_account(client):
     client.post("/memory", headers=h, json={"content": "건성"})
     client.post("/scan/text", headers=h, json={"text": "정제수, 글리세린, 향료", "product_name": "공유될 크림"})
     assert client.request("DELETE", "/me", headers=h, json={"password": "wrong"}).status_code == 400
-    assert client.request("DELETE", "/me", headers=h, json={"password": "password123"}).json() == {"deleted": True}
+    assert client.request("DELETE", "/me", headers=h, json={"password": "skinCare-42x"}).json() == {"deleted": True}
     assert client.get("/auth/me", headers=h).status_code == 401
     with SessionLocal() as db:
         assert db.query(User).filter_by(username="bye").count() == 0

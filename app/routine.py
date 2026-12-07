@@ -4,16 +4,17 @@
 순서(세안 → 토너 → 에센스 → 세럼 → 보습 → 선크림)와 피부 타입·고민별 성분 안내 수준이며 의료 판단이 아니다.
 """
 import json
+import re
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, or_, select, true
+from sqlalchemy import delete, func, or_, select, true
 from sqlalchemy.orm import Session
 
 from . import account
 from .db import get_db
-from .models import PRODUCT_APPROVED, SOURCE_MFDS, Memory, Product, RoutineCheck, SkinLog, User, VanityItem
+from .models import PRODUCT_APPROVED, SOURCE_MFDS, Memory, Product, ProductIngredientList, RoutineCheck, SkinLog, User, VanityItem
 from .plans import KST
 from .scan import SENSITIVITY_GROUPS, matching_memo, normalize, strip_parens
 from .security import current_user
@@ -356,7 +357,7 @@ def delete_item_checks(db: Session, item_id: int) -> None:
 AVATAR_CONCERNS = {"acne": ("트러블", "여드름"), "red": ("붉어짐", "홍조"), "dry": ("건조", "속건조", "당김", "건성"),
                    "oil": ("피지", "번들", "지성"), "tone": ("잡티", "칙칙", "톤"), "pore": ("모공", "블랙헤드"), "wrinkle": ("주름", "탄력")}
 LEVELS = [(0, "새싹"), (30, "물방울"), (80, "촉촉"), (150, "말랑"), (250, "반짝"), (400, "빛나는"), (600, "보석"), (900, "별빛")]
-BADGES = [("first_check", "첫 루틴 체크", "🌱"), ("first_log", "첫 피부 기록", "📝"), ("streak3", "3일 연속", "🔥"),
+BADGES = [("first_check", "첫 루틴 체크", "🌱"), ("first_log", "첫 피부 기록", "📝"), ("finder1", "첫 등록자", "🏅"), ("finder10", "제품 탐험가", "🧭"), ("streak3", "3일 연속", "🔥"),
           ("streak7", "7일 연속", "💪"), ("streak14", "2주 연속", "🌟"), ("streak30", "30일 연속", "👑"), ("days30", "30일 기록", "🏅")]
 
 
@@ -372,7 +373,10 @@ def _streak(days: set[str], now: datetime) -> int:
     return n
 
 
-def avatar_state(memories: list[str], logs: list[tuple[str, int]], check_days: set[str], now: datetime) -> dict:
+FINDER_XP, FINDER_XP_CAP = 15, 30  # 첫 등록 1개당 15점, 최대 30개까지만 점수 (점수만 노린 등록 막기)
+
+
+def avatar_state(memories: list[str], logs: list[tuple[str, int]], check_days: set[str], now: datetime, first_finds: int = 0) -> dict:
     text = " ".join(memories)
     concerns = [k for k, words in AVATAR_CONCERNS.items() if any(w in text for w in words)]
     logs = sorted(logs)
@@ -381,19 +385,20 @@ def avatar_state(memories: list[str], logs: list[tuple[str, int]], check_days: s
     calm = (sum(recent) / len(recent) - 1) / 2 if recent else 0.4
     intensity = round(max(0.15, 1 - 0.75 * calm), 2)
     log_days = {d for d, _ in logs}
-    xp = 10 * len(check_days) + 5 * len(log_days) + 5 * max(0, _streak(check_days, now) - 1)
+    xp = 10 * len(check_days) + 5 * len(log_days) + 5 * max(0, _streak(check_days, now) - 1) + FINDER_XP * min(first_finds, FINDER_XP_CAP)
     level_i = max(i for i, (need, _) in enumerate(LEVELS) if xp >= need)
     cur, nxt = LEVELS[level_i][0], (LEVELS[level_i + 1][0] if level_i + 1 < len(LEVELS) else None)
     streak = _streak(check_days, now)
     got = {"first_check": bool(check_days), "first_log": bool(log_days), "streak3": streak >= 3, "streak7": streak >= 7,
-           "streak14": streak >= 14, "streak30": streak >= 30, "days30": len(check_days | log_days) >= 30}
+           "streak14": streak >= 14, "streak30": streak >= 30, "days30": len(check_days | log_days) >= 30,
+           "finder1": first_finds >= 1, "finder10": first_finds >= 10}
     week = lambda a, b: [m for d, m in logs if (now.date() - timedelta(days=b)).strftime("%Y-%m-%d") <= d <= (now.date() - timedelta(days=a)).strftime("%Y-%m-%d")]  # noqa: E731
     first = [m for _, m in logs[:7]]
     last7 = week(0, 6)
     return {
         "concerns": concerns, "intensity": intensity, "mood": logs[-1][1] if logs and logs[-1][0] == now.strftime("%Y-%m-%d") else 0,
         "level": level_i + 1, "level_name": LEVELS[level_i][1], "xp": xp, "level_xp": cur, "next_xp": nxt,
-        "streak": streak, "check_days": len(check_days), "log_days": len(log_days),
+        "streak": streak, "check_days": len(check_days), "log_days": len(log_days), "first_finds": first_finds,
         "badges": [{"id": b, "name": n, "icon": i, "got": got[b]} for b, n, i in BADGES],
         "compare": {"first_avg": round(sum(first) / len(first), 2) if first else None,
                     "last7_avg": round(sum(last7) / len(last7), 2) if last7 else None, "enough": len(logs) >= 8},
@@ -405,4 +410,91 @@ def my_avatar(user: User = Depends(current_user), db: Session = Depends(get_db))
     memories = _memories(db, user)
     logs = [(d, m) for d, m in db.execute(select(SkinLog.day, SkinLog.mood).where(SkinLog.user_id == user.id))]
     check_days = set(db.scalars(select(RoutineCheck.day).where(RoutineCheck.user_id == user.id)))
-    return avatar_state(memories, logs, check_days, datetime.now(KST))
+    first_finds = db.scalar(select(func.count()).select_from(ProductIngredientList).where(
+        ProductIngredientList.created_by == user.id, ProductIngredientList.first_finder.is_(True))) or 0
+    st = avatar_state(memories, logs, check_days, datetime.now(KST), first_finds)
+    st["style"] = parse_style(user.avatar_style)
+    st["look"] = parse_look(user.avatar_look, st["style"])
+    if st["look"]["kind"] == "photo" and not user.avatar_image:
+        st["look"] = {"kind": "ruti", "bg": st["look"]["bg"], "o": {}}
+    st["image"] = user.avatar_image or None
+    return st
+
+
+# 아바타 꾸미기: 고를 수 있는 값만 받는다 (그림은 화면에서 그린다)
+AVATAR_STYLE = {
+    "skin": ("light", "medium", "tan", "deep"),
+    "hair": ("bob", "long", "short", "bun"),
+    "hair_color": ("brown", "black", "chestnut", "rose"),
+    "acc": ("none", "ribbon", "band", "glasses"),
+    "bg": ("mint", "pink", "sky", "butter"),
+}
+
+
+def parse_style(raw: str) -> dict:
+    try:
+        data = json.loads(raw or "{}")
+    except ValueError:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    return {k: (data.get(k) if data.get(k) in opts else opts[0]) for k, opts in AVATAR_STYLE.items()}
+
+
+class AvatarStyleIn(BaseModel):
+    skin: str = "light"
+    hair: str = "bob"
+    hair_color: str = "brown"
+    acc: str = "none"
+    bg: str = "mint"
+
+
+# 꾸미기 v2: RUTI 기본 그림 + 외부 아바타 라이브러리(DiceBear) 스타일. 값은 화면에서 그림 부품 이름으로만 쓰인다
+LOOK_KINDS = ("ruti", "adventurer", "lorelei", "photo")
+LOOK_BG = ("mint", "pink", "sky", "butter", "lavender", "peach", "gray", "green")
+LOOK_KEYS = ("skin", "hair", "hair_color", "acc", "hairColor", "skinColor", "eyes", "eyebrows", "mouth", "glasses",
+             "earrings", "features", "head", "nose", "hairAccessories", "freckles", "beard")
+_LOOK_VALUE = re.compile(r"^[a-z0-9]{1,16}$")
+
+
+def parse_look(raw: str, style: dict) -> dict:
+    try:
+        data = json.loads(raw or "")
+    except ValueError:
+        data = None
+    if not isinstance(data, dict) or data.get("kind") not in LOOK_KINDS:
+        # 예전(1차) 꾸미기를 이어받는다
+        return {"kind": "ruti", "bg": style["bg"], "o": {k: style[k] for k in ("skin", "hair", "hair_color", "acc")}}
+    o = data.get("o") if isinstance(data.get("o"), dict) else {}
+    return {"kind": data["kind"], "bg": data.get("bg") if data.get("bg") in LOOK_BG else "mint",
+            "o": {k: v for k, v in o.items() if k in LOOK_KEYS and isinstance(v, str) and _LOOK_VALUE.match(v)}}
+
+
+class AvatarLookIn(BaseModel):
+    kind: str
+    bg: str = "mint"
+    o: dict[str, str] = Field(default_factory=dict)
+
+
+@router.put("/avatar/look")
+def save_avatar_look(body: AvatarLookIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if body.kind not in LOOK_KINDS or body.bg not in LOOK_BG:
+        raise HTTPException(422, "고를 수 없는 스타일이에요")
+    bad = [k for k, v in body.o.items() if k not in LOOK_KEYS or not _LOOK_VALUE.match(v)]
+    if bad or len(body.o) > len(LOOK_KEYS):
+        raise HTTPException(422, "고를 수 없는 값이에요")
+    look = {"kind": body.kind, "bg": body.bg, "o": body.o}
+    user.avatar_look = json.dumps(look, separators=(",", ":"))
+    db.commit()
+    return {"look": look}
+
+
+@router.put("/avatar/style")
+def save_avatar_style(body: AvatarStyleIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    data = body.model_dump()
+    bad = [k for k, v in data.items() if v not in AVATAR_STYLE[k]]
+    if bad:
+        raise HTTPException(422, "고를 수 없는 값이에요: " + ", ".join(bad))
+    user.avatar_style = json.dumps(data, separators=(",", ":"))
+    db.commit()
+    return {"style": data}

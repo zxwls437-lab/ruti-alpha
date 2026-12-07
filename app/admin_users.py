@@ -61,6 +61,8 @@ def reset_password(username: str, admin: User = Depends(require_admin), db: Sess
     if user.is_admin and user.id != admin.id:
         raise HTTPException(403, "다른 관리자의 비밀번호는 여기서 바꿀 수 없어요.")
     temp = "ruti-" + secrets.token_urlsafe(6)
+    from .errors import record  # 관리자 작업 기록 (계정 탈취 시 흔적이 남게)
+    record("admin", "/admin/users/reset-password", f"{admin.username} → {user.username} 비밀번호 재설정")
     user.password_hash = hash_password(temp)
     db.execute(delete(AuthSession).where(AuthSession.user_id == user.id))
     db.commit()

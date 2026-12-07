@@ -73,11 +73,13 @@ class GrantIn(BaseModel):
 
 
 @router.post("/admin/users/{username}/plan", tags=["관리자"])
-def admin_set_plan(username: str, payload: GrantIn, _admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+def admin_set_plan(username: str, payload: GrantIn, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.username == username.lower()))
     if not user:
         raise HTTPException(404, "회원을 찾을 수 없어요.")
     user.plan = payload.plan
     user.plus_until = (utcnow() + timedelta(days=payload.days)) if payload.plan == "plus" and payload.days else None
     db.commit()
+    from .errors import record  # 관리자 작업 기록
+    record("admin", "/admin/users/plan", f"{admin.username} → {user.username} 요금제 {payload.plan} ({payload.days or 0}일)")
     return {"username": user.username, **plan_info(db, user)}

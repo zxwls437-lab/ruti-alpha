@@ -82,6 +82,9 @@ def encrypt(payload: bytes, p256dh: str, auth: str) -> bytes:
 
 def send(sub: dict, message: dict, ttl: int = 3600) -> int:
     """알림 하나 보내기. HTTP 상태 코드를 돌려준다 (404·410이면 구독이 사라진 것)."""
+    from .push import push_endpoint_allowed  # 순환 import 방지
+    if not push_endpoint_allowed(sub["endpoint"]):  # 예전에 저장된 이상한 주소로는 보내지 않고 구독을 지우게 한다
+        return 410
     body = encrypt(json.dumps(message, ensure_ascii=False).encode(), sub["p256dh"], sub["auth"])
     headers = {"Authorization": _vapid_header(sub["endpoint"]), "Content-Encoding": "aes128gcm",
                "Content-Type": "application/octet-stream", "TTL": str(ttl), "Urgency": "normal"}

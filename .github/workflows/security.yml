@@ -1,0 +1,33 @@
+# 보안 점검: PR마다, main에 올릴 때마다, 매주 월요일에 자동 실행
+#  - 테스트(보안 테스트 포함) / 알려진 취약 라이브러리(pip-audit) / 위험한 코드 패턴(bandit) / 실수로 올린 비밀키(gitleaks)
+name: security
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 0 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests-and-scans:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt pip-audit bandit
+      - name: 테스트
+        run: python -m pytest -q
+      - name: 알려진 취약 라이브러리
+        run: pip-audit -r requirements.txt
+      - name: 위험한 코드 패턴 (중간 이상)
+        run: bandit -q -r app -ll
+      - name: 실수로 올린 비밀키 (처음에는 알림만: 예전 기록에서 걸리는 게 없는지 확인 후 막기로 바꾸기)
+        continue-on-error: true
+        run: |
+          curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz | tar -xz gitleaks
+          ./gitleaks detect --source . --no-banner --redact -v

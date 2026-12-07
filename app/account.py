@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from .config import env
 from .db import get_db, utcnow
-from .models import (AuthSession, ChatMessage, Comment, Consent, Memory, Post, Product, ProductIngredientList, Review,
+from .models import (AuthSession, AvatarMake, ChatMessage, Comment, Consent, Memory, Post, Product, ProductIngredientList, Review,
                      PushSubscription, ReviewVote, RoutineCheck, ScanResult, SkinLog, User, VanityItem)
 from .plans import plan_info
 from .security import _token_hash, bearer, current_user, hash_password, verify_password
@@ -185,6 +185,9 @@ def change_password(payload: PasswordChange, creds: HTTPAuthorizationCredentials
                     user: User = Depends(current_user), db: Session = Depends(get_db)):
     if not verify_password(payload.current_password, user.password_hash):
         raise HTTPException(400, "현재 비밀번호가 올바르지 않아요.")
+    from .security import password_problem
+    if problem := password_problem(payload.new_password, user.username):
+        raise HTTPException(422, problem)
     user.password_hash = hash_password(payload.new_password)
     # 다른 기기의 로그인은 모두 끊고, 지금 쓰는 로그인만 유지
     db.execute(delete(AuthSession).where(AuthSession.user_id == user.id, AuthSession.token_hash != _token_hash(creds.credentials)))
@@ -235,7 +238,7 @@ def delete_account(payload: DeleteAccountIn, user: User = Depends(current_user),
     my_reviews = list(db.scalars(select(Review.id).where(Review.user_id == uid)))
     if my_reviews:
         db.execute(delete(ReviewVote).where(ReviewVote.review_id.in_(my_reviews)))
-    for model in (AuthSession, Memory, ChatMessage, ScanResult, Consent, ReviewVote, Review, RoutineCheck, SkinLog, VanityItem, PushSubscription):
+    for model in (AuthSession, Memory, ChatMessage, ScanResult, Consent, ReviewVote, Review, RoutineCheck, SkinLog, VanityItem, PushSubscription, AvatarMake):
         db.execute(delete(model).where(model.user_id == uid))
     db.execute(update(Product).where(Product.submitted_by == uid).values(submitted_by=None))
     db.execute(update(Product).where(Product.reviewed_by == uid).values(reviewed_by=None))
