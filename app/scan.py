@@ -126,7 +126,10 @@ def classify_restriction(text: str) -> str | None:
     if not entries:
         return None
     kr = [e for e in entries if e.startswith("[") and any(k in e.split("]", 1)[0].lower() for k in KOREA_NAMES)]
-    if any("금지" in e.split(" - ", 1)[0] for e in kr):
+    # 유형이 '금지'만 있으면 사용금지. '한도/금지'는 "조건을 넘으면 금지"라 배합 한도로 본다 (예: 트로메타민)
+    def kind(e: str) -> str:
+        return e.split(" - ", 1)[0].split("]", 1)[-1].strip()
+    if any("금지" in kind(e) and "한도" not in kind(e) for e in kr):
         return "kr_ban"
     if kr:
         return "kr_limit"

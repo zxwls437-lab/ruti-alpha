@@ -291,7 +291,8 @@ async function avatarEditor(){
   const cam = el('button', {type: 'button', class: 'btn av-random'}, '📸 셀카로');
   cam.onclick = () => RUTI.selfie.open({ok, kind: pick.kind,
     onMatch: m => {
-      const k = pick.kind === 'photo' ? (ok ? 'adventurer' : 'ruti') : pick.kind;
+      // 셀카로 맞출 땐 더 그림 같은 '일러스트'로 (기본 얼굴은 너무 단순해 보임)
+      const k = ok && (pick.kind === 'photo' || pick.kind === 'ruti') ? 'adventurer' : pick.kind === 'photo' ? 'ruti' : pick.kind;
       if (k !== pick.kind) { saved[pick.kind] = pick.o; pick.kind = k; pick.o = saved[k] || Object.assign({}, LOOK_START[k]); }
       Object.assign(pick.o, RUTI.selfie.toParts(k, m, pick.o));
       part = 0; all(); RUTI.toast('피부색·머리색·머리 길이를 맞췄어요. 나머지는 골라 보세요');

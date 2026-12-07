@@ -67,6 +67,6 @@ def test_cartoon_model_not_available_message(client, monkeypatch):
     h = signup(client, "cartoon2")
     r = client.post("/routine/avatar/cartoon", headers=h, json={"image": PNG, "agree": True})
     assert r.status_code == 503 and "준비 중" in r.json()["detail"]
-    assert tried == ["gpt-image-1", "gpt-image-1-mini"]
+    assert tried == ["gpt-image-2", "gpt-image-1-mini", "gpt-image-1"]
     # 실패는 횟수로 세지 않는다
     assert client.get("/routine/avatar/cartoon", headers=h).json()["quota"]["used"] == 0

@@ -2,9 +2,9 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#4F7D6E"><link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="RUTI">
 <title>RUTI 상담</title><link rel="stylesheet" href="/static/common.css">
 <style>
-.chatwrap{display:flex;flex-direction:column;gap:8px;height:calc(100dvh - 150px);min-height:420px}
+.chatwrap{display:flex;flex-direction:column;gap:8px;height:calc(100dvh - 140px);min-height:420px}
 body.in-app .chatwrap{height:calc(100dvh - 90px)}
-.chathead{display:flex;align-items:center;gap:8px}.chathead .skinbar{flex:1;min-width:0;flex-wrap:nowrap;overflow:hidden}.chathead .skinbar #skinChips{flex-wrap:nowrap;overflow:hidden}.chathead .skinbar b{flex:0 0 auto}
+.chathead{display:flex;align-items:center;gap:8px}.chathead .skinbar{flex:1;min-width:0;flex-wrap:nowrap;overflow:hidden}.chathead .skinbar #skinChips{flex-wrap:nowrap;overflow:hidden;gap:6px;flex:1;min-width:0}.chathead .skinbar .tag{white-space:nowrap;flex:0 0 auto;padding:3px 10px;font-size:12.5px}.chathead .skinbar .muted{white-space:nowrap;font-size:12.5px}#clear{min-height:34px;padding:0 10px}.chathead .skinbar b{flex:0 0 auto}
 .skinbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:none;color:var(--text);padding:6px 0;min-height:44px;font-weight:400;text-align:left}
 .skinbar b{color:var(--brand);font-size:14px}.skinbar .tag{margin:0;background:var(--card);border:1px solid var(--line);color:var(--text);font-size:13px;padding:4px 10px}
 button.small{min-height:36px;padding:4px 12px;font-size:13px}
@@ -43,7 +43,7 @@ button.small{min-height:36px;padding:4px 12px;font-size:13px}
   <div class="chatwrap hidden" id="app">
     <div class="chathead">
       <button type="button" class="skinbar" id="skinBar" aria-label="내 피부 정보 고치기"><span class="muted">내 피부</span><span id="skinChips" class="chip-row" style="margin:0"></span><b>수정</b></button>
-      <button class="ghost small" id="clear" type="button" aria-label="대화 지우기" title="대화 지우기">🗑 지우기</button>
+      <button class="ghost small" id="clear" type="button" aria-label="대화 지우기" title="대화 지우기">🗑</button>
     </div>
     <div id="log" aria-live="polite"></div>
     <div class="suggest" id="suggest"></div>

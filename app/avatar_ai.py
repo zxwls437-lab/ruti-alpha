@@ -83,8 +83,8 @@ def make_cartoon(raw: bytes, mime: str) -> tuple[bytes, str]:
         raise HTTPException(503, "오늘 AI 사용량이 많아서 그림 만들기를 잠시 쉬어요. 내일 다시 해 주세요.")
     p = provs[0]
     ext = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}[mime]
-    # 기본 모델을 못 쓰는 계정(조직 인증 전 등)이면 다음 모델로
-    models = list(dict.fromkeys([env("OPENAI_IMAGE_MODEL", "gpt-image-1"), "gpt-image-1-mini"]))
+    # 기본 모델을 못 쓰거나 모델이 없어졌으면 다음 모델로
+    models = list(dict.fromkeys([env("OPENAI_IMAGE_MODEL", "gpt-image-2"), "gpt-image-2", "gpt-image-1-mini", "gpt-image-1"]))
     resp, model = None, models[0]
     for model in models:
         data = {"model": model, "prompt": PROMPT, "size": "1024x1024", "quality": env("OPENAI_IMAGE_QUALITY", "medium"),

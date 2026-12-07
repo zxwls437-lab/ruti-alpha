@@ -64,6 +64,9 @@ def test_classify_restriction():
     assert scan.classify_restriction("[대한민국] 금지 / [EU] 금지") == "kr_ban"
     assert scan.classify_restriction("[EU] 금지 / [대한민국] 배합한도 - 2%") == "kr_limit"
     assert scan.classify_restriction("[중국] 제한 - 불순물") == "foreign"
+    # 식약처 데이터의 '한도/금지'는 조건부 허용 (트로메타민: 2급 아민 0.5% 초과일 때만 금지)
+    assert scan.classify_restriction("[한국] 한도/금지 - 2급 아민함량이 0.5%를 초과하는 경우에 한함 / [EU] 한도/금지 - x") == "kr_limit"
+    assert scan.classify_restriction("[한국] 금지 - 사용할 수 없음") == "kr_ban"
     with SessionLocal() as db:
         pass
 

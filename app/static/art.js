@@ -135,14 +135,14 @@
   // 얼굴 기준점 (200×200 안): 볼 왼/오, 이마, 코, 눈 왼/오, 여드름 자리(덜 심하면 앞쪽 것만)
   const FACE = {
     ruti: {cl: [72, 116], cr: [128, 116], fh: [100, 76], nose: [100, 112], el: [84, 100], er: [116, 100],
-      acne: [[66, 114, 3.4], [130, 112, 3.2], [100, 74, 2.8], [76, 126, 2.6], [124, 126, 3], [72, 104, 2.2], [134, 122, 2.4], [92, 146, 2.6], [114, 80, 2.2], [108, 148, 2]]},
+      acne: [[66, 114, 3.4], [130, 112, 3.2], [86, 76, 2.4], [76, 126, 2.6], [124, 126, 3], [72, 104, 2.2], [134, 122, 2.4], [92, 146, 2.6], [114, 80, 2.2], [108, 148, 2]]},
     adventurer: {cl: [46, 130], cr: [124, 126], fh: [84, 93], nose: [84, 122], el: [59, 109], er: [109, 106],
       acne: [[44, 130, 3.6], [126, 128, 3.4], [84, 150, 3], [54, 143, 2.8], [116, 142, 3], [62, 127, 2.2], [136, 116, 2.2], [98, 156, 2.6], [72, 154, 2.2], [84, 94, 2]]},
     lorelei: {cl: [80, 120], cr: [140, 116], fh: [124, 80], nose: [126, 110], el: [98, 93], er: [135, 90],
       acne: [[80, 121, 3.4], [140, 117, 3], [112, 126, 2.4], [90, 134, 2.6], [134, 131, 2.6], [74, 108, 2.2], [106, 142, 2.4], [132, 140, 2], [120, 141, 2], [98, 140, 2]]},
   };
   FACE.photo = {cl: [70, 120], cr: [130, 120], fh: [100, 72], nose: [100, 110], el: [82, 98], er: [118, 98],
-    acne: [[68, 120, 3.4], [132, 120, 3.2], [100, 70, 2.8], [78, 132, 2.6], [122, 132, 3], [64, 108, 2.2], [136, 110, 2.4], [94, 146, 2.6], [112, 74, 2.2], [108, 146, 2]]};
+    acne: [[68, 120, 3.4], [132, 120, 3.2], [86, 72, 2.4], [78, 132, 2.6], [122, 132, 3], [64, 108, 2.2], [136, 110, 2.4], [94, 146, 2.6], [112, 74, 2.2], [108, 146, 2]]};
   function lookOf(st) {
     if (st.look && FACE[st.look.kind]) return st.look;
     const sty = st.style || {};
@@ -174,12 +174,12 @@
     const spot = dark ? '#7A4A30' : '#B98B6E', line = dark ? '#7A4A30' : '#C79A82';
     // 심할수록 개수가 늘고(최대 10개) 진해진다. 붉은 테두리 + 진한 가운데 + 빛 반사로 부풀어 보이게
     const acne = F.acne.slice(0, Math.max(1, Math.round(F.acne.length * k))).map(([x, y, r]) =>
-      `<circle cx="${x}" cy="${y}" r="${(r * 1.9).toFixed(1)}" fill="#E8776B" opacity=".35"/><circle cx="${x}" cy="${y}" r="${r}" fill="#D2564A"/><circle cx="${x - r * .35}" cy="${y - r * .35}" r="${(r * .32).toFixed(2)}" fill="#fff" opacity=".75"/>`).join('');
+      `<circle cx="${x}" cy="${y}" r="${(r * 1.5).toFixed(1)}" fill="#EC8E84" opacity=".22"/><circle cx="${x}" cy="${y}" r="${(r * .8).toFixed(2)}" fill="#DE7468"/><circle cx="${x - r * .3}" cy="${y - r * .3}" r="${(r * .25).toFixed(2)}" fill="#fff" opacity=".6"/>`).join('');
     return [
       has('red') ? `<ellipse cx="${cl[0]}" cy="${cl[1]}" rx="16" ry="10" fill="#EE8C84" opacity="${o(.55)}"/><ellipse cx="${cr[0]}" cy="${cr[1]}" rx="16" ry="10" fill="#EE8C84" opacity="${o(.55)}"/>` : '',
-      has('acne') ? `<g opacity="${Math.min(1, .45 + k * .6).toFixed(2)}">${acne}</g>` : '',
+      has('acne') ? `<g opacity="${Math.min(.85, .4 + k * .5).toFixed(2)}">${acne}</g>` : '',
       has('dry') ? `<g stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="${o(.95)}"><path d="M${cl[0] - 10} ${cl[1] - 12}l6-3M${cl[0] - 8} ${cl[1] - 6}l5-1M${cr[0] + 10} ${cr[1] - 12}l-6-3M${cr[0] + 8} ${cr[1] - 6}l-5-1"/></g>` : '',
-      has('oil') ? `<ellipse cx="${fh[0]}" cy="${fh[1]}" rx="16" ry="6" fill="#fff" opacity="${o(.6)}"/><ellipse cx="${nose[0]}" cy="${nose[1]}" rx="4" ry="9" fill="#fff" opacity="${o(.5)}"/>` : '',
+      has('oil') ? `<ellipse cx="${fh[0]}" cy="${fh[1]}" rx="14" ry="4" fill="#fff" opacity="${o(.4)}"/><ellipse cx="${nose[0]}" cy="${nose[1]}" rx="4" ry="9" fill="#fff" opacity="${o(.5)}"/>` : '',
       has('tone') ? `<g fill="${spot}" opacity="${o(.55)}"><circle cx="${cl[0] - 2}" cy="${cl[1] - 16}" r="2"/><circle cx="${cl[0] + 4}" cy="${cl[1] - 20}" r="1.6"/><circle cx="${cr[0] + 2}" cy="${cr[1] - 18}" r="2"/><circle cx="${cr[0] - 4}" cy="${cr[1] - 12}" r="1.5"/></g>` : '',
       has('pore') ? `<g fill="${line}" opacity="${o(.7)}"><circle cx="${nose[0] - 4}" cy="${nose[1] + 2}" r="1"/><circle cx="${nose[0] + 4}" cy="${nose[1] + 2}" r="1"/><circle cx="${nose[0]}" cy="${nose[1] + 6}" r="1"/><circle cx="${nose[0] - 6}" cy="${nose[1] + 7}" r=".9"/><circle cx="${nose[0] + 6}" cy="${nose[1] + 7}" r=".9"/></g>` : '',
       has('wrinkle') ? `<g stroke="${line}" stroke-width="1.6" fill="none" opacity="${o(.8)}" stroke-linecap="round"><path d="M${el[0] - 8} ${el[1] + 8}q8 3 16 0M${er[0] - 8} ${er[1] + 8}q8 3 16 0M${fh[0] - 14} ${fh[1] - 4}q14-4 28 0"/></g>` : '',

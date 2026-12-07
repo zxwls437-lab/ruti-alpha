@@ -59,7 +59,7 @@
   function toParts(kind, m, cur = {}) {
     if (kind === 'ruti') {
       const AV = R.art.AV, pickKey = (rgb, group) => Object.keys(group).reduce((b, k) => dist(rgb, hex(group[k][0].slice(1))) < dist(rgb, hex(group[b][0].slice(1))) ? k : b);
-      return {skin: pickKey(m.skin, AV.skin), ...(m.hair ? {hair_color: pickKey(m.hair, AV.hair_color)} : {}),
+      return {skin: pickKey(m.skin.map(v => Math.min(255, v * 1.08)), AV.skin), ...(m.hair ? {hair_color: pickKey(m.hair, AV.hair_color)} : {}),
         hair: m.long ? 'long' : (cur.hair === 'long' ? 'bob' : cur.hair || 'bob')};
     }
     // 사진은 대체로 어둡게 나와서 피부는 조금 밝혀서 비교한다
