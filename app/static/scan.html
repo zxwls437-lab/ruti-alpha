@@ -4,6 +4,7 @@
 <style>
 .auth{max-width:380px;margin:40px auto}
 .hello h1{margin:4px 0 2px;font-size:26px;font-weight:800;letter-spacing:-.035em}
+#skinBar[hidden]{display:none}#skinBar[hidden]+*{margin-top:16px}
 .skinbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:none;color:var(--text);padding:12px 0;min-height:44px;font-weight:400;width:100%;text-align:left}
 .skinbar b{color:var(--brand);font-size:14px}.skinbar .tag{margin:0;background:var(--card);border:1px solid var(--edge);color:var(--text);font-size:13px;padding:5px 12px}
 .hero{background:var(--brand);color:#fff;border-radius:26px;padding:22px;margin-bottom:12px;position:relative;overflow:hidden}
@@ -65,7 +66,7 @@
     <div class="hello">
       <div><h1>성분 분석</h1><span class="muted">찍으면 내 피부에 맞는지 알려드려요</span></div>
     </div>
-    <button type="button" class="skinbar" id="skinBar" aria-label="내 피부 정보 고치기"><span class="muted">내 피부</span><span id="skinChipsTop" class="chip-row" style="margin:0"></span><b>수정</b></button>
+    <button type="button" class="skinbar" id="skinBar" hidden aria-label="내 피부 정보 고치기"><span class="muted">내 피부</span><span id="skinChipsTop" class="chip-row" style="margin:0"></span><b>수정</b></button>
 
     <section class="hero">
       <form id="photoForm" class="stack">
