@@ -431,6 +431,15 @@ def _desc_line(desc: str, head: str) -> str:
     return next((line[len(head):].strip() for line in (desc or "").splitlines() if line.startswith(head)), "")
 
 
+@app.get("/products/photo", tags=["제품"])
+def product_photo(name: str, brand: str = "", user: User = Depends(current_user)):
+    """제품 사진 (네이버 쇼핑 대표 사진 주소). 없으면 빈 값 → 화면은 그림으로 보여준다."""
+    from . import shop
+    if not shop.enabled() or not limiter.hit(f"photo:{user.id}", env_int("RUTI_PHOTO_RATE_PER_MIN", 60), 60):
+        return {"image": ""}
+    return {"image": shop.photo(name, brand)}
+
+
 @app.get("/products/find", tags=["제품"])
 def find_products(q: str, limit: int = 20, _user: User = Depends(current_user), db: Session = Depends(get_db)):
     """사용자용 제품 찾기: 제품명·브랜드로 식약처 기능성 제품 + 직접 등록 제품 + 전성분이 공유된 제품을 찾는다."""

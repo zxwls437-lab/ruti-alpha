@@ -79,12 +79,32 @@
     const box = document.createElement('div');
     box.className = 'p-art';
     const art = () => { box.innerHTML = productSVG(p, opts); };
-    if (p.image) {
+    const show = src => {
       const img = document.createElement('img');
-      img.src = p.image; img.alt = p.name || ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer';
-      img.onerror = art; box.append(img);
-    } else art();
+      img.src = src; img.alt = p.name || ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'; img.className = 'p-photo';
+      img.onerror = art; box.replaceChildren(img);
+    };
+    if (p.image) show(p.image);
+    else {
+      art();
+      // 그림을 먼저 보여 주고, 진짜 제품 사진을 찾으면 바꿔 끼운다 (못 찾으면 그림 그대로)
+      if (opts.photo !== false && p.name) photoOf(p).then(src => { if (src) show(src); });
+    }
     return box;
+  }
+  const _photos = new Map();
+  function photoOf(p) {
+    const R = typeof RUTI !== 'undefined' ? RUTI : window.RUTI;
+    if (!R || !R.token || !R.api) return Promise.resolve('');
+    const k = (p.brand || '') + '|' + p.name;
+    if (!_photos.has(k)) {
+      let saved = null; try { saved = sessionStorage.getItem('ruti_ph:' + k); } catch { /* 저장 못 해도 괜찮음 */ }
+      _photos.set(k, saved !== null ? Promise.resolve(saved)
+        : R.api('/products/photo?name=' + encodeURIComponent(p.name) + '&brand=' + encodeURIComponent(p.brand || ''))
+          .then(r => { const src = /^https:\/\//.test(r.image || '') ? r.image : ''; try { sessionStorage.setItem('ruti_ph:' + k, src); } catch { /* 괜찮음 */ } return src; })
+          .catch(() => ''));
+    }
+    return _photos.get(k);
   }
 
   // 홈 화면 일러스트: 아침·낮·저녁마다 다른 하늘과 RUTI 물방울 친구

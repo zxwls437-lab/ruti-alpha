@@ -31,3 +31,15 @@ def test_shop_search_filters_and_find_includes_it(client, monkeypatch):
     h = signup(client, "shop1")
     r = client.get("/products/find", params={"q": "마녀공장 클렌징"}, headers=h).json()
     assert r["shop_enabled"] and r["shop"][0]["brand"] == "마녀공장"
+
+
+def test_product_photo(client, monkeypatch):
+    shop.cache.clear()
+    h = signup(client, "photo1")
+    assert client.get("/products/photo", params={"name": "퓨어 클렌징 오일"}, headers=h).json() == {"image": ""}  # 키 없으면 빈 값
+    monkeypatch.setenv("NAVER_CLIENT_ID", "id")
+    monkeypatch.setenv("NAVER_CLIENT_SECRET", "secret")
+    monkeypatch.setattr(httpx, "get", lambda url, **kw: _R())
+    r = client.get("/products/photo", params={"name": "퓨어 클렌징 오일", "brand": "마녀공장"}, headers=h).json()
+    assert r["image"] == "https://shopping-phinf.pstatic.net/a.jpg"
+    assert client.get("/products/photo", params={"name": "x"}).status_code == 401

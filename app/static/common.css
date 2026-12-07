@@ -364,3 +364,6 @@ html[data-season="xmas"] .topbar b{color:#1F6B4F}
 .sp-exh{display:block;font-size:13px;margin:4px 0 2px}
 @media (min-width:900px){#app .season-picks{grid-column:1;grid-row:4 / span 3;align-self:start;margin:0}#app:has(.season-picks) .sky{grid-row:3}}
 .sp-cta{display:flex;justify-content:center;align-items:center;min-height:50px;border-radius:var(--r-btn);background:var(--brand);color:var(--on-brand);font-weight:700;text-decoration:none;margin-top:8px}
+/* 제품 사진: 흰 바탕에 꽉 차지 않게 (제품 사진은 대부분 흰 배경) */
+.p-art .p-photo{width:100%;height:100%;object-fit:contain;background:#fff;border-radius:inherit;display:block}
+.p-art:has(.p-photo){background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px var(--edge)}

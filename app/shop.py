@@ -97,3 +97,18 @@ def search(q: str, limit: int = 10) -> list[dict]:
             break
     cache.put(key, out)
     return out
+
+
+def photo(name: str, brand: str = "") -> str:
+    """제품 이름으로 네이버 쇼핑 대표 사진 주소 하나. 키가 없거나 못 찾으면 빈 문자열 (그림으로 대신 보여준다).
+
+    사진은 우리 서버에 저장하지 않고 네이버 이미지 주소만 잠깐 기억한다.
+    """
+    name = clean(name)[:60]
+    if not enabled() or len(name) < 2:
+        return ""
+    q = f"{brand} {name}".strip() if brand and brand not in name else name
+    for it in search(q, 3) or (search(name, 3) if q != name else []):
+        if it["image"]:
+            return it["image"]
+    return ""
