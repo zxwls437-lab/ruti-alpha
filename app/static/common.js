@@ -322,119 +322,162 @@ window.addEventListener('beforeinstallprompt', e => {
 // ---------- 내 피부 정보: 버튼으로 고르기 ----------
 // 저장되는 문장은 서버의 성분 묶음 인식(scan.SENSITIVITY_GROUPS)과 맞춰 둔다.
 RUTI.skin = {
+  // [짧은 이름(요약 칩), 저장 문장, 같이 고를 수 있음, 쉬운 말(고르는 버튼)]
+  // 저장 문장은 바꾸지 않는다 (서버 규칙·기존 사용자 정보와 맞물려 있음). 고르는 화면에서만 쉬운 말로 묻는다.
   GROUPS: [
-    // 유분·수분 타입(건성/지성/복합성/중성)은 하나만, 민감성은 함께 고를 수 있음
-    {title: '피부 타입', single: true, options: [['건성', '건성 피부'], ['지성', '지성 피부'], ['복합성', '복합성 피부'], ['중성', '중성 피부'], ['민감성', '민감성 피부', true]]},
-    {title: '잘 안 맞는 성분', info: true, options: [['향료', '향료에 민감해요'], ['알코올', '알코올에 민감해요'], ['각질 제거 (AHA·BHA)', '각질 제거 성분(AHA·BHA)에 민감해요'],
-      ['레티놀', '레티놀에 민감해요'], ['에센셜 오일', '에센셜 오일에 민감해요'], ['파라벤', '파라벤에 민감해요']]},
-    {title: '피부 고민', options: [['건조함', '건조함이 고민이에요'], ['속건조', '속건조가 고민이에요'], ['피지·번들거림', '피지·번들거림이 고민이에요'],
-      ['트러블', '트러블이 잘 나요'], ['여드름 자국', '여드름 자국이 고민이에요'], ['블랙헤드', '블랙헤드가 고민이에요'], ['모공', '모공이 고민이에요'],
-      ['각질', '각질이 고민이에요'], ['붉어짐', '붉어짐이 고민이에요'], ['주름', '주름이 고민이에요'], ['탄력', '탄력이 고민이에요'],
-      ['잡티·톤', '잡티·톤이 고민이에요'], ['칙칙함', '칙칙함이 고민이에요'], ['다크서클', '다크서클이 고민이에요']]},
-    {title: '기타', options: [['임신·수유 중', '임신·수유 중이에요']]},
+    {title: '세안하고 아무것도 안 바르면, 얼굴이 어때요?', hint: '가장 비슷한 걸 하나 골라 주세요.', single: true, cards: true, options: [
+      ['건성', '건성 피부', false, '얼굴이 당기고 건조해요'],
+      ['지성', '지성 피부', false, '얼굴 전체가 번들거려요'],
+      ['복합성', '복합성 피부', false, '이마·코만 번들, 볼은 건조해요'],
+      ['중성', '중성 피부', false, '딱히 불편한 데가 없어요'],
+      ['민감성', '민감성 피부', true, '화장품을 바꾸면 따갑거나 빨개져요']]},
+    {title: '써 보고 따갑거나 안 맞았던 게 있나요?', hint: '있으면 골라 주세요. 성분 분석에서 미리 알려 드려요.', info: true, options: [
+      ['향료', '향료에 민감해요', false, '향이 진한 제품'],
+      ['알코올', '알코올에 민감해요', false, '바르면 화한 토너·스킨'],
+      ['각질 제거 (AHA·BHA)', '각질 제거 성분(AHA·BHA)에 민감해요', false, '각질 제거 패드·필링'],
+      ['레티놀', '레티놀에 민감해요', false, '주름 개선 크림 (레티놀)'],
+      ['에센셜 오일', '에센셜 오일에 민감해요', false, '라벤더·티트리 같은 향기 오일'],
+      ['파라벤', '파라벤에 민감해요', false, '방부제(파라벤)']]},
+    {title: '요즘 가장 신경 쓰이는 건 뭐예요?', hint: '여러 개 골라도 돼요.', options: [
+      ['건조함', '건조함이 고민이에요', false, '얼굴이 자주 당겨요'],
+      ['속건조', '속건조가 고민이에요', false, '겉은 번들, 속은 당겨요'],
+      ['피지·번들거림', '피지·번들거림이 고민이에요', false, '기름이 많이 올라와요'],
+      ['트러블', '트러블이 잘 나요', false, '뾰루지가 잘 나요'],
+      ['여드름 자국', '여드름 자국이 고민이에요', false, '여드름 자국이 남아요'],
+      ['블랙헤드', '블랙헤드가 고민이에요', false, '코에 까만 점이 있어요'],
+      ['모공', '모공이 고민이에요', false, '모공이 넓어 보여요'],
+      ['각질', '각질이 고민이에요', false, '하얗게 각질이 일어나요'],
+      ['붉어짐', '붉어짐이 고민이에요', false, '얼굴이 쉽게 빨개져요'],
+      ['주름', '주름이 고민이에요', false, '주름이 신경 쓰여요'],
+      ['탄력', '탄력이 고민이에요', false, '피부가 처져 보여요'],
+      ['잡티·톤', '잡티·톤이 고민이에요', false, '기미·잡티가 있어요'],
+      ['칙칙함', '칙칙함이 고민이에요', false, '얼굴이 칙칙해 보여요'],
+      ['다크서클', '다크서클이 고민이에요', false, '눈 밑이 어두워요']]},
+    {title: '해당되면 골라 주세요', options: [['임신·수유 중', '임신·수유 중이에요', false, '임신 중이거나 모유 수유 중이에요']]},
   ],
   get all(){ return RUTI.skin.GROUPS.flatMap(g => g.options); },
   // 저장된 문장 → 짧은 이름 (직접 적은 건 그대로)
   label(text){ const o = RUTI.skin.all.find(([, full]) => full === text); return o ? o[0] : text; },
   // 요약 칩 (화면에 '건성 · 향료' 처럼)
   chips(memories){ return memories.map(m => RUTI.el('span', {class: 'tag'}, RUTI.skin.label(m.content || m))); },
-  async open(onSaved){
+  // 한 화면에 질문 하나씩 (길게 스크롤하며 칩을 찾지 않게). 다음/이전으로 넘기고 마지막에 저장.
+  async open(onSaved, startAt = 0){
     const {el, api} = RUTI;
     let mems = [];
     try { mems = (await api('/memory')).memories; } catch (e) { RUTI.toast(e.message); return; }
+    const G = RUTI.skin.GROUPS;
     const preset = new Set(RUTI.skin.all.map(([, full]) => full));
     const chosen = new Set(mems.filter(m => preset.has(m.content)).map(m => m.content));
     const custom = mems.filter(m => !preset.has(m.content));
-    const removeCustom = new Set();
+    const removeCustom = new Set(), added = [];
     const err = el('div', {class: 'error'});
-    const sheet = el('div', {class: 'sheet', role: 'dialog'});
+    const sheet = el('div', {class: 'sheet sk-sheet', role: 'dialog'});
     sheet.setAttribute('aria-modal', 'true');
+    const steps = G.length;  // 마지막 단계(기타)에 '직접 적기'도 함께
+    let at = Math.max(0, Math.min(startAt, steps - 1)), quizOn = false;
+    const bar = el('div', {class: 'sk-progress'}), count = el('span', {class: 'sk-count'});
+    const body = el('div', {class: 'sk-body'});
+    const back = el('button', {type: 'button', class: 'ghost sk-nav-back'}, '이전');
+    const next = el('button', {type: 'button', class: 'sk-nav-next'}, '다음');
     sheet.append(el('div', {class: 'sheet-head'}, el('h2', {}, '내 피부 정보'),
       el('button', {type: 'button', class: 'sheet-x', 'aria-label': '닫기', onclick: () => dismiss()}, '×')),
-      el('p', {class: 'muted'}, '고르면 성분 분석과 상담이 내 피부에 맞춰져요.'));
-    let groups = [];
-    // 피부 타입: 누르면 바로 아래에 그림 설명, 모르면 1분 테스트
-    const typeBox = el('div', {});
-    const showType = short => typeBox.replaceChildren(...[RUTI.skinType.card(short)].filter(Boolean));
-    // 잘 안 맞는 성분: 누르면 바로 아래에 쉬운 설명 + 애니메이션 버튼
-    const ingBox = el('div', {});
-    const showIng = short => ingBox.replaceChildren(...[RUTI.skinIngredient.card(short)].filter(Boolean));
+      el('div', {class: 'sk-top'}, bar, count), body, err, el('div', {class: 'sk-nav'}, back, next));
+
     const pick = (g, full) => {
       const free = g.options.find(([, f]) => f === full)?.[2];
       if (g.single && !free) g.options.forEach(([, f, together]) => { if (!together) chosen.delete(f); });
       chosen.add(full);
     };
-    groups = RUTI.skin.GROUPS.map(g => {
-      const row = el('div', {class: 'chip-row'});
-      const draw = () => row.replaceChildren(...g.options.map(([short, full]) => {
-        const b = el('button', {type: 'button', class: 'chip-toggle', onclick: () => {
-          if (chosen.has(full)) chosen.delete(full); else pick(g, full);
-          if (g.single) showType(short);
-          if (g.info) showIng(short);
-          groups.forEach(fn => fn());
-        }}, short);
+    // 고른 것의 짧은 설명 (큰 그림은 눌러야 펼침)
+    const note = el('div', {class: 'sk-note'});
+    function explain(g, short){
+      if (!short) return note.replaceChildren();
+      if (g.single) {
+        const i = RUTI.skinType.INFO[short]; if (!i) return note.replaceChildren();
+        const more = el('div', {class: 'sk-more hidden'});
+        note.replaceChildren(el('p', {}, el('b', {}, short + ' 피부 · '), i.line), el('p', {class: 'sk-tip'}, '💡 ' + i.tip),
+          el('button', {type: 'button', class: 'sk-link', onclick: e => { more.classList.toggle('hidden'); if (!more.firstChild) more.append(RUTI.skinType.card(short)); e.target.textContent = more.classList.contains('hidden') ? '그림으로 자세히 보기 ›' : '그림 접기'; }}, '그림으로 자세히 보기 ›'), more);
+      } else if (g.info) {
+        const i = RUTI.skinIngredient.INFO[short]; if (!i) return note.replaceChildren();
+        note.replaceChildren(el('p', {}, el('b', {}, short + ' · '), i.what), el('p', {class: 'muted'}, i.why));
+      } else note.replaceChildren();
+    }
+    function draw(){
+      const g = G[at];
+      bar.replaceChildren(el('i', {style: `width:${(at + 1) / steps * 100}%`}));
+      count.textContent = `${at + 1} / ${steps}`;
+      back.hidden = at === 0; sheet.querySelector('.sk-nav').classList.toggle('first', at === 0);
+      next.textContent = at === steps - 1 ? '저장하기' : '다음';
+      if (quizOn) return;
+      const row = el('div', {class: g.cards ? 'sk-picks' : 'chip-row sk-chips'});
+      const paint = () => row.replaceChildren(...g.options.map(([short, full, , plain]) => {
+        const b = el('button', {type: 'button', class: g.cards ? 'sk-pick' : 'chip-toggle', onclick: () => {
+          if (chosen.has(full)) { chosen.delete(full); explain(g, ''); } else { pick(g, full); explain(g, short); }
+          paint();
+        }}, ...(g.cards ? [el('span', {class: 'sk-pick-main'}, plain || short), el('span', {class: 'sk-pick-sub'}, full)] : [plain || short]));
         b.setAttribute('aria-pressed', String(chosen.has(full)));
         return b;
       }));
-      draw();
-      sheet.append(el('h3', {}, g.title), row);
-      if (g.info) sheet.append(ingBox);
-      if (g.single) {
-        const help = el('button', {type: 'button', class: 'sk-help', onclick: () => RUTI.skinType.quiz(typeBox, ({types, concerns}) => {
-          g.options.forEach(([, f]) => chosen.delete(f));
-          types.forEach(t => pick(g, g.options.find(([sh]) => sh === t)[1]));
-          concerns.forEach(c => chosen.add(c));
-          groups.forEach(fn => fn()); showType(types[0]);
-        })}, el('span', {class: 'sk-help-icon'}, '?'),
-          el('span', {class: 'sk-help-text'}, el('b', {}, '내 피부 타입을 모르겠어요'), el('span', {}, '질문 8개 · 2분 테스트')),
-          el('span', {class: 'sk-help-go'}, '›'));
-        row.before(help);
-        sheet.append(typeBox);
-        const cur = g.options.find(([, full]) => chosen.has(full));
-        if (cur) showType(cur[0]);
+      paint();
+      const kids = [el('h3', {class: 'sk-qh'}, g.title), g.hint ? el('p', {class: 'sk-qhint'}, g.hint) : null];
+      if (g.single) kids.push(el('button', {type: 'button', class: 'sk-help', onclick: startQuiz}, el('span', {class: 'sk-help-icon'}, '?'),
+        el('span', {class: 'sk-help-text'}, el('b', {}, '헷갈리면 테스트로 알아보기'), el('span', {}, '질문 8개 · 2분')), el('span', {class: 'sk-help-go'}, '›')));
+      kids.push(row, note);
+      if (at === steps - 1) {
+        const list = el('div', {class: 'chip-row'});
+        const drawCustom = () => list.replaceChildren(...custom.filter(m => !removeCustom.has(m.id)).map(m =>
+          el('span', {class: 'tag'}, m.content, el('button', {type: 'button', class: 'tag-x', 'aria-label': m.content + ' 지우기', onclick: () => { removeCustom.add(m.id); drawCustom(); }}, '×'))));
+        drawCustom();
+        const input = el('input', {placeholder: '예: 시카 성분이 잘 맞아요', maxLength: 100});
+        const add = () => { const t = input.value.trim(); if (!t) return; added.push(t); custom.push({id: 'new' + added.length, content: t}); input.value = ''; drawCustom(); };
+        input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); } });
+        kids.push(el('h3', {class: 'sk-qh'}, '더 알려 주고 싶은 게 있나요?'), el('p', {class: 'sk-qhint'}, '없으면 비워 둬도 돼요.'),
+          list, el('div', {class: 'row'}, input, el('button', {type: 'button', class: 'ghost', onclick: add}, '추가')));
       }
-      return draw;
-    });
-    // 직접 적은 정보
-    const customList = el('div', {class: 'chip-row'});
-    const drawCustom = () => customList.replaceChildren(...custom.filter(m => !removeCustom.has(m.id)).map(m =>
-      el('span', {class: 'tag'}, m.content, el('button', {type: 'button', class: 'tag-x', 'aria-label': m.content + ' 지우기', onclick: () => { removeCustom.add(m.id); drawCustom(); }}, '×'))));
-    drawCustom();
-    const input = el('input', {placeholder: '직접 적기 (예: 시카 성분이 잘 맞아요)', maxLength: 100});
-    const added = [];
-    const addBtn = el('button', {type: 'button', class: 'ghost', onclick: () => {
-      const t = input.value.trim(); if (!t) return;
-      added.push(t); custom.push({id: 'new' + added.length, content: t}); input.value = ''; drawCustom();
-    }}, '추가');
-    sheet.append(el('h3', {}, '직접 적기'), customList, el('div', {class: 'row'}, input, addBtn), err);
+      body.replaceChildren(...kids.filter(Boolean));
+      const cur = g.options.find(([, full]) => chosen.has(full) && (g.single || g.info));
+      explain(g, g.single ? (g.options.find(([, f, t]) => chosen.has(f) && !t) || cur || [])[0] : '');
+      body.scrollTop = 0;
+    }
+    function startQuiz(){
+      const g = G[at]; quizOn = true;
+      const box = el('div', {});
+      body.replaceChildren(box, el('button', {type: 'button', class: 'sk-redo', onclick: () => { quizOn = false; draw(); }}, '테스트 그만하고 직접 고르기'));
+      RUTI.skinType.quiz(box, ({types, concerns}) => {
+        g.options.forEach(([, f]) => chosen.delete(f));
+        types.forEach(t => pick(g, g.options.find(([sh]) => sh === t)[1]));
+        concerns.forEach(c => chosen.add(c));
+        quizOn = false; draw();
+      });
+    }
+    back.onclick = () => { if (quizOn) quizOn = false; at = Math.max(0, at - 1); draw(); };
+    next.onclick = async () => { if (quizOn) { quizOn = false; } if (at < steps - 1) { at++; draw(); } else await doSave(); };
+
     const initial = new Set(chosen);
     const dirty = () => added.length > 0 || removeCustom.size > 0 || chosen.size !== initial.size || [...chosen].some(c => !initial.has(c));
     const doSave = async () => {
-      save.disabled = true; err.textContent = '';
+      next.disabled = true; err.textContent = '';
       try {
         for (const m of mems) if ((preset.has(m.content) && !chosen.has(m.content)) || removeCustom.has(m.id)) await api('/memory/' + m.id, {method: 'DELETE'});
         const have = new Set(mems.map(m => m.content));
         for (const t of chosen) if (!have.has(t)) await api('/memory', {method: 'POST', body: {content: t}});
         for (const [i, t] of added.entries()) if (!removeCustom.has('new' + (i + 1))) await api('/memory', {method: 'POST', body: {content: t}});
-        close(); if (onSaved) onSaved(); return true;
-      } catch (e) { err.textContent = e.message; save.disabled = false; return false; }
+        close(); RUTI.toast('내 피부 정보를 저장했어요'); if (onSaved) onSaved(); return true;
+      } catch (e) { err.textContent = e.message; next.disabled = false; return false; }
     };
-    const save = el('button', {type: 'button', class: 'sheet-save', onclick: doSave}, '저장');
-    sheet.append(save);
-    // 바깥을 누르거나 × 로 닫아도 고른 내용은 잃지 않게 자동 저장 (그냥 꺼져서 처음부터 다시 고르는 일 방지)
+    // 바깥을 누르거나 × 로 닫아도 고른 내용은 잃지 않게 자동 저장
     let closing = false;
     async function dismiss(){
       if (closing) return;
       if (!dirty()) return close();
-      closing = true;
-      if (await doSave()) RUTI.toast('고른 내용을 저장했어요');
-      closing = false;
+      closing = true; await doSave(); closing = false;
     }
     const overlay = el('div', {class: 'sheet-overlay', onclick: e => { if (e.target === overlay) dismiss(); }}, sheet);
     let release = () => {};
     function close(){ if (!overlay.isConnected) return; overlay.remove(); if (!document.querySelector('.sheet-overlay')) document.body.style.overflow = ''; release(); }
     document.body.append(overlay); document.body.style.overflow = 'hidden';
     release = RUTI.backClosable(() => dismiss());
+    draw();
   },
   // 처음 로그인했는데 피부 정보가 없으면 한 번 물어본다
   async promptOnce(user, onSaved){
