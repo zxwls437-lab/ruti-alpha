@@ -64,10 +64,11 @@ const RUTI = {
     const extra = RUTI.el('div', {class: 'stack hidden'},
       RUTI.el('input', {name: 'name', placeholder: '이름 (RUTI가 불러드릴 이름)', maxLength: 30, autocomplete: 'name'}),
       RUTI.el('input', {name: 'nickname', placeholder: '닉네임 (선택, 비우면 자동으로 만들어요)', maxLength: 20}),
-      RUTI.el('label', {class: 'check'}, RUTI.el('input', {type: 'checkbox', name: 'c_all', onchange: e => {
-        for (const box of extra.querySelectorAll('input[type=checkbox]')) box.checked = e.target.checked;
-      }}), RUTI.el('b', {}, '전체 동의')),
-      ...RUTI.consentBoxes());
+      RUTI.el('div', {class: 'consent-box'},
+        RUTI.el('label', {class: 'check consent-all'}, RUTI.el('input', {type: 'checkbox', name: 'c_all', onchange: e => {
+          for (const box of extra.querySelectorAll('input[type=checkbox]')) box.checked = e.target.checked;
+        }}), RUTI.el('b', {}, '전체 동의')),
+        ...RUTI.consentBoxes()));
     signupBtn.closest('.row').before(extra);
     // 처음 온 사람에게: 무엇을 해 주는 앱인지 먼저 (가입부터 하라고 하면 떠난다)
     if (!form.querySelector('.welcome') && location.pathname !== '/admin') {
@@ -98,7 +99,8 @@ const RUTI = {
       signupBtn.textContent = signup ? '가입하기' : '회원가입';
       signupBtn.classList.toggle('ghost', !signup);
       if (title) title.textContent = signup ? '회원가입' : '로그인';
-      for (const x of form.querySelectorAll('.welcome, .forgot-pw')) x.classList.toggle('hidden', signup);
+      for (const x of form.querySelectorAll('.forgot-pw')) x.classList.toggle('hidden', signup);
+      form.classList.toggle('signup', signup);  // 폰에서는 가입할 때 소개를 숨기고, 컴퓨터에서는 왼쪽에 그대로 둔다
       form.password.setAttribute('autocomplete', signup ? 'new-password' : 'current-password');
       if (signup) form.username.focus();
     };

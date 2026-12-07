@@ -39,8 +39,8 @@
 .av-card .av-box{width:92px;height:92px;flex:0 0 92px}.av-card .av-box svg{width:92px;height:92px}.av-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .av-top{display:flex;justify-content:space-between;align-items:center;gap:8px}.av-top b{font-size:16px}.av-streak{font-size:12.5px;font-weight:800;color:#C2622D;background:#FCEBDD;border-radius:12px;padding:3px 9px;white-space:nowrap}
 .av-bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;display:block}.av-bar i{display:block;height:100%;background:linear-gradient(90deg,#9CCBB8,var(--brand));transition:width .6s}
-.av-hint{font-size:12.5px;line-height:1.45}.badges{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}.badge{background:var(--soft);border-radius:14px;padding:8px 4px;text-align:center;font-size:11.5px}
-.badge span{display:block;font-size:22px}.badge.off{opacity:.35;filter:grayscale(1)}
+.av-hint{font-size:12.5px;line-height:1.45}
+
 @media (prefers-color-scheme:dark){.av-streak{background:#3D2E25;color:#F3B58A}}
 .hello{margin:6px 4px 2px}.hello .muted{font-size:23px;font-weight:800;color:var(--text);letter-spacing:-.035em;line-height:1.35}
 .sky{border-radius:26px;padding:18px;margin-bottom:0;background:linear-gradient(180deg,#FFE9D6,#FCD3C1);color:#3A3330;position:relative;overflow:hidden}
@@ -205,16 +205,24 @@ async function loadAvatar(){
 function avatarSheet(){
   const a = avatar; if (!a) return;
   const face = v => v == null ? '·' : v >= 2.5 ? '😊' : v >= 1.75 ? '😐' : '😣';
-  const s = RUTI.sheet(el('div', {style: 'display:flex;justify-content:center'}, RUTI.art.avatar(a, {size: 170})),
-    el('h2', {style: 'text-align:center;margin:4px 0 2px'}, `Lv.${a.level} ${a.level_name}`),
-    el('p', {class: 'muted', style: 'text-align:center;margin:0 0 10px;font-size:13px'}, `루틴 ${a.check_days}일 · 피부 기록 ${a.log_days}일 · ${a.streak ? '🔥 ' + a.streak + '일 연속' : '오늘부터 시작해요'}`),
-    a.compare.enough ? el('div', {class: 'warn', style: 'text-align:center'}, `처음 일주일 ${face(a.compare.first_avg)} → 최근 일주일 ${face(a.compare.last7_avg)}`) : null,
-    el('button', {type: 'button', class: 'btn secondary', style: 'width:100%;margin:6px 0 4px', onclick: () => { s.close(); avatarEditor(); }}, '✏️ 아바타 꾸미기'),
-    el('h3', {}, '배지'),
-    el('div', {class: 'badges'}, ...a.badges.map(b => el('div', {class: 'badge' + (b.got ? '' : ' off')}, el('span', {}, b.icon), b.name))),
-    el('p', {class: 'muted', style: 'font-size:12.5px;line-height:1.6'},
-      '아바타 얼굴은 내가 고른 피부 고민과 "오늘 피부는 어때요?" 기록대로 바뀌어요. 예측이나 효과 보장이 아니라 내 기록을 그림으로 보여주는 거예요. ' +
-      '레벨은 루틴을 체크하고 피부를 기록한 날이 쌓일수록 올라가요 (Lv.2 반짝이, Lv.4 꽃핀, Lv.6 왕관, Lv.8 별빛).'));
+  const span = Math.max(1, (a.next_xp || 0) - (a.level_xp || 0)), into = Math.max(0, (a.xp || 0) - (a.level_xp || 0));
+  const pct = a.next_xp ? Math.min(100, Math.round(into / span * 100)) : 100;
+  const got = a.badges.filter(b => b.got).length;
+  const stat = (n, unit, label) => el('div', {class: 'avs-stat'}, el('b', {}, String(n), el('small', {}, unit)), el('span', {}, label));
+  const s = RUTI.sheet(
+    el('div', {class: 'avs-hero'},
+      el('div', {class: 'avs-stage'}, RUTI.art.avatar(a, {size: 150})),
+      el('span', {class: 'avs-level'}, `Lv.${a.level} ${a.level_name}`),
+      el('div', {class: 'avs-xp'}, el('div', {class: 'avs-bar'}, el('i', {style: `width:${pct}%`})),
+        el('span', {}, a.next_xp ? `다음 레벨까지 ${Math.max(0, a.next_xp - a.xp)}점` : '최고 레벨이에요 ✨'))),
+    el('div', {class: 'avs-stats'}, stat(a.check_days, '일', '루틴 체크'), stat(a.log_days, '일', '피부 기록'), stat(a.streak || 0, '일', '연속 기록')),
+    a.compare.enough ? el('div', {class: 'avs-compare'}, `처음 일주일 ${face(a.compare.first_avg)} → 최근 일주일 ${face(a.compare.last7_avg)}`) : null,
+    el('button', {type: 'button', style: 'width:100%;margin:14px 0 4px', onclick: () => { s.close(); avatarEditor(); }}, '아바타 꾸미기'),
+    el('div', {class: 'avs-head'}, el('h3', {}, '배지'), el('span', {}, `${got} / ${a.badges.length}`)),
+    el('div', {class: 'badges'}, ...a.badges.map(b => el('div', {class: 'badge' + (b.got ? ' on' : ' off')}, el('span', {class: 'badge-ic'}, b.icon), el('em', {}, b.name)))),
+    el('details', {class: 'avs-help'}, el('summary', {}, '아바타는 어떻게 바뀌나요?'),
+      el('p', {}, '얼굴은 내가 고른 피부 고민과 "오늘 피부는 어때요?" 기록대로 바뀌어요. 예측이나 효과 보장이 아니라 내 기록을 그림으로 보여주는 거예요.'),
+      el('p', {}, '레벨은 루틴을 체크하고 피부를 기록한 날이 쌓일수록 올라가요. 제품 성분표를 처음 등록하면 15점을 더 받아요. (Lv.2 반짝이, Lv.4 꽃핀, Lv.6 왕관, Lv.8 별빛)')));
 }
 // 아바타 꾸미기: 스타일 3가지(RUTI 기본 · 일러스트 Adventurer · 선화 Lorelei) × 부위별 그림 고르기, 고르는 즉시 미리보기
 const SKINS = ['fbe3d3', 'f2d3b1', 'e8b48f', 'ecad80', 'c98b5e', '9e5622', '763900'];
@@ -283,7 +291,7 @@ async function avatarEditor(){
     }));
   }
   function all(){ drawKinds(); drawTabs(); drawGrid(); draw(); }
-  const dice = el('button', {type: 'button', class: 'btn secondary av-random'}, '🎲 랜덤');
+  const dice = el('button', {type: 'button', class: 'ghost av-random'}, '🎲 랜덤');
   dice.onclick = () => {
     for (const [key, , , vals] of LOOK_PARTS[pick.kind]) pick.o[key] = vals[Math.floor(Math.random() * vals.length)];
     if (pick.kind === 'adventurer' && Math.random() < .8) pick.o.features = Math.random() < .5 ? 'blush' : 'none';  // 콧수염은 가끔만
@@ -292,7 +300,7 @@ async function avatarEditor(){
     drawGrid(); draw();
   };
   // 📸 셀카: 닮은 아바타(폰 안에서만) 또는 AI 만화 그림
-  const cam = el('button', {type: 'button', class: 'btn av-random'}, '📸 셀카로');
+  const cam = el('button', {type: 'button', class: 'ghost av-random'}, '📸 셀카로');
   cam.onclick = () => RUTI.selfie.open({ok, kind: pick.kind,
     onMatch: m => {
       // 셀카로 맞출 땐 더 그림 같은 '일러스트'로 (기본 얼굴은 너무 단순해 보임)
@@ -308,10 +316,10 @@ async function avatarEditor(){
       part = 0; all(); $('avArt').replaceChildren(RUTI.art.avatar(avatar, {size: 92}));
     }});
   const msg = el('p', {class: 'muted', role: 'status', style: 'text-align:center;min-height:1.2em;margin:6px 0 0'});
-  const save = el('button', {type: 'button', class: 'btn', style: 'width:100%;margin-top:12px'}, '저장하기');
+  const save = el('button', {type: 'button', class: 'btn', style: 'width:100%'}, '저장하기');
   const s = RUTI.sheet(
-    el('div', {class: 'av-edit-top'}, preview, el('div', {class: 'av-edit-side'}, el('h2', {style: 'margin:0 0 8px'}, '아바타 꾸미기'), el('div', {class: 'av-btns'}, cam, dice))),
-    kinds, tabs, grid, save, msg,
+    el('div', {class: 'av-edit-top'}, preview, el('div', {class: 'av-edit-side'}, el('h2', {style: 'margin:0 0 10px'}, '아바타 꾸미기'), el('div', {class: 'av-btns'}, cam, dice))),
+    kinds, tabs, grid, el('div', {class: 'av-save'}, save, msg),
     el('p', {class: 'muted', style: 'font-size:11.5px;line-height:1.5;margin-top:8px'},
       '여드름·붉은기 같은 표시는 꾸미기와 상관없이 내 피부 기록대로 나와요. ',
       ok ? '그림: DiceBear · "Adventurer"·"Lorelei" by Lisa Wischofsky (Adventurer는 CC BY 4.0)' : '인터넷이 느려서 RUTI 기본 그림만 꾸밀 수 있어요.'));

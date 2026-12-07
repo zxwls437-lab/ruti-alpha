@@ -4,7 +4,7 @@
 <style>
 .chatwrap{display:flex;flex-direction:column;gap:8px;height:calc(100dvh - 140px);min-height:420px}
 body.in-app .chatwrap{height:calc(100dvh - 90px)}
-.chathead{display:flex;align-items:center;gap:8px}.chathead .skinbar{flex:1;min-width:0;flex-wrap:nowrap;overflow:hidden}.chathead .skinbar #skinChips{flex-wrap:nowrap;overflow:hidden;gap:6px;flex:1;min-width:0}.chathead .skinbar .tag{white-space:nowrap;flex:0 0 auto;padding:3px 10px;font-size:12.5px}.chathead .skinbar .muted{white-space:nowrap;font-size:12.5px}#clear{min-height:34px;padding:0 10px}.chathead .skinbar b{flex:0 0 auto}
+.chathead{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:0}.chathead .skinbar{flex:1;min-width:0;flex-wrap:nowrap;overflow:hidden}.chathead .skinbar #skinChips{flex-wrap:nowrap;overflow:hidden;gap:6px;flex:1;min-width:0}.chathead .skinbar .tag{white-space:nowrap;flex:0 0 auto;padding:3px 10px;font-size:12.5px}.chathead .skinbar .muted{white-space:nowrap;font-size:12.5px}#clear{min-height:32px;padding:0 12px;font-size:12.5px;font-weight:600;color:var(--muted);background:transparent}.chathead .skinbar b{flex:0 0 auto}
 .skinbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:none;color:var(--text);padding:6px 0;min-height:44px;font-weight:400;text-align:left}
 .skinbar b{color:var(--brand);font-size:14px}.skinbar .tag{margin:0;background:var(--card);border:1px solid var(--edge);color:var(--text);font-size:13px;padding:4px 10px}
 button.small{min-height:36px;padding:4px 12px;font-size:13px}
@@ -42,8 +42,7 @@ button.small{min-height:36px;padding:4px 12px;font-size:13px}
 
   <div class="chatwrap hidden" id="app">
     <div class="chathead">
-      <button type="button" class="skinbar" id="skinBar" aria-label="내 피부 정보 고치기"><span class="muted">내 피부</span><span id="skinChips" class="chip-row" style="margin:0"></span><b>수정</b></button>
-      <button class="ghost small" id="clear" type="button" aria-label="대화 지우기" title="대화 지우기">🗑</button>
+      <button class="ghost small" id="clear" type="button" aria-label="대화 지우기" title="대화 지우기">대화 지우기</button>
     </div>
     <div id="log" aria-live="polite"></div>
     <div class="suggest" id="suggest"></div>
@@ -89,13 +88,8 @@ async function loadHistory(){
   showSuggest(!messages.length);
   messages.forEach(m => addMsg(m.role, m.content, m.products));
 }
-async function loadMems(){
-  try {
-    const {memories} = await api('/memory');
-    $('skinChips').replaceChildren(...(memories.length ? RUTI.skin.chips(memories.slice(0, 4)) : [el('span', {class: 'muted'}, '골라 주세요')]));
-  } catch { $('skinBar').classList.add('hidden'); }
-}
-$('skinBar').addEventListener('click', () => RUTI.skin.open(loadMems));
+// 내 피부 정보는 '내 정보'에서 고친다 (상담 화면 위에 두면 폰에서 잘못 눌리기 쉬움)
+async function loadMems(){}
 const SUGGEST = ['요즘 피부가 당겨요', '트러블에 좋은 성분은?', '아침 루틴 알려줘', '레티놀 처음 써도 될까요?'];
 function showSuggest(show){ $('suggest').replaceChildren(...(show ? SUGGEST.map(q => el('button', {type: 'button', onclick: () => { $('ask').message.value = q; $('ask').requestSubmit(); }}, q)) : [])); }
 let myName = '';
