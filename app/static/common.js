@@ -307,6 +307,7 @@ window.addEventListener('beforeinstallprompt', e => {
   if (logout) top.insertBefore(logout, me);
   nav.replaceWith(top);
   document.body.classList.add('app');
+  document.documentElement.dataset.season = RUTI.seasonKey();  // 배경·색을 바로 계절로 (깜빡임 방지)
   document.head.append(RUTI.el('script', {src: '/static/season.js', defer: true}));  // 계절 테마
   // 앱 안에서는 진짜(네이티브) 하단 탭을 쓰므로 웹 탭은 붙이지 않는다
   if (RUTI.inApp) document.body.classList.add('in-app'); else document.body.append(tabs);
