@@ -30,10 +30,11 @@
 .t{font-size:11px;padding:2px 7px;border-radius:20px;font-weight:600;white-space:nowrap;flex-shrink:0}
 .t.red{background:#FDECEA;color:#B3372E}.t.orange{background:#FFF3DA;color:#8A5A00}.t.green{background:var(--soft);color:var(--brand)}.t.gray{background:var(--bg);color:var(--muted)}
 @media (prefers-color-scheme:dark){.t.red{background:#4a1d20;color:#ff9aa1}.t.orange{background:#46331a;color:#ffc874}}
-.verdict{border-radius:16px;padding:14px 16px;background:var(--card);border:1px solid var(--edge);border-left:5px solid var(--brand)}
-.verdict.good{border-left-color:#7FB29E}.verdict.check{border-left-color:#E2B865}.verdict.avoid{border-left-color:#D9897C}
-.vhead{display:flex;align-items:center;gap:10px;font-size:17px}.vicon{width:12px;height:12px;border-radius:50%;flex:0 0 12px;background:#7FB29E}
-.verdict.check .vicon{background:#E2B865}.verdict.avoid .vicon{background:#D9897C}
+.verdict{border-radius:20px;padding:18px;background:#EEF8F3;border:0}
+.verdict.good{background:#EEF8F3}.verdict.check{background:#FFF7E6}.verdict.avoid{background:#FFF1EE}
+@media (prefers-color-scheme:dark){.verdict.good{background:#15302A}.verdict.check{background:#33291A}.verdict.avoid{background:#3A2422}}
+.vhead{display:flex;align-items:center;gap:10px;font-size:19px}.vicon{width:30px;height:30px;border-radius:50%;flex:0 0 30px;background:#3FA97F;display:grid;place-items:center;color:#fff;font-size:16px;font-weight:800}
+.verdict.check .vicon{background:#E0A93B}.verdict.avoid .vicon{background:#E07A6E}
 .verdict .vhead strong{font-weight:700}.verdict ul{font-size:14.5px;color:var(--text)}
 .explainers{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.explain-btn{background:var(--card);font-size:14px;padding:8px 14px}
 .vsum{margin:10px 0 4px;line-height:1.6}.verdict ul{margin:6px 0 0;padding-left:20px;line-height:1.7}
@@ -116,8 +117,8 @@
       <button type="button" class="hidden" id="skinAsk" style="width:100%;margin-top:12px">내 피부 정보 고르고 다시 보기</button>
       <p class="notice hidden" id="fromDb" style="margin:12px 0 0"></p>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="ghost" id="toggleAll" type="button">전체 성분 보기</button><button class="ghost" id="askBtn">RUTI에게 물어보기</button></div>
-      <button type="button" class="ghost" id="usageBtn" style="width:100%;margin-top:8px">▶ 이 제품 사용법 보기</button>
-      <button type="button" class="ghost" id="shareBtn" style="width:100%;margin-top:8px">↗ 결과 공유하기</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button type="button" class="ghost" id="usageBtn">사용법 보기</button>
+      <button type="button" class="ghost" id="shareBtn">결과 공유하기</button></div>
       <button type="button" id="vanityAdd" style="width:100%;margin-top:8px">내 화장대(루틴)에 담기</button>
       <div class="hidden" id="allIngredients" style="margin-top:12px">
         <div class="chips" id="chips"></div>
@@ -265,7 +266,7 @@ function renderVerdict(r){
   const v = r.verdict || {level: 'check', title: '결과를 확인해 주세요', reasons: [], needs_skin_info: false};
   const ex = r.explanation;
   $('verdict').className = 'verdict ' + v.level;
-  $('vIcon').textContent = ''; $('vTitle').textContent = v.title;
+  $('vIcon').textContent = {good: '✓', check: '!', avoid: '!'}[v.level] || '!'; $('vTitle').textContent = v.title;
   $('vSummary').textContent = ex ? ex.summary : '';
   $('vSummary').classList.toggle('hidden', !ex);
   // 규칙 기반 이유(안전 관련)를 먼저, 그다음 AI 설명

@@ -33,8 +33,8 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 .tag{font-size:12.5px;font-weight:600;color:var(--sub);background:var(--fill);padding:4px 10px;border-radius:8px;display:inline-block;margin:2px 4px 2px 0}
 a{color:var(--brand)}
 
-.check{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.5;cursor:pointer}
-.check input{width:auto;margin-top:3px;accent-color:var(--brand)}
+label.check{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.5;cursor:pointer}
+label.check input{width:auto;margin-top:3px;accent-color:var(--brand)}
 
 /* 앱 화면: 위쪽 머리글 + 하단 탭 (사용자 화면) */
 .topbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);
@@ -203,3 +203,12 @@ body.in-app .topbar{padding-top:10px}
 .ex-row .shop-thumb{margin-right:8px;vertical-align:middle}
 .shop-photo{width:120px;height:120px;border-radius:16px;object-fit:cover;background:#fff}
 .find-sub{font-size:13px;font-weight:700;color:var(--brand);margin:12px 0 4px}
+
+/* ===== 디자인 2.0: 공통 마무리 ===== */
+.sheet{position:relative;padding-top:26px}
+.sheet::before{content:"";position:absolute;top:9px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--line)}
+.sheet-x{font-size:20px;border-radius:50%;background:var(--fill);width:36px;height:36px;min-height:36px;color:var(--sub)}
+.sk-help{border:0;background:var(--soft)}
+.sk-opt{border:0;background:var(--fill)}
+.welcome{background:var(--soft);border-radius:20px}
+.toast{border-radius:999px}
