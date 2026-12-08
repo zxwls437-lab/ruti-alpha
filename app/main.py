@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
-from . import account, admin_users, ai, blocks, community, datasync, legal, plans, retrieval, reviews, routine, scan, vanity
+from . import account, admin_users, ai, blocks, community, datasync, legal, plans, quality, retrieval, reviews, routine, scan, vanity
 from .config import env, env_bool, env_int
 from .db import SessionLocal, get_db, init_db, utcnow
 from .models import (PRODUCT_APPROVED, PRODUCT_PENDING, PRODUCT_REJECTED, SOURCE_MANUAL, ChatMessage, Ingredient, LlmUsage, Memory, Product,
@@ -71,6 +71,7 @@ app.include_router(admin_users.router)
 app.include_router(routine.router)
 app.include_router(scan.router)
 app.include_router(scan.admin_router)
+app.include_router(quality.router)
 app.include_router(account.router)
 app.include_router(reviews.router)
 app.include_router(vanity.router)
