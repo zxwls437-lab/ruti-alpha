@@ -73,7 +73,7 @@
       <form id="photoForm" class="stack">
         <label class="shoot" id="drop"><input type="file" id="file" accept="image/*" capture="environment" hidden>
           <span class="shoot-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
-          <span id="dropText"><b class="shoot-title">성분표 찍기</b><span class="shoot-sub">뒷면을 가까이 찍으면 내 피부에 맞는지 알려드려요</span></span></label>
+          <span id="dropText"><b class="shoot-title">성분표 찍기</b><span class="shoot-sub">뒷면을 비추면 알아서 찍어요 · 쇼핑몰 캡처도 돼요</span></span></label>
         <div class="hidden stack" id="photoMore">
           <input name="product_name" placeholder="제품 이름 (선택)" maxlength="200">
           <button id="photoBtn" disabled>분석하기</button>
@@ -179,6 +179,8 @@ $('file').addEventListener('change', async () => {
 });
 // 가운데 분석 버튼으로 찍은 사진: 바로 분석
 RUTI.onShot = data => usePhoto(data, true);
+// '성분표 찍기'도 앱 안 카메라로 (카메라를 못 쓰면 그 안에서 휴대폰 카메라로 넘어감)
+$('drop').addEventListener('click', e => { e.preventDefault(); RUTI.camera.open(data => usePhoto(data, true), {onText: () => { if ($('textForm').classList.contains('hidden')) $('tabText').click(); $('textForm').text.focus(); }}); });
 
 const FLAG = {
   kr_ban: ['red', '국내 사용금지'], kr_limit: ['gray', '농도 기준 있음'], foreign_regulated: ['gray', '일부 해외 규제'],
@@ -449,6 +451,7 @@ async function start(){
   loadHistory(); loadSkin();
   let shot = null; try { shot = sessionStorage.getItem('ruti_shot'); sessionStorage.removeItem('ruti_shot'); } catch { /* 저장소를 못 써도 괜찮음 */ }
   if (shot) { history.replaceState(null, '', '/scan'); usePhoto(shot, true); }
+  if (new URLSearchParams(location.search).get('text')) { history.replaceState(null, '', '/scan'); if ($('textForm').classList.contains('hidden')) $('tabText').click(); $('textForm').text.focus(); }
   RUTI.skin.promptOnce(me, loadSkin);
 }
 $('logout').addEventListener('click', e => { e.preventDefault(); RUTI.logout(); });

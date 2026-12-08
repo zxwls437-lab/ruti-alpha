@@ -752,18 +752,97 @@ RUTI.shrinkPhoto = (file, max = 2000) => new Promise((ok, fail) => {
   img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('photo')); };
   img.src = url;
 });
-// 바로 찍기: 카메라를 열고, 찍으면 분석 화면에서 곧장 분석한다
+// 바로 찍기: 앱 안 카메라를 열고, 찍으면 분석 화면에서 곧장 분석한다
 RUTI.quickShot = () => {
   const onScan = location.pathname === '/scan';
-  const input = RUTI.el('input', {type: 'file', accept: 'image/*', capture: 'environment', hidden: true});
-  let picked = false;
-  input.addEventListener('change', async () => {
-    picked = true; const f = input.files[0]; input.remove(); if (!f) return;
-    let data; try { data = await RUTI.shrinkPhoto(f); } catch { location.href = '/scan'; return; }
+  RUTI.camera.open(data => {
     if (onScan && RUTI.onShot) return RUTI.onShot(data);
     try { sessionStorage.setItem('ruti_shot', data); location.href = '/scan?shot=1'; } catch { location.href = '/scan'; }
-  });
-  input.addEventListener('cancel', () => { input.remove(); if (!picked && !onScan) location.href = '/scan'; });
-  document.body.append(input);
-  input.click();
+  }, {onText: () => { location.href = '/scan?text=1'; }});
 };
+
+// 앱 안 카메라: 가이드 틀 + 셔터 + 앨범 + 직접 입력. 성분표를 비추고 흔들리지 않으면 저절로 찍는다(자동 촬영, 끌 수 있음).
+// 카메라를 못 쓰면(권한 거절·지원 안 함) 휴대폰 기본 카메라/사진 고르기로 넘어간다. 영상은 폰 안에서만 쓰고 보내지 않는다.
+RUTI.camera = (() => {
+  const AUTO_KEY = 'ruti_autoshot_off';
+  const get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const set = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch { /* 괜찮음 */ } };
+  const svg = (d, w = 24) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  function pickFile(capture, done){
+    const input = RUTI.el('input', {type: 'file', accept: 'image/*', hidden: true});
+    if (capture) input.setAttribute('capture', 'environment');
+    input.addEventListener('change', async () => { const f = input.files[0]; input.remove(); if (!f) return;
+      try { done(await RUTI.shrinkPhoto(f)); } catch { RUTI.toast && RUTI.toast('이 사진 형식은 열 수 없어요. JPG나 PNG로 골라 주세요'); } });
+    input.addEventListener('cancel', () => input.remove());
+    document.body.append(input); input.click();
+  }
+  function open(onShot, {onText} = {}){
+    const el = RUTI.el;
+    const video = el('video', {class: 'cam-video', playsinline: '', muted: '', autoplay: ''});
+    video.muted = true; video.setAttribute('playsinline', '');
+    const tip = el('b', {}, '카메라를 켜는 중…');
+    const ring = el('span', {class: 'cam-ring'});
+    const shutter = el('button', {type: 'button', class: 'cam-shutter', 'aria-label': '찍기'}, ring);
+    const autoBtn = el('button', {type: 'button', class: 'cam-auto'});
+    const frame = el('div', {class: 'cam-frame', 'aria-hidden': 'true'}, el('i'), el('i'), el('i'), el('i'), el('span', {class: 'cam-beam'}));
+    const album = el('button', {type: 'button', class: 'cam-side'}); album.innerHTML = svg('<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/>');
+    const typeBtn = el('button', {type: 'button', class: 'cam-side round'}); typeBtn.innerHTML = svg('<path d="M4 7h16M4 12h10M4 17h7"/>');
+    const close = el('button', {type: 'button', class: 'cam-x', 'aria-label': '닫기'}); close.innerHTML = svg('<path d="M6 6l12 12M18 6L6 18"/>', 20);
+    const box = el('div', {class: 'cam', role: 'dialog', 'aria-modal': 'true', 'aria-label': '성분표 찍기'},
+      el('div', {class: 'cam-view'}, video, el('div', {class: 'cam-head'}, el('b', {}, '성분표 찍기'), autoBtn, close), frame, el('div', {class: 'cam-tip'}, tip)),
+      el('div', {class: 'cam-ctrl'}, el('label', {}, album, el('span', {}, '앨범·캡처')), el('label', {}, shutter, el('span', {}, '찍기')), el('label', {}, typeBtn, el('span', {}, '직접 입력'))),
+      el('p', {class: 'cam-fine'}, '쇼핑몰 상품 페이지의 전성분 부분을 캡처해서 앨범에서 골라도 돼요'));
+    let stream = null, timer = null, prev = null, steady = 0, done = false;
+    const auto = () => !get(AUTO_KEY);
+    const drawAuto = () => { autoBtn.textContent = auto() ? '자동 촬영 켜짐' : '자동 촬영 꺼짐'; autoBtn.setAttribute('aria-pressed', String(auto())); box.classList.toggle('auto', auto()); };
+    autoBtn.onclick = () => { set(AUTO_KEY, auto() ? '1' : null); steady = 0; drawAuto(); };
+    drawAuto();
+    const stop = () => { clearInterval(timer); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+    const finish = data => { if (done) return; done = true; stop(); box.remove(); document.documentElement.classList.remove('cam-open'); if (data) onShot(data); };
+    close.onclick = () => finish(null);
+    album.onclick = () => pickFile(false, data => finish(data));
+    typeBtn.onclick = () => { finish(null); if (onText) onText(); };
+    function snap(){
+      if (!video.videoWidth) return;
+      const scale = Math.min(1, 2000 / Math.max(video.videoWidth, video.videoHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(video.videoWidth * scale); c.height = Math.round(video.videoHeight * scale);
+      c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+      box.classList.add('flash'); tip.textContent = '찍었어요';
+      setTimeout(() => finish(c.toDataURL('image/jpeg', 0.88)), 180);
+    }
+    shutter.onclick = () => stream ? snap() : pickFile(true, data => finish(data));
+    // 자동 촬영: 작은 흑백 화면으로 '글자가 많고(가장자리 많음) · 밝고 · 흔들리지 않음'이 1.2초 이어지면 찍는다
+    const W = 96, H = 72, small = document.createElement('canvas'); small.width = W; small.height = H;
+    const sctx = small.getContext('2d', {willReadFrequently: true});
+    function look(){
+      if (!video.videoWidth || done) return;
+      sctx.drawImage(video, 0, 0, W, H);
+      const px = sctx.getImageData(0, 0, W, H).data, g = new Float32Array(W * H);
+      let light = 0; for (let i = 0; i < W * H; i++) { g[i] = px[i * 4] * .3 + px[i * 4 + 1] * .59 + px[i * 4 + 2] * .11; light += g[i]; }
+      light /= W * H;
+      let edge = 0; for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) { const i = y * W + x; edge += Math.abs(g[i] - g[i + 1]) + Math.abs(g[i] - g[i + W]); }
+      edge /= W * H;
+      let move = 99; if (prev) { move = 0; for (let i = 0; i < W * H; i++) move += Math.abs(g[i] - prev[i]); move /= W * H; }
+      prev = g;
+      if (light < 45) { steady = 0; tip.textContent = '조금 더 밝은 곳에서 비춰 주세요'; }
+      else if (edge < 9) { steady = 0; tip.textContent = '성분표 글자가 틀 안에 꽉 차게 비춰 주세요'; }
+      else if (move > 5) { steady = 0; tip.textContent = '좋아요, 잠깐만 멈춰 주세요'; }
+      else { steady++; tip.textContent = auto() ? '그대로… 찍을게요' : '지금 찍으면 잘 나와요'; }
+      const need = 5;  // 0.25초 × 5 ≈ 1.2초
+      ring.style.setProperty('--p', auto() ? Math.min(1, steady / need) : 0);
+      if (auto() && steady >= need) snap();
+    }
+    document.documentElement.classList.add('cam-open');
+    document.body.append(box);
+    const fail = msg => {
+      tip.textContent = msg; box.classList.add('nocam');
+      shutter.setAttribute('aria-label', '휴대폰 카메라로 찍기'); autoBtn.hidden = true;
+    };
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { fail('셔터를 누르면 휴대폰 카메라가 열려요'); return; }
+    navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 1920}, height: {ideal: 1440}}, audio: false})
+      .then(s => { if (done) { s.getTracks().forEach(t => t.stop()); return; } stream = s; video.srcObject = s; video.play().catch(() => {});
+        tip.textContent = '성분표를 틀 안에 비춰 주세요'; timer = setInterval(look, 250); })
+      .catch(() => fail('카메라를 쓸 수 없어요. 셔터를 누르면 휴대폰 카메라가 열려요'));
+  }
+  return {open};
+})();
