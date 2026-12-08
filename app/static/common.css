@@ -439,3 +439,4 @@ form.auth .forgot{align-self:center}
 .moods .ico,#week .ico,.sp-ic .ico,.wc-ic .ico,.plan-ic .ico,.rec-ic .ico,.kempty-art .ico{margin-inline-end:0}
 .sp-ic,.plan-ic,.rec-ic,.kempty-art,.wc-ic{color:var(--brand)}
 .st-done .ico{margin-inline-end:4px;vertical-align:-.25em}
+.welcome-ic{color:var(--brand)}.welcome-ic .ico{margin:0}

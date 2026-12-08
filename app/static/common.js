@@ -61,6 +61,7 @@ const RUTI = {
     mood1: '<circle cx="12" cy="12" r="9"/><path d="M8.5 16.5q3.5-3 7 0M8.5 10h.01M15.5 10h.01"/>',
     mood2: '<circle cx="12" cy="12" r="9"/><path d="M8.5 15.5h7M8.5 10h.01M15.5 10h.01"/>',
     mood3: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14q3.5 3.5 7 0M8.5 10h.01M15.5 10h.01"/>',
+    send: '<path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
     bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
   },
@@ -107,12 +108,12 @@ const RUTI = {
     signupBtn.closest('.row').before(extra);
     // 처음 온 사람에게: 무엇을 해 주는 앱인지 먼저 (가입부터 하라고 하면 떠난다)
     if (!form.querySelector('.welcome') && location.pathname !== '/admin') {
-      const pts = [['📸', '성분표를 찍으면', '내 피부에 맞는지 바로 알려줘요'], ['🎬', '왜 안 맞는지', '그림으로 쉽게 보여줘요'],
-                   ['🗓', '아침·저녁 루틴을', '내 피부에 맞게 짜 줘요']];
+      const pts = [['camera', '성분표를 찍으면', '내 피부에 맞는지 바로 알려줘요'], ['spark', '왜 안 맞는지', '그림으로 쉽게 보여줘요'],
+                   ['sun', '아침·저녁 루틴을', '내 피부에 맞게 짜 줘요']];
       const drop = RUTI.el('div', {class: 'welcome-art'});
       drop.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 10c22 26 36 45 36 62a36 36 0 0 1-72 0c0-17 14-36 36-62z" fill="#9CCBB8"/><path d="M46 40c-6 10-9 19-9 28" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6" fill="none"/><circle cx="50" cy="74" r="4" fill="#3A3330"/><circle cx="70" cy="74" r="4" fill="#3A3330"/><ellipse cx="43" cy="84" rx="6" ry="3.5" fill="#F2A7A0" opacity=".8"/><ellipse cx="77" cy="84" rx="6" ry="3.5" fill="#F2A7A0" opacity=".8"/><path d="M54 86q6 6 12 0" stroke="#3A3330" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
       form.prepend(RUTI.el('div', {class: 'welcome'}, drop, RUTI.el('div', {class: 'welcome-title'}, '내 피부를 아는 화장대, RUTI'),
-        ...pts.map(([i, b, t]) => RUTI.el('div', {class: 'welcome-pt'}, RUTI.el('span', {class: 'welcome-ic'}, i), RUTI.el('span', {}, RUTI.el('b', {}, b), ' ' + t))),
+        ...pts.map(([i, b, t]) => RUTI.el('div', {class: 'welcome-pt'}, RUTI.el('span', {class: 'welcome-ic'}, RUTI.ico(i, 22)), RUTI.el('span', {}, RUTI.el('b', {}, b), ' ' + t))),
         RUTI.el('div', {class: 'welcome-note'}, '무료 · 가입 30초 · 사진은 분석 후 바로 지워요')));
     }
     if (!form.querySelector('.forgot-pw')) {
