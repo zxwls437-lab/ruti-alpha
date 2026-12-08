@@ -137,3 +137,5 @@
   → scan_results.feedback / feedback_reasons, POST /scan/{id}/feedback, 관리자 GET /admin/scan-accuracy(사진·글자별 정확도, 틀린 이유, 최근 틀린 사례의 읽은 성분). 목표 95%.
 - 2026-12-08: **관리자 '상담 품질 시험'**(app/quality.py, POST/GET /admin/quality/chat-eval): 질문 33개를 실제 상담과 같은 순서(후보 제품·성분·제품명 맥락)로
   운영 AI에 묻고 scripts/run_eval.check 규칙으로 자동 검사. 결과는 서버 메모리에만(재시작 시 사라짐). 1회 AI 요금 약 500원.
+- 2026-12-08 마감 메모 (내일 할 일): ① 관리자 대시보드(사진 정확도 게이지·상담 시험 통과율 카드·오늘 AI 비용/예산 게이지·7일 접속 스파크라인·가입→피부정보→첫 분석→재방문 퍼널) 제안함, 대표 "해" 대기.
+  대표 할 일: 관리자 비밀번호 재설정(Render env RUTI_BOOTSTRAP_ADMIN_* 잠깐 넣었다 지우기, 아이디 rutiadmin) → 상담 품질 시험 실행 → 화장품 20개 촬영·정확도 평가. 날씨 기능은 할 일 8번(후순위).
