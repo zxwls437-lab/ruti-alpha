@@ -503,3 +503,73 @@ h1{font-weight:700!important;letter-spacing:-.02em}
 .chip-toggle{min-height:36px;padding:0 14px;font-size:14px;font-weight:500;border-radius:10px;background:var(--card);color:var(--sub);border:1px solid var(--edge)}
 .chip-toggle[aria-pressed="true"],.khead .chip-toggle[aria-pressed="true"]{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
 body .khead .chip-toggle[aria-pressed="true"]{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+
+/* ===== RUTI 디자인 4.0 — "계절이 흐르는 오늘" =====
+   화면 전체가 계절색으로 바뀐다: 바탕 위쪽 물든 빛, 체크·점선·탭바·분석 버튼·강조 글씨.
+   겨울(12~2월) 남색 · 봄 장밋빛 · 여름 청록 · 가을 단풍 주황. 카드는 흰 면 + 아주 얇은 선 */
+html[data-season][data-season="xmas"],html[data-season][data-season="winter"]{--brand:#2D5486;--brand-dark:#22416A;--soft:#E3EAF4;--bg:#F2F4F8;--top:#DCE5F1;--dash:#C9D3E2;--pfx:#AFC1DA}
+html[data-season][data-season="spring"]{--brand:#B4505F;--brand-dark:#8E3C49;--soft:#F8E4E6;--bg:#FBF5F3;--top:#F7DEDB;--dash:#E8CDD0;--pfx:#F0AEB8}
+html[data-season][data-season="summer"]{--brand:#0E7882;--brand-dark:#0A5C64;--soft:#DCF0F1;--bg:#F1F8F8;--top:#D2EDF1;--dash:#C1DCDF;--pfx:#9FD6DE}
+html[data-season][data-season="autumn"]{--brand:#AD4E27;--brand-dark:#87391B;--soft:#F7E5D5;--bg:#FAF4EC;--top:#F5DEC3;--dash:#E4D0BB;--pfx:#E39A5C}
+@media (prefers-color-scheme:dark){
+  html[data-season][data-season="xmas"],html[data-season][data-season="winter"]{--brand:#8DB0E0;--soft:#1D2738;--bg:#101318;--top:#18202E;--dash:#2E3747;--pfx:#4A5A72;--on-brand:#0E1828}
+  html[data-season][data-season="spring"]{--brand:#EBA0AC;--soft:#33222A;--bg:#141012;--top:#2A1A1F;--dash:#43303A;--pfx:#6A4A52;--on-brand:#2A0E14}
+  html[data-season][data-season="summer"]{--brand:#6FCDD4;--soft:#14302F;--bg:#0E1314;--top:#122426;--dash:#28403F;--pfx:#2F5A5C;--on-brand:#06201F}
+  html[data-season][data-season="autumn"]{--brand:#EDA174;--soft:#33251C;--bg:#14110E;--top:#2A1C12;--dash:#44362A;--pfx:#6A4A30;--on-brand:#2A1406}
+}
+html[data-season] body,html[data-season] body.app{background:linear-gradient(180deg,var(--top) 0,var(--bg) 420px) no-repeat,var(--bg)}
+.topbar,html[data-season] .topbar{background:color-mix(in srgb,var(--top) 82%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px)}
+.topbar b::before{background:var(--brand)}
+.card,.today,.quick a,.tip,.listcard{border-radius:24px}
+/* 하단 탭: 가운데 둥근 '분석' 버튼 */
+nav.tabs{background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);overflow:visible}
+nav.tabs a.on{color:var(--text)}nav.tabs a.on svg{color:var(--brand)}
+nav.tabs a.fab{position:relative}
+nav.tabs a.fab svg{box-sizing:content-box;width:24px;height:24px;padding:15px;margin-top:-30px;border-radius:50%;background:var(--brand);color:var(--on-brand);border:4px solid var(--bg);box-shadow:0 8px 20px -8px var(--brand)}
+nav.tabs a.fab.on svg{color:var(--on-brand)}
+/* 계절 입자: 밝은 바탕에서도 보이게 계절색으로 */
+.season-fx .sz-snow{background:var(--pfx);box-shadow:none}
+.season-fx .sz-petal{background:linear-gradient(135deg,#FFE4E8,#F3A7B4)}
+.season-fx .sz-bubble{border-color:var(--pfx)}
+/* 계절 카드 (그림) */
+.season-card.d4{display:block;height:330px;padding:0;border-radius:30px;overflow:hidden;color:var(--stx);box-shadow:0 14px 34px -18px rgba(0,0,0,.35);background:#ccc!important}
+.season-card.d4::before{display:none}
+.season-card.d4 .sz-scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.season-card.d4 .sz-cfx{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.season-card.d4 .sz-tx{position:absolute;left:22px;right:56px;top:22px}
+.season-card.d4 .sz-kicker{font-size:13px;font-weight:600;letter-spacing:0;padding:5px 11px;border-radius:12px;background:rgba(255,255,255,.5);color:inherit;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.season-card.d4 .sz-title{font-size:24px;line-height:1.32;letter-spacing:-.025em;margin:10px 0 0;white-space:pre-line;font-weight:700}
+.season-card.d4 .sz-go{position:absolute;left:16px;bottom:16px;min-height:46px;padding:0 16px 0 20px;border-radius:23px;background:rgba(255,255,255,.94);color:#1B1F26;font-size:15px;gap:4px;box-shadow:0 6px 16px -6px rgba(0,0,0,.3);border:0}
+.season-card.d4 .sz-x{background:rgba(255,255,255,.3);color:inherit}
+html[data-season][data-season="xmas"],html[data-season][data-season="winter"]{--stx:#fff}
+html[data-season="xmas"] .season-card.d4 .sz-kicker,html[data-season="winter"] .season-card.d4 .sz-kicker{background:rgba(255,255,255,.2)}
+html[data-season][data-season="spring"]{--stx:#4A2329}html[data-season][data-season="summer"]{--stx:#0C3644}html[data-season][data-season="autumn"]{--stx:#4A2410}
+.sz-p{position:absolute;top:-20px;animation:szDrop linear infinite}
+@keyframes szDrop{0%{transform:translate(0,-10px) rotate(0)}50%{transform:translate(var(--sw),180px) rotate(180deg)}100%{transform:translate(0,420px) rotate(360deg)}}
+.sz-p.snow{border-radius:50%;background:#fff;box-shadow:0 0 4px rgba(255,255,255,.8)}
+.sz-p.petal{border-radius:70% 0 70% 0;background:linear-gradient(135deg,#FFE4E8,#F3A7B4)}
+.sz-p.spark{border-radius:50%;background:#fff;animation-name:szUp}
+@keyframes szUp{0%{transform:translate(0,340px);opacity:0}30%{opacity:.9}100%{transform:translate(var(--sw),120px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.sz-p{display:none}}
+/* 공통: 단계 타임라인 (홈 '오늘 할 일' · 루틴) */
+.tl{padding:0}
+.tl-it{display:grid;grid-template-columns:38px 1fr;gap:6px;position:relative;margin-bottom:12px}
+.tl-ck{width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;border:2px solid var(--dash);margin-top:28px;display:grid;place-items:center;background:var(--bg);position:relative;z-index:1;color:transparent}
+.tl-it.ok .tl-ck{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.tl-it:not(:last-child)::before{content:"";position:absolute;left:17px;top:64px;bottom:-40px;border-left:2px dashed var(--dash)}
+.tl-it.ok:not(:last-child)::before{border-color:var(--brand);opacity:.45}
+.tl-cd{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:10px;display:flex;gap:14px;align-items:center;min-width:0;color:var(--text);text-decoration:none}
+.tl-th{flex:0 0 72px;width:72px;height:72px;border-radius:18px;background:linear-gradient(180deg,var(--soft),var(--card) 140%);display:grid;place-items:center;overflow:hidden}
+.tl-th .p-art,.tl-th svg,.tl-th img{width:64px;height:64px;object-fit:contain}
+.tl-tx{flex:1;min-width:0}
+.tl-tx b{font-size:16px;font-weight:600;display:block;line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tl-chips{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+.tl-chips span{font-size:12.5px;color:var(--sub);background:var(--bg);border-radius:12px;padding:3px 10px}
+.tl-chips span.s{color:var(--brand);background:var(--soft);font-weight:600}
+.tl-chips span.w{color:#A8452A;background:#FBE9DF}
+.tl-it.ok .tl-tx b{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--dash)}
+.tl-it.ok .tl-th{opacity:.7}
+.sec-h{font-size:21px;font-weight:700;letter-spacing:-.02em;margin:26px 4px 12px}
+.sec-h small{display:block;font-size:14px;color:var(--muted);font-weight:500;margin-bottom:2px;letter-spacing:0}
+.sec-h small b{color:var(--brand);font-weight:600}
+body.app main h1{font-size:30px;font-weight:700;letter-spacing:-.03em}

@@ -64,6 +64,7 @@ const RUTI = {
     send: '<path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
     bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+    chev: '<path d="M9 6l6 6-6 6"/>',
   },
   ico(name, size = 18){
     const s = document.createElement('span'); s.className = 'ico'; s.setAttribute('aria-hidden', 'true');
@@ -304,9 +305,9 @@ window.addEventListener('beforeinstallprompt', e => {
 // 관리자·개발 현황 링크는 관리자 계정에만 보인다.
 (function appNav(){
   const TABS = [
-    ['/home', '홈', '<path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/>'],
-    ['/scan', '분석', '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'],
+    ['/home', '오늘', '<path d="M5 15a7 7 0 0 1 14 0M3 18.5h18M12 4v2.5M5.2 7.7l1.6 1.6M18.8 7.7l-1.6 1.6"/>'],
     ['/routine', '루틴', '<path d="M8 6h12M8 12h12M8 18h12"/><path d="M3.5 6l1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>'],
+    ['/scan', '분석', '<path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M8 12h8"/>', 'fab'],
     ['/community', '커뮤니티', '<circle cx="9" cy="9" r="3.5"/><circle cx="17" cy="10" r="2.5"/><path d="M3 19c.8-3 3.2-5 6-5s5.2 2 6 5M15 15c2.5 0 4.5 1.5 5.5 4"/>'],
     ['/chat', '상담', '<path d="M4 5h16v11H9l-5 4z"/>'],
   ];
@@ -318,8 +319,8 @@ window.addEventListener('beforeinstallprompt', e => {
   const logout = nav.querySelector('#logout');
   const top = RUTI.el('header', {class: 'topbar'}, RUTI.el('b', {}, 'RUTI'));
   const tabs = RUTI.el('nav', {class: 'tabs'}); tabs.setAttribute('aria-label', '하단 메뉴');
-  for (const [path, label, icon] of TABS) {
-    const a = RUTI.el('a', {href: path, class: path === here ? 'on' : ''});
+  for (const [path, label, icon, extra] of TABS) {
+    const a = RUTI.el('a', {href: path, class: [path === here ? 'on' : '', extra || ''].join(' ').trim()});
     if (path === here) a.setAttribute('aria-current', 'page');
     a.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`;
     a.append(label);

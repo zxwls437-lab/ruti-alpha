@@ -61,6 +61,17 @@ input.switch{appearance:none;-webkit-appearance:none;width:46px!important;height
 input.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
 input.switch:checked{background:var(--brand)}input.switch:checked::after{transform:translateX(18px)}
 .remind-row label{gap:12px!important}.remind-row input[type=time]{border:0;background:var(--fill);border-radius:12px;font-weight:600}
+
+/* ===== 디자인 4.0 루틴 ===== */
+.head h1{font-size:34px;font-weight:700;letter-spacing:-.03em;margin:0}
+.head{margin:-6px 4px 0}.head .muted{font-size:14px}
+.seg{background:color-mix(in srgb,var(--card) 60%,transparent);border:1px solid var(--line);border-radius:24px}
+.seg button{border-radius:20px;color:var(--sub)}.seg button[aria-pressed="true"]{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.rt-prog{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:18px 20px;gap:18px;margin:0}
+.rt-ring{position:relative;width:84px;height:84px;flex:0 0 84px}.rt-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;font-variant-numeric:tabular-nums}
+.rt-pt{display:flex;flex-direction:column;gap:4px;min-width:0}.rt-pt b{font-size:18px;letter-spacing:-.02em}.rt-pt .muted{line-height:1.5}
+.tl-cd .more{flex:0 0 36px;width:36px;align-self:center}
+.empty{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px}
 </style></head><body>
 <nav><b>RUTI</b><a href="/routine" class="on">루틴</a><a href="#" id="logout" class="hidden">로그아웃</a></nav>
 <main>
@@ -76,9 +87,10 @@ input.switch:checked{background:var(--brand)}input.switch:checked::after{transfo
     <div class="head"><h1>내 루틴</h1><p class="muted" id="today"></p></div>
     <div class="seg" role="group" aria-label="아침 저녁"><button type="button" id="segAm"><i data-ico="sun"></i>아침</button><button type="button" id="segPm"><i data-ico="moon"></i>저녁</button></div>
 
-    <section class="card">
-      <div class="progress"><div class="bar"><i id="bar"></i></div><span class="muted" id="count"></span></div>
-      <div id="steps"></div>
+    <section class="rt-box">
+      <div class="progress rt-prog"><span class="rt-ring" id="ring"></span><span class="rt-pt"><b id="progT"></b><span class="muted" id="count"></span></span><div class="bar hidden"><i id="bar"></i></div></div>
+      <h2 class="sec-h"><small>동그라미를 눌러 체크</small><span id="stepsH"></span></h2>
+      <div id="steps" class="tl"></div>
     </section>
 
     <div id="warnings"></div>
@@ -133,16 +145,24 @@ function render(){
   // 내 루틴 + 체크
   const list = data.routine[slot], done = list.filter(i => i.done).length;
   $('bar').style.width = list.length ? `${done / list.length * 100}%` : '0';
-  $('count').textContent = list.length ? `${list.length}단계 중 ${done}단계` : '';
+  const left = list.filter(i => !i.done);
+  $('count').textContent = !list.length ? '' : !left.length ? `${slot === 'am' ? '아침' : '저녁'} 루틴을 모두 마쳤어요` : `${left.slice(0, 2).map(i => i.step_label).join('과 ')}${left.length > 2 ? ` 외 ${left.length - 2}개` : ''} 남았어요`;
+  $('progT').textContent = !left.length ? '다 했어요' : done * 2 >= list.length && done ? '절반 넘게 왔어요' : done ? '잘하고 있어요' : '시작해 볼까요';
+  const C = 2 * Math.PI * 34, f = list.length ? done / list.length : 0;
+  $('ring').innerHTML = `<svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--soft)" stroke-width="9"/><circle cx="42" cy="42" r="34" fill="none" stroke="var(--brand)" stroke-width="9" stroke-linecap="round" stroke-opacity="${f ? 1 : 0}" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 42 42)"/></svg><b>${done}/${list.length}</b>`;
+  $('stepsH').textContent = `${slot === 'am' ? '아침' : '저녁'} ${list.length}단계`;
+  $('stepsH').closest('h2').classList.toggle('hidden', !list.length);
   $('steps').replaceChildren(...(list.length ? list.map(i => {
-    const tick = el('button', {type: 'button', class: 'tick', 'aria-label': `${i.product_name} ${i.done ? '체크 해제' : '발랐어요'}`, onclick: async () => {
+    const tick = el('button', {type: 'button', class: 'tl-ck', 'aria-label': `${i.product_name} ${i.done ? '체크 해제' : '발랐어요'}`, onclick: async () => {
       data = await api('/routine/check', {method: 'POST', body: {item_id: i.id, slot, done: !i.done}}); render();
-    }}, i.done ? '✓' : '');
+    }});
+    tick.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
     tick.setAttribute('aria-pressed', String(i.done));
-    return el('div', {class: 'step' + (i.done ? ' done' : '')}, tick,
-      el('div', {class: 'txt'}, el('div', {class: 'lbl'}, i.step_label), el('div', {class: 'nm'}, i.product_name),
-        i.conflict ? el('span', {class: 'warnbadge'}, `'${i.conflict}'와 맞지 않을 수 있어요`) : null),
-      el('button', {type: 'button', class: 'more', 'aria-label': i.product_name + ' 설정', onclick: () => editItem(i.id)}, '⋯'));
+    return el('div', {class: 'tl-it' + (i.done ? ' ok' : '')}, tick,
+      el('div', {class: 'tl-cd'}, el('span', {class: 'tl-th'}, RUTI.art && RUTI.art.product ? RUTI.art.product({name: i.product_name, category: i.step_label}, {size: 60}) : null),
+        el('div', {class: 'tl-tx'}, el('b', {}, i.product_name),
+          el('span', {class: 'tl-chips'}, el('span', {}, i.step_label), i.conflict ? el('span', {class: 'w'}, `'${i.conflict}' 주의`) : null)),
+        el('button', {type: 'button', class: 'more', 'aria-label': i.product_name + ' 설정', onclick: () => editItem(i.id)}, '⋯')));
   }) : [emptyPlan()]));
   $('steps').closest('section').querySelector('.progress').classList.toggle('hidden', !list.length);
   $('recOpen').classList.toggle('hidden', !list.length);

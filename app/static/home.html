@@ -64,6 +64,40 @@
   #app .starter,#app .today,#app .quick{grid-column:2;margin:0}
   #app .quick{grid-template-columns:1fr 1fr}
 }
+
+/* ===== 디자인 4.0 홈 ===== */
+.d-head{margin:-6px 4px 0}
+.d-head small{display:block;font-size:14px;font-weight:500;color:var(--sub);opacity:.85}
+.d-head h1{font-size:34px;letter-spacing:-.03em;margin:0;line-height:1.2}
+.d-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0 0}
+.d-week div{white-space:nowrap;height:64px;border-radius:22px;background:color-mix(in srgb,var(--card) 82%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;font-weight:600;position:relative;font-variant-numeric:tabular-nums}
+.d-week small{font-size:11.5px;color:var(--muted);font-weight:500}
+.d-week .done::after{content:"";position:absolute;bottom:7px;width:5px;height:5px;border-radius:50%;background:var(--brand)}
+.d-week .today{background:var(--text);color:var(--bg)}.d-week .today small{color:inherit;opacity:.7}
+.d-week .next{background:transparent;border:1px dashed var(--dash);color:var(--muted)}
+#app .season-card{margin:0}
+#app .sz-h{margin-top:22px}
+#app .starter{margin-top:16px}
+.tl-empty{gap:14px}.tl-empty .tl-th{color:var(--brand)}.tl-empty .muted{display:block;margin-top:2px}
+.sky,html[data-season] .sky,html[data-season] .sky.t-day,html[data-season] .sky:not(.t-pm),html[data-season] .sky.t-pm,.sky.t-pm{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:24px;margin-top:26px}
+.sky::after{display:none}
+.sky .moods button,.sky.t-pm .moods button{background:var(--bg);color:var(--text);border:1px solid transparent}
+.sky .moods button[aria-pressed="true"]{background:var(--soft);border-color:var(--brand);color:var(--brand)}
+.sky .skinlink,.sky.t-pm .skinlink{background:var(--bg);color:var(--sub)}
+.sky .av-bar{background:var(--bg)}
+.sky-q{font-size:18px}
+.rec-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rc{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:10px 10px 14px;text-decoration:none;color:var(--text);min-width:0}
+.rc-pic{position:relative;display:grid;place-items:center;height:124px;border-radius:18px;background:linear-gradient(180deg,var(--soft),var(--card) 150%);overflow:hidden}
+.rc-pic .p-art svg,.rc-pic img{width:96px;height:110px;object-fit:contain}
+.rc-pic .t{position:absolute;left:8px;top:8px;background:var(--card);z-index:1}
+.rc b{display:block;font-size:14.5px;font-weight:600;line-height:1.35;margin:10px 4px 0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#app .season-picks{margin-top:26px}
+@media (min-width:900px){
+  #app.wrap{max-width:620px;display:block}
+  #app .sky{padding:22px}
+  #app .sky-av{flex-basis:96px}#app .sky-av .av-box svg{width:96px;height:96px}
+}
 </style></head><body>
 <nav><b>RUTI</b><a href="/home" class="on">홈</a><a href="#" id="logout" class="hidden">로그아웃</a></nav>
 <main>
@@ -77,7 +111,18 @@
   </form>
 
   <div id="app" class="wrap hidden">
-    <div class="hello"><span class="muted" id="helloName">안녕하세요</span></div>
+    <div class="hello d-head"><small id="helloName"></small><h1>오늘</h1></div>
+    <div class="d-week" id="week" aria-label="이번 주 피부 기록"></div>
+
+
+    <section class="card starter hidden" id="starter">
+      <div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">RUTI 시작하기</h2><span class="muted" id="starterCount"></span></div>
+      <div class="bar" style="margin:8px 0 4px"><i id="starterBar"></i></div>
+      <div id="starterSteps"></div>
+    </section>
+
+    <h2 class="sec-h" id="todoH"><small id="todoSub"></small>오늘 할 일</h2>
+    <div class="tl" id="todo"></div>
 
     <!-- 한 카드: 시간대 하늘 + 내 아바타 + 레벨 + 오늘 피부 기록 -->
     <section class="sky" id="sky">
@@ -96,23 +141,10 @@
       <span class="muted av-hint hidden" id="avHint"></span>
     </section>
 
-    <section class="card starter hidden" id="starter">
-      <div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">RUTI 시작하기</h2><span class="muted" id="starterCount"></span></div>
-      <div class="bar" style="margin:8px 0 4px"><i id="starterBar"></i></div>
-      <div id="starterSteps"></div>
-    </section>
-
-    <a class="today" href="/routine"><span class="go">루틴 보기 ›</span><h2>오늘의 루틴</h2>
-      <div class="slots"><div class="slot"><b><i data-ico="sun"></i>아침</b><div class="muted" id="amText"></div><div class="bar"><i id="amBar"></i></div></div>
-        <div class="slot"><b><i data-ico="moon"></i>저녁</b><div class="muted" id="pmText"></div><div class="bar"><i id="pmBar"></i></div></div></div></a>
-
-    <div class="quick">
-      <a href="/scan"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><b>성분표 찍기</b><span class="muted">내 피부에 맞는지 바로</span></a>
-      <a href="/chat"><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></span><b>RUTI에게 묻기</b><span class="muted">피부 고민 상담</span></a>
-    </div>
+    <section id="recentBox" class="hidden"><h2 class="sec-h"><small>성분표로 확인한</small>최근 분석한 제품</h2><div class="rec-row" id="recent"></div></section>
 
     <!-- 홈을 단순하게: 팁·최근 분석·커뮤니티는 각자 탭에 있어서 홈에서는 숨김 (시작하기 체크에만 씀) -->
-    <div hidden><p id="tip"></p><span id="tipKind"></span><div id="recent"></div><div id="posts"></div></div>
+    <div hidden><p id="tip"></p><span id="tipKind"></span><div id="posts"></div></div>
   </div>
 </main>
 <script src="/static/common.js"></script>
@@ -155,11 +187,7 @@ function pickTip(memories){
 
 let routine = null;
 function renderRoutine(){
-  for (const s of ['am', 'pm']) {
-    const list = routine.routine[s], done = list.filter(i => i.done).length;
-    $(s + 'Text').textContent = list.length ? `${list.length}단계 중 ${done}단계` : '아직 비어 있어요';
-    $(s + 'Bar').style.width = list.length ? `${done / list.length * 100}%` : '0';
-  }
+  renderTodo(); renderWeek();
   const todayLog = routine.logs.find(l => l.day === routine.today);
   $('moodCard').classList.toggle('hidden', !routine.can_log);
   $('skyQ').textContent = todayLog ? '오늘 피부 기록 완료 ✓ 아바타가 바뀌었어요' : '오늘 피부는 어때요?';
@@ -167,6 +195,39 @@ function renderRoutine(){
     const b = el('button', {type: 'button', onclick: async () => { routine = await api('/routine/log', {method: 'PUT', body: {mood: v}}); renderRoutine(); loadAvatar(); }}, RUTI.ico(e, 28), t);
     b.setAttribute('aria-pressed', String(!!todayLog && todayLog.mood === v)); return b;
   }));
+}
+// 오늘 할 일: 지금 시간대(오후 3시 전 아침, 후 저녁) 루틴을 단계 타임라인으로. 동그라미를 누르면 체크
+const TICK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function renderTodo(){
+  const slot = new Date().getHours() < 15 ? 'am' : 'pm', list = routine.routine[slot], done = list.filter(i => i.done).length;
+  $('todoSub').replaceChildren(`${slot === 'am' ? '아침' : '저녁'} 루틴`, list.length ? el('b', {}, ` · ${done}/${list.length} 완료`) : '');
+  if (!list.length) {
+    $('todo').replaceChildren(el('a', {class: 'tl-cd tl-empty', href: '/routine'}, el('span', {class: 'tl-th'}, RUTI.ico('bottle', 30)),
+      el('span', {class: 'tl-tx'}, el('b', {}, '쓰는 제품을 담아 보세요'), el('span', {class: 'muted'}, '이름만 적어도 오늘 할 일이 돼요 ›'))));
+    return;
+  }
+  $('todo').replaceChildren(...list.map(i => {
+    const ck = el('button', {type: 'button', class: 'tl-ck', 'aria-label': `${i.product_name} ${i.done ? '체크 해제' : '발랐어요'}`, 'aria-pressed': String(i.done), onclick: async () => {
+      routine = await api('/routine/check', {method: 'POST', body: {item_id: i.id, slot, done: !i.done}}); renderTodo(); loadAvatar();
+    }});
+    ck.innerHTML = TICK;
+    const th = el('span', {class: 'tl-th'}, RUTI.art && RUTI.art.product ? RUTI.art.product({name: i.product_name, category: i.step_label}, {size: 60}) : RUTI.ico('bottle', 28));
+    return el('div', {class: 'tl-it' + (i.done ? ' ok' : '')}, ck,
+      el('a', {class: 'tl-cd', href: '/routine'}, th, el('span', {class: 'tl-tx'}, el('b', {}, i.product_name),
+        el('span', {class: 'tl-chips'}, el('span', {}, i.step_label), i.conflict ? el('span', {class: 'w'}, '성분 확인') : null))));
+  }));
+}
+// 이번 주: 피부를 기록한 날에 점
+function renderWeek(){
+  const W = '일월화수목금토', t = new Date(routine.today + 'T00:00:00'), logged = new Set(routine.logs.map(l => l.day));
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  $('week').replaceChildren(...[-5, -4, -3, -2, -1, 0, 1].map(k => {
+    const d = new Date(t); d.setDate(t.getDate() + k);
+    const c = el('div', {class: k === 0 ? 'today' : k > 0 ? 'next' : logged.has(iso(d)) ? 'done' : ''}, el('small', {}, k === 0 ? '오늘' : W[d.getDay()]), String(d.getDate()));
+    if (k < 0) c.title = logged.has(iso(d)) ? '피부 기록한 날' : '';
+    return c;
+  }));
+  $('helloName').textContent = `${t.getMonth() + 1}월 ${t.getDate()}일 ${W[t.getDay()]}요일`;
 }
 // 처음 온 사람이 '이제 뭐 하지?' 하고 멈추지 않게: 세 단계를 다 하면 사라진다
 const started = {skin: null, scan: null, vanity: null};
@@ -344,11 +405,14 @@ async function loadSkin(){
 }
 $('skinBar').addEventListener('click', () => RUTI.skin.open(async () => { await loadSkin(); routine = await api('/routine/today'); renderRoutine(); loadAvatar(); }));
 async function loadRecent(){
-  const V = {good: ['green', '✓ 잘 맞아요'], check: ['orange', '확인 필요'], avoid: ['red', '주의']};
+  const V = {good: ['green', '잘 맞아요'], check: ['orange', '확인 필요'], avoid: ['red', '주의']};
   const {scans} = await api('/scan/history?limit=3');
   started.scan = scans.length > 0; renderStarter();
-  $('recent').replaceChildren(...(scans.length ? scans.map(s => el('a', {class: 'li', href: '/scan'}, el('span', {class: 'nm'}, s.product_name || '이름 없는 제품'),
-    V[s.level] ? el('span', {class: 't ' + V[s.level][0]}, V[s.level][1]) : null)) : [el('p', {class: 'muted', style: 'margin:0'}, '아직 분석한 제품이 없어요. 성분표를 찍어 보세요.')]));
+  $('recentBox').classList.toggle('hidden', !scans.length);
+  $('recent').replaceChildren(...scans.slice(0, 4).map(s => el('a', {class: 'rc', href: '/scan'},
+    el('span', {class: 'rc-pic'}, V[s.level] ? el('span', {class: 't ' + V[s.level][0]}, V[s.level][1]) : null,
+      RUTI.art && RUTI.art.product ? RUTI.art.product({name: s.product_name || '', brand: s.brand || ''}, {size: 96}) : null),
+    el('b', {}, s.product_name || '이름 없는 제품'))));
 }
 async function loadPosts(){
   try {
@@ -362,10 +426,8 @@ async function start(){
   try { me = await api('/auth/me'); } catch { $('authForm').classList.remove('hidden'); return; }
   if (me.needs_consent && me.needs_consent.length) { $('authForm').classList.add('hidden'); return RUTI.afterLogin(me, start); }
   $('authForm').classList.add('hidden'); $('app').classList.remove('hidden');
-  $('helloName').textContent = `안녕하세요, ${me.name || me.nickname || ''}님`;
   const hr = new Date().getHours();
   $('sky').classList.add(hr < 11 ? 't-am' : hr < 18 ? 't-day' : 't-pm');
-  $('helloName').textContent = `${hr < 11 ? '좋은 아침이에요' : hr < 18 ? '안녕하세요' : '오늘도 수고했어요'}, ${me.name || me.nickname || ''}님`;
   loadSkin(); loadRecent(); loadAvatar();
   routine = await api('/routine/today'); renderRoutine();
   started.vanity = routine.items.length > 0; renderStarter();

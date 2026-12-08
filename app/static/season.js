@@ -75,21 +75,52 @@
     }
   }
 
-  // ---------- 홈 계절 카드 ----------
+  // ---------- 홈 계절 카드 (디자인 4.0: 계절 그림 + 떨어지는 눈·꽃잎·낙엽) ----------
+  const CARD = {
+    xmas: ['건조한 연말, 보습 한 겹 더', '찬 바람 부는 날,\n보습 순서를 바꿔보세요'],
+    winter: ['찬 바람 · 난방으로 건조한 겨울', '당김이 심한 날,\n보습 순서를 바꿔보세요'],
+    spring: ['꽃가루 · 미세먼지 많은 봄', '따끔거리는 날엔\n세안부터 순하게'],
+    summer: ['자외선 강한 여름', '번들거리는 날엔\n가볍게 한 겹만'],
+    autumn: ['일교차 큰 환절기', '푸석해지는 환절기,\n장벽부터 챙겨요'],
+  }[key];
+  const SCENE_KEY = key === 'xmas' ? 'winter' : key;
+  function cardFx(box){
+    if (reduce || store.get(FX_KEY)) return;
+    const kind = {winter: 'snow', spring: 'petal', summer: 'spark', autumn: 'leaf'}[SCENE_KEY];
+    const n = kind === 'spark' ? 12 : 20;
+    for (let i = 0; i < n; i++) {
+      const p = R.el('span', {class: 'sz-p ' + (kind === 'leaf' ? '' : kind)});
+      const dur = 7 + Math.random() * 7, z = kind === 'snow' ? 2 + Math.random() * 3.5 : kind === 'spark' ? 2 + Math.random() * 2.5 : 8 + Math.random() * 6;
+      p.style.cssText = `left:${Math.random() * 100}%;width:${z}px;height:${kind === 'petal' ? z * .75 : z}px;animation-duration:${dur}s;animation-delay:-${Math.random() * dur}s;--sw:${(Math.random() - .5) * 60}px;opacity:${.6 + Math.random() * .4}`;
+      if (kind === 'leaf') p.innerHTML = `<svg width="${z}" height="${z}" viewBox="-11 -11 22 24" style="color:${['#D9622B', '#EE9A35', '#C8432A'][i % 3]};display:block"><use href="#d4leaf"/></svg>`;
+      box.append(p);
+    }
+  }
+  function guide(){
+    const fxBtn = R.el('button', {type: 'button', class: 'ghost'});
+    const setFx = () => { fxBtn.textContent = store.get(FX_KEY) ? `${S.fxName} 효과 켜기` : `${S.fxName} 효과 끄기`; };
+    fxBtn.onclick = () => { if (store.get(FX_KEY)) { store.set(FX_KEY, null); startFx(); } else { store.set(FX_KEY, '1'); stopFx(); document.querySelectorAll('.sz-cfx').forEach(b => b.replaceChildren()); } setFx(); };
+    setFx();
+    R.sheet(R.el('span', {class: 'sp-kicker'}, `${S.name} 피부 가이드`), R.el('h2', {style: 'margin:2px 0 8px'}, S.title),
+      R.el('p', {style: 'line-height:1.7'}, S.sub),
+      R.el('a', {class: 'sp-cta', href: S.go[0]}, S.go[1]),
+      reduce ? null : R.el('div', {style: 'margin-top:10px'}, fxBtn));
+  }
   function banner(){
     if (location.pathname !== '/home' && location.pathname !== '/') return;
-    const hello = document.querySelector('#app .hello'); if (!hello || document.querySelector('.season-card') || store.get(HIDE_KEY)) return;
-    const art = R.el('div', {class: 'sz-art'}); art.innerHTML = ART[key];
-    const fxBtn = R.el('button', {type: 'button', class: 'sz-chip'});
-    const setFx = () => { fxBtn.textContent = store.get(FX_KEY) ? `${S.fxName} 켜기` : `${S.fxName} 끄기`; };
-    fxBtn.onclick = () => { if (store.get(FX_KEY)) { store.set(FX_KEY, null); startFx(); } else { store.set(FX_KEY, '1'); stopFx(); } setFx(); };
-    setFx();
-    const card = R.el('section', {class: 'season-card'},
-      R.el('button', {type: 'button', class: 'sz-x', 'aria-label': '계절 카드 닫기', onclick: () => { store.set(HIDE_KEY, '1'); card.remove(); }}, '×'),
-      R.el('div', {class: 'sz-body'}, R.el('span', {class: 'sz-kicker'}, `${S.name} 피부 팁`), R.el('b', {class: 'sz-title'}, S.title), R.el('p', {}, S.sub),
-        R.el('div', {class: 'sz-btns'}, R.el('a', {class: 'sz-go', href: S.go[0]}, S.go[1]), reduce ? null : fxBtn)),
-      art);
-    hello.after(card);
+    const anchor = document.querySelector('#app #week') || document.querySelector('#app .hello');
+    if (!anchor || document.querySelector('.season-card') || store.get(HIDE_KEY)) return;
+    if (!window.RUTI_SCENE) { const sc = R.el('script', {src: '/static/season-art.js'}); sc.onload = banner; document.head.append(sc); return; }
+    const fxBox = R.el('div', {class: 'sz-cfx', 'aria-hidden': 'true'});
+    const card = R.el('section', {class: 'season-card d4', 'aria-label': `${S.name} 피부 가이드`});
+    card.innerHTML = window.RUTI_SCENE[SCENE_KEY];
+    card.append(fxBox,
+      R.el('div', {class: 'sz-tx'}, R.el('span', {class: 'sz-kicker'}, CARD[0]), R.el('b', {class: 'sz-title'}, CARD[1])),
+      R.el('button', {type: 'button', class: 'sz-go', onclick: guide}, '가이드 보기', R.ico('chev', 18)),
+      R.el('button', {type: 'button', class: 'sz-x', 'aria-label': '계절 카드 닫기', onclick: () => { store.set(HIDE_KEY, '1'); card.remove(); }}, '×'));
+    const h = R.el('h2', {class: 'sec-h sz-h'}, R.el('small', {}, `이번 ${S.name === '크리스마스' ? '겨울' : S.name}`), `${S.name === '크리스마스' ? '겨울' : S.name} 피부 가이드`);
+    anchor.after(h, card);
+    cardFx(fxBox);
   }
 
   // ---------- 이번 시즌 추천 (내 피부 정보 + 계절, 규칙) ----------
@@ -98,7 +129,7 @@
     if (location.pathname !== '/home' && location.pathname !== '/') return;
     if (document.querySelector('.season-picks') || !R.api || !R.token) return;
     let r; try { r = await R.api('/routine/season?season=' + key); } catch { return; }
-    const anchor = document.querySelector('.season-card') || document.querySelector('#app .hello'); if (!anchor || !r.picks || !r.picks.length) return;
+    const anchor = document.querySelector('#recentBox') || document.querySelector('.season-card') || document.querySelector('#app .hello'); if (!anchor || !r.picks || !r.picks.length) return;
     const who = r.skin ? `${r.skin} 피부` : '내 피부';
     const box = R.el('section', {class: 'season-picks card'},
       R.el('div', {class: 'sp-head'}, R.el('div', {}, R.el('span', {class: 'sp-kicker'}, `${S.name} 시즌 추천`), R.el('h3', {}, `${who}에 맞춘 이번 시즌 화장품`)),
