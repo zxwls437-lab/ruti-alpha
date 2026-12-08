@@ -440,3 +440,66 @@ form.auth .forgot{align-self:center}
 .sp-ic,.plan-ic,.rec-ic,.kempty-art,.wc-ic{color:var(--brand)}
 .st-done .ico{margin-inline-end:4px;vertical-align:-.25em}
 .welcome-ic{color:var(--brand)}.welcome-ic .ico{margin:0}
+
+/* ===== RUTI 디자인 3.0 — "화장대 위 성분 라벨" =====
+   바탕: 욕실 타일 같은 차가운 도자기색. 주 색: 깊은 세이지 한 가지 (계절이 바뀌어도 그대로)
+   면은 그림자 대신 얇은 선으로 나눔. 계절은 홈 계절 카드 한 곳과 눈송이로만 표현 */
+:root{--bg:#F1F3F0;--card:#fff;--fill:#EAEEEA;--line:rgba(27,36,32,.08);--edge:rgba(27,36,32,.10);--text:#1B2420;--sub:#4D5853;--muted:#6B7570;
+--brand:#2E6A56;--brand-dark:#234F40;--on-brand:#fff;--soft:#E2ECE6;--blush:#F5E4DA;--danger:#B9472F;--warn-bg:#FBF1DE;
+--r-card:20px;--r-btn:14px;--shadow:none}
+@media (prefers-color-scheme:dark){:root{--bg:#111513;--card:#191E1C;--fill:#222826;--line:rgba(255,255,255,.07);--edge:rgba(255,255,255,.09);--text:#ECF0EE;--sub:#BCC5C0;--muted:#8F9994;
+--brand:#7FC1A6;--brand-dark:#1D3A30;--on-brand:#0D211A;--soft:#1C2E27;--blush:#33261F}}
+html[data-season][data-season]{--brand:#2E6A56;--brand-dark:#234F40;--soft:#E2ECE6;--bg:#F1F3F0}
+@media (prefers-color-scheme:dark){html[data-season][data-season]{--brand:#7FC1A6;--brand-dark:#1D3A30;--soft:#1C2E27;--bg:#111513}}
+html[data-season] body,body{background:var(--bg)}
+body::before,.sz-lights,.sz-hat{display:none!important}
+body{letter-spacing:-.005em;line-height:1.55}
+h1,h2,h3{letter-spacing:-.02em;font-weight:700}
+h2{font-size:18px}
+.card,.today,.quick a,.tip,.listcard{background:var(--card);border:1px solid var(--line);box-shadow:none}
+.card{border-radius:var(--r-card)}
+button{font-weight:600;border-radius:var(--r-btn)}
+button.ghost{background:var(--card);color:var(--text);border:1px solid var(--edge)}
+input,textarea,select{background:var(--card);border:1px solid var(--edge)}
+input:focus,textarea:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 16%,transparent)}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.8}
+/* 성분 라벨 칩: 화장품 뒷면 라벨처럼 얇은 테두리 */
+.tag{background:transparent;border:1px solid var(--edge);color:var(--sub);font-weight:500;border-radius:6px}
+/* 머리글·탭 */
+.topbar,html[data-season] .topbar{background:color-mix(in srgb,var(--bg) 90%,transparent);border-bottom:1px solid transparent}
+.topbar b,html[data-season="xmas"] .topbar b{color:var(--text);font-size:20px;font-weight:800;letter-spacing:.06em;display:inline-flex;align-items:center;gap:8px}
+.topbar b::before{content:"";width:10px;height:13px;background:var(--brand);border-radius:50% 50% 50% 50% / 62% 62% 38% 38%;transform:translateY(1px)}
+nav.tabs{background:var(--card);border-top:1px solid var(--line);backdrop-filter:none;-webkit-backdrop-filter:none}
+nav.tabs a{color:var(--muted);font-weight:500}
+nav.tabs a.on{color:var(--brand);font-weight:700}
+/* 홈 */
+.hello h1{font-weight:700;letter-spacing:-.02em}
+#helloName{font-weight:700;font-size:24px;letter-spacing:-.02em;color:var(--text)}
+.sky,.today,.season-card{border-radius:var(--r-card)}
+html[data-season="xmas"] .season-card{background:#1F3F34;color:#F3F1EC}
+html[data-season="xmas"] .season-card::before{opacity:.5}
+html[data-season="xmas"] .sz-kicker{background:rgba(243,217,204,.16);color:#F3D9CC;font-weight:600}
+html[data-season="xmas"] .sz-go{background:#F3F1EC;color:#1F3F34}
+html[data-season="xmas"] .sz-chip{background:rgba(255,255,255,.12);color:#F3F1EC}
+.sz-title{font-weight:700}
+.quick a:first-child{background:var(--brand);color:#fff;border-color:transparent}
+.quick a:first-child .ic{background:rgba(255,255,255,.16);color:#fff}
+.quick a:first-child .muted{color:rgba(255,255,255,.78)}
+.sky,html[data-season] .sky.t-day,html[data-season] .sky:not(.t-pm){background:var(--blush);color:var(--text);border:0}
+.sky.t-day,html[data-season] .sky.t-day{background:#E3EDE6}
+.sky.t-pm,html[data-season] .sky.t-pm{background:#20302A;color:#EEF2EF}
+@media (prefers-color-scheme:dark){.sky,html[data-season] .sky.t-day,html[data-season] .sky:not(.t-pm){background:#2A231F;color:var(--text)}.sky.t-day{background:#1E2B26}}
+.sky .moods button{background:rgba(255,255,255,.7);border:1px solid transparent}
+.sky .moods button[aria-pressed="true"]{background:var(--card);border-color:var(--brand);color:var(--brand)}
+.skinlink{background:rgba(255,255,255,.6)}
+.slot{background:var(--bg)}
+.quick .ic,.sp-ic,.plan-ic,.rec-ic,.kempty-art,.welcome-ic{background:var(--soft);color:var(--brand)}
+.st-row .go{border-radius:10px;font-weight:600}
+.av-bar i{background:var(--brand)}
+.av-streak{font-weight:600}
+/* 목록 행 구분선 */
+.li,.st-row,.sp-row{border-color:var(--line)}
+h1{font-weight:700!important;letter-spacing:-.02em}
+.chip-toggle{min-height:36px;padding:0 14px;font-size:14px;font-weight:500;border-radius:10px;background:var(--card);color:var(--sub);border:1px solid var(--edge)}
+.chip-toggle[aria-pressed="true"],.khead .chip-toggle[aria-pressed="true"]{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+body .khead .chip-toggle[aria-pressed="true"]{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
