@@ -40,6 +40,31 @@ body:has(#ask)::before{display:none}
 .wc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:520px}
 .wc-grid button{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:92px;padding:14px;border-radius:18px;background:var(--card);color:var(--text);font-weight:600;font-size:14px;line-height:1.4;text-align:left;box-shadow:var(--shadow)}
 .wc-ic{font-size:20px}
+
+/* ── 4.0 상담 ── */
+.welcome-chat{margin:0;align-items:stretch;text-align:left;padding:8px 2px 12px}
+.wc-head small{display:block;font-size:13.5px;color:var(--muted);font-weight:500}
+.wc-head h1{margin:2px 0 0;font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.25}
+.wc-sub{margin:6px 0 14px;font-size:13.5px}
+.chatwrap:has(.welcome-chat) .chathead{display:none}
+.wc-hero{padding:16px 14px 16px 18px!important}.wc-hero .wc-face{width:64px!important;height:64px!important;flex-basis:64px!important}
+.wc-hero{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:20px 16px 20px 20px;border-radius:26px;background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 78%,#000));color:var(--on-brand);min-height:0;box-shadow:0 14px 30px -18px var(--brand)}
+.wc-hero-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.wc-hero small{font-size:12.5px;font-weight:600;opacity:.85}.wc-hero b{font-size:18px;line-height:1.4;letter-spacing:-.02em;font-weight:700}
+.wc-go{display:inline-flex;align-items:center;gap:2px;align-self:flex-start;background:#fff;color:var(--brand);font-size:13px;font-weight:700;border-radius:999px;padding:6px 12px;margin-top:4px}
+.wc-hero .wc-face{width:76px;height:76px;flex:0 0 76px;border-radius:24px;background:rgba(255,255,255,.92);box-shadow:none;margin:0}
+.wc-sh{margin:16px 0 8px;font-size:16px}
+.wc-list{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 4px}
+.wc-list::-webkit-scrollbar{display:none}
+.wc-list button{flex:0 0 auto;max-width:230px;display:flex;flex-direction:row;align-items:center;gap:10px;min-height:0;padding:10px 14px 10px 10px;background:var(--card);color:var(--text);font-weight:600;font-size:14px;line-height:1.4;text-align:left;border:1px solid var(--line);border-radius:20px}
+.wc-list .wc-ic{width:34px;height:34px;flex:0 0 34px;border-radius:12px;background:var(--soft);color:var(--brand);display:grid;place-items:center}
+.wc-q{white-space:normal}.wc-list i{display:none}
+.msg{border-radius:22px;font-size:15px}
+.msg.user{background:var(--brand);color:var(--on-brand);border-bottom-right-radius:8px}
+.msg.assistant{border:1px solid var(--line);border-bottom-left-radius:8px}
+.askbar{border-radius:999px;border-color:var(--line);box-shadow:0 8px 24px -16px rgba(20,30,40,.35);padding:6px 6px 6px 18px}
+.askbar button{flex-basis:44px;width:44px;height:44px}
+.suggest button{border-radius:999px;border-color:var(--line);min-height:38px}
 </style></head><body>
 <nav><b>RUTI</b><a href="/chat" class="on">상담</a><a href="/scan">성분 분석</a><a href="/community">커뮤니티</a><a href="/mypage">내 정보</a><a href="/admin">관리자</a><a href="/dev">개발 현황</a><a href="#" id="logout" class="hidden">로그아웃</a></nav>
 <main>
@@ -100,11 +125,15 @@ function welcome(){
     summer: '여름에 번들거리지 않는 선크림 알려줘', autumn: '환절기에 피부가 뒤집어졌어요'}[season] || '요즘 피부가 당겨요';
   const qs = [[first, 'thermo'], ['트러블에 좋은 성분은?', 'search'], ['내 피부에 맞는 아침 루틴 알려줘', 'sun'], ['레티놀 처음 써도 될까요?', 'moon']];
   const ask = q => { $('ask').message.value = q; $('ask').requestSubmit(); };
+  const [hero, ...rest] = qs;
   return el('div', {class: 'welcome-chat'},
-    el('div', {class: 'wc-face'}, RUTI.art.face(64)),
-    el('b', {class: 'wc-title'}, `${myName ? myName + '님, ' : ''}무엇이든 물어보세요`),
-    el('p', {class: 'wc-sub'}, '피부 고민, 성분, 제품 순서까지 내 피부 정보에 맞춰 답해 드려요.'),
-    el('div', {class: 'wc-grid'}, ...qs.map(([q, ic]) => el('button', {type: 'button', onclick: () => ask(q)}, el('span', {class: 'wc-ic'}, RUTI.ico(ic, 20)), el('span', {}, q)))));
+    el('div', {class: 'd-head wc-head'}, el('small', {}, 'RUTI 피부 상담'), el('h1', {}, `${myName ? myName + '님, ' : ''}`, el('br'), '무엇이 궁금하세요?')),
+    el('p', {class: 'wc-sub'}, '피부 고민, 성분, 바르는 순서까지 내 피부 정보에 맞춰 답해 드려요.'),
+    el('button', {type: 'button', class: 'wc-hero', onclick: () => ask(hero[0])},
+      el('span', {class: 'wc-hero-tx'}, el('small', {}, '요즘 가장 많이 묻는 질문'), el('b', {}, hero[0]), el('span', {class: 'wc-go'}, '바로 물어보기 ', RUTI.ico('chev', 14))),
+      el('span', {class: 'wc-face'}, RUTI.art.face(60))),
+    el('h2', {class: 'sec-h wc-sh'}, '이런 것도 물어봐요'),
+    el('div', {class: 'wc-list'}, ...rest.map(([q, ic]) => el('button', {type: 'button', onclick: () => ask(q)}, el('span', {class: 'wc-ic'}, RUTI.ico(ic, 20)), el('span', {class: 'wc-q'}, q), el('i', {'aria-hidden': 'true'}, RUTI.ico('chev', 16))))));
 }
 async function loadHistory(){
   const {messages} = await api('/conversation/history');
