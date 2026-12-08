@@ -52,6 +52,47 @@
   #app>.hero .shoot-title{font-size:26px}
 }
 .hist-name{display:flex;flex-direction:column;gap:2px}.hist-date{font-size:12px;color:var(--muted);font-weight:400}
+
+/* ── 4.0 분석 화면 ── */
+.d-head small{display:block;font-size:13.5px;color:var(--muted);font-weight:500}
+.sc-hero{background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line);border-radius:28px;padding:16px;box-shadow:0 10px 30px -18px rgba(30,40,30,.25)}
+.sc-hero .shoot{flex-direction:row;align-items:center;gap:14px;background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 80%,#000));color:var(--on-brand,#fff);border-radius:22px;padding:18px;min-height:104px}
+.sc-hero .shoot-icon{width:64px;height:64px;flex:0 0 64px;border-radius:20px;background:rgba(255,255,255,.2);position:relative;overflow:hidden}
+.sc-beam{position:absolute;left:10px;right:10px;height:2px;border-radius:2px;background:#fff;box-shadow:0 0 10px #fff;top:14px;animation:scBeam 2.2s ease-in-out infinite}
+@keyframes scBeam{0%,100%{top:14px;opacity:.4}50%{top:48px;opacity:1}}
+@media (prefers-reduced-motion:reduce){.sc-beam{animation:none;top:31px}}
+.sc-hero #dropText{flex:1;min-width:0}
+.sc-hero .shoot-title{font-size:21px;font-weight:700}
+.sc-hero .shoot-sub{color:inherit!important;opacity:.85;font-size:13.5px}
+.sc-hero .shoot img{max-height:200px;border-radius:14px;margin-bottom:6px}
+.sc-go{width:36px;height:36px;flex:0 0 36px;border-radius:50%;background:#fff;color:var(--brand);display:grid;place-items:center}
+.sc-hero #photoMore{margin-top:4px}
+.sc-hero button:not(.sc-way):not(.linkish){background:var(--brand);color:var(--on-brand,#fff)}
+.sc-ways{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.sc-way{display:flex;align-items:center;gap:8px;justify-content:center;min-height:48px;padding:10px 12px;border-radius:16px;background:var(--bg)!important;color:var(--text)!important;font:inherit;font-size:14px;font-weight:600;cursor:pointer;border:0}
+.sc-way svg{color:var(--brand);flex:0 0 auto}
+.sc-hero .fine{color:var(--muted)!important;text-align:center;margin-top:10px}.sc-hero .fine a{color:var(--muted)!important}
+.sc-hero .error{color:#C0392B!important}
+.sc-hero #textForm{margin-bottom:2px}.sc-hero #textForm>button,.sc-hero #photoMore>button{width:100%}
+.sc-find{margin:22px 0 0}
+.sc-search{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 6px 6px 14px;color:var(--muted)}
+.sc-search input{flex:1;min-width:0;border:0!important;background:none!important;box-shadow:none!important;padding:8px 0;font-size:15px}
+.sc-search button{border-radius:13px;padding:9px 14px;min-height:40px;background:var(--soft);color:var(--brand)}
+#findList:not(:empty){background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 14px;margin-top:8px}
+#findList .hist:last-child{border-bottom:0}
+.sc-hist{margin-top:6px}
+#history.empty{display:block}
+.sc-empty{background:var(--card);border:1px dashed var(--line);border-radius:20px;padding:22px;text-align:center;color:var(--muted);margin:0}
+#resultCard{border-radius:28px;padding:18px}
+#resultTitle{font-size:13px;font-weight:600}
+.verdict{border-radius:22px;padding:20px}
+.vhead{font-size:21px;letter-spacing:-.02em}.vicon{width:36px;height:36px;flex-basis:36px;font-size:18px}
+.sc-acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+.sc-act{display:flex;flex-direction:column;align-items:center;gap:6px;background:none!important;color:var(--text)!important;padding:8px 2px;min-height:72px;font:inherit;font-size:12px;font-weight:500;line-height:1.25;border:0;cursor:pointer;text-align:center;word-break:keep-all}
+.sc-act svg{width:46px;height:46px;padding:12px;border-radius:16px;background:var(--soft);color:var(--brand);box-sizing:border-box}
+.sc-add{width:100%;margin-top:10px;min-height:52px;border-radius:16px;font-size:16px}
+#allIngredients .ing{border-radius:16px}
+@media (min-width:900px){#history.rec-row{grid-template-columns:repeat(3,1fr)}}
 </style></head><body>
 <nav><b>RUTI</b><a href="/chat">상담</a><a href="/scan" class="on">성분 분석</a><a href="/community">커뮤니티</a><a href="/mypage">내 정보</a><a href="/admin">관리자</a><a href="#" id="logout" class="hidden">로그아웃</a></nav>
 <main>
@@ -64,36 +105,35 @@
   </form>
 
   <div id="app" class="hidden">
-    <div class="hello">
-      <div><h1>성분 분석</h1><span class="muted">찍으면 내 피부에 맞는지 알려드려요</span></div>
+    <div class="hello d-head">
+      <div><small>찍으면 내 피부에 맞는지 알려드려요</small><h1>분석</h1></div>
     </div>
     <button type="button" class="skinbar" id="skinBar" hidden aria-label="내 피부 정보 고치기"><span class="muted">내 피부</span><span id="skinChipsTop" class="chip-row" style="margin:0"></span><b>수정</b></button>
 
-    <section class="hero">
+    <section class="hero sc-hero">
       <form id="photoForm" class="stack">
         <label class="shoot" id="drop"><input type="file" id="file" accept="image/*" capture="environment" hidden>
-          <span class="shoot-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
-          <span id="dropText"><b class="shoot-title">성분표 찍기</b><span class="shoot-sub">뒷면을 비추면 알아서 찍어요 · 쇼핑몰 캡처도 돼요</span></span></label>
+          <span class="shoot-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 9h8M8 12h8M8 15h5"/></svg><i class="sc-beam"></i></span>
+          <span id="dropText"><b class="shoot-title">성분표 찍기</b><span class="shoot-sub">뒷면을 비추면 알아서 찍어요</span></span>
+          <span class="sc-go" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></label>
         <div class="hidden stack" id="photoMore">
           <input name="product_name" placeholder="제품 이름 (선택)" maxlength="200">
           <button id="photoBtn" disabled>분석하기</button>
         </div>
       </form>
-      <button type="button" class="linkish" id="tabText">글자로 입력할게요</button>
       <form id="textForm" class="stack hidden">
         <textarea name="text" rows="4" maxlength="10000" placeholder="예) 정제수, 글리세린, 나이아신아마이드, 향료" required></textarea>
         <input name="product_name" placeholder="제품 이름 (선택)" maxlength="200">
         <button>분석하기</button>
       </form>
+      <div class="sc-ways">
+        <label class="sc-way" id="albumWay"><input type="file" id="album" accept="image/*" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/></svg><span>앨범 · 쇼핑몰 캡처</span></label>
+        <button type="button" class="sc-way" id="tabText"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14M5 12h14M5 18h9"/></svg><span>글자로 입력할게요</span></button>
+      </div>
       <div class="error" id="err"></div>
       <p class="fine">사진은 분석 후 바로 지워져요 · <a href="/privacy#p2">자세히</a></p>
     </section>
 
-    <section class="card">
-      <h2 style="margin:0 0 8px">제품 이름으로 찾기</h2>
-      <form id="findForm" class="row" style="gap:8px"><input name="q" placeholder="예: 선크림, 브랜드 이름" minlength="2" maxlength="60" required><button>찾기</button></form>
-      <div id="findList" style="margin-top:6px"></div>
-    </section>
 
     <section class="card hidden" id="pickCard">
       <h2>사진에 제품이 여러 개 있어요</h2>
@@ -118,10 +158,13 @@
       </div>
       <button type="button" class="hidden" id="skinAsk" style="width:100%;margin-top:12px">내 피부 정보 고르고 다시 보기</button>
       <p class="notice hidden" id="fromDb" style="margin:12px 0 0"></p>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px"><button class="ghost" id="toggleAll" type="button">전체 성분 보기</button><button class="ghost" id="askBtn">RUTI에게 묻기</button></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button type="button" class="ghost" id="usageBtn">사용법 보기</button>
-      <button type="button" class="ghost" id="shareBtn">결과 공유하기</button></div>
-      <button type="button" id="vanityAdd" style="width:100%;margin-top:8px">내 화장대(루틴)에 담기</button>
+      <div class="sc-acts">
+        <button class="sc-act" id="toggleAll" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg><span>전체 성분 보기</span></button>
+        <button class="sc-act" id="askBtn" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>RUTI에게 묻기</span></button>
+        <button class="sc-act" type="button" id="usageBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><span>사용법 보기</span></button>
+        <button class="sc-act" type="button" id="shareBtn"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 9l5-5 5 5M5 14v5h14v-5"/></svg><span>결과 공유하기</span></button>
+      </div>
+      <button type="button" id="vanityAdd" class="sc-add">내 화장대(루틴)에 담기</button>
       <div class="hidden" id="allIngredients" style="margin-top:12px">
         <div class="chips" id="chips"></div>
         <div id="items"></div>
@@ -145,9 +188,14 @@
       </div>
     </section>
 
-    <section class="card">
-      <h2>최근 분석한 화장품</h2>
-      <div id="history"></div>
+    <section class="sc-find">
+      <form id="findForm" class="sc-search" role="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input name="q" placeholder="제품·브랜드 이름으로 찾기" aria-label="제품 이름으로 찾기" minlength="2" maxlength="60" required><button>찾기</button></form>
+      <div id="findList"></div>
+    </section>
+
+    <section class="sc-hist">
+      <h2 class="sec-h"><small id="histSub">다시 눌러 결과를 볼 수 있어요</small>최근 분석한 제품</h2>
+      <div id="history" class="rec-row"></div>
     </section>
   </div>
 </main>
@@ -161,7 +209,7 @@ let imageData = null, current = null;
 
 $('tabText').onclick = () => {
   const open = $('textForm').classList.toggle('hidden') === false;
-  $('tabText').textContent = open ? '사진으로 할게요' : '글자로 입력할게요';
+  $('tabText').querySelector('span').textContent = open ? '사진으로 할게요' : '글자로 입력할게요';
   $('photoForm').classList.toggle('hidden', open);
   if (open) $('textForm').text.focus();
 };
@@ -176,6 +224,12 @@ function usePhoto(data, go){
 $('file').addEventListener('change', async () => {
   const f = $('file').files[0]; if (!f) return;
   try { usePhoto(await RUTI.shrinkPhoto(f)); } catch { $('err').textContent = '이 사진 형식은 열 수 없어요. JPG나 PNG로 다시 선택해 주세요.'; }
+});
+$('album').addEventListener('change', async () => {
+  const f = $('album').files[0]; if (!f) return;
+  if (!$('textForm').classList.contains('hidden')) $('tabText').click();
+  try { usePhoto(await RUTI.shrinkPhoto(f), true); } catch { $('err').textContent = '이 사진 형식은 열 수 없어요. JPG나 PNG로 다시 선택해 주세요.'; }
+  $('album').value = '';
 });
 // 가운데 분석 버튼으로 찍은 사진: 바로 분석
 RUTI.onShot = data => usePhoto(data, true);
@@ -241,7 +295,7 @@ function showResult(r){
   const s = Object.assign({kr_ban: 0, kr_limit: 0, foreign_regulated: 0, memory_conflict: 0, unknown: 0}, r.summary);
   $('resultTitle').textContent = (r.product_name ? r.product_name + ' · ' : '') + `성분 ${s.total}개 분석`;
   renderVerdict(r);
-  $('allIngredients').classList.add('hidden'); $('toggleAll').textContent = `성분 ${s.total}개 보기`;
+  $('allIngredients').classList.add('hidden'); $('toggleAll').querySelector('span').textContent = `성분 ${s.total}개 보기`;
   fillDetails(r);
   $('reviewForm').classList.add('hidden'); $('reviewNotices').textContent = ''; loadReviews();
   $('vanityAdd').textContent = '내 화장대(루틴)에 담기';
@@ -305,7 +359,7 @@ async function explainCurrent(){
 }
 $('toggleAll').addEventListener('click', () => {
   const open = $('allIngredients').classList.toggle('hidden') === false;
-  $('toggleAll').textContent = open ? '성분 접기' : `성분 ${current.summary.total}개 보기`;
+  $('toggleAll').querySelector('span').textContent = open ? '성분 접기' : `성분 ${current.summary.total}개 보기`;
 });
 // ---------- 후기 ----------
 let rating = 5;
@@ -436,12 +490,15 @@ $('shareBtn').addEventListener('click', () => {
 $('usageBtn').addEventListener('click', () => current && RUTI.usage.open({name: current.product_name || '이 제품'}));
 async function loadHistory(){
   const {scans} = await api('/scan/history');
-  const V = {good: ['green', '✓ 잘 맞아요'], check: ['orange', '확인 필요'], avoid: ['red', '주의']};
-  $('history').replaceChildren(...scans.filter(s => s.summary).slice(0, 6).map(s => el('button', {type: 'button', class: 'hist', onclick: async () => showResult(await api('/scan/' + s.id))},
-    el('span', {class: 'hist-name'}, s.product_name || '이름 없는 제품',
-      el('span', {class: 'hist-date'}, (d => `${d.getMonth() + 1}월 ${d.getDate()}일 · 성분 ${s.summary.total ?? 0}개`)(new Date(s.created_at)))),
-    V[s.level] ? el('span', {class: 't ' + V[s.level][0]}, V[s.level][1]) : el('span', {class: 'muted'}, `성분 ${s.summary.total ?? 0}개`))));
-  if (!scans.length) $('history').append(el('p', {class: 'muted'}, '아직 분석한 제품이 없어요.'));
+  const V = {good: ['green', '잘 맞아요'], check: ['orange', '확인 필요'], avoid: ['red', '주의']};
+  const list = scans.filter(s => s.summary).slice(0, 6);
+  $('history').replaceChildren(...list.map(s => el('button', {type: 'button', class: 'rc', onclick: async () => showResult(await api('/scan/' + s.id))},
+    el('span', {class: 'rc-pic'}, V[s.level] ? el('span', {class: 't ' + V[s.level][0]}, V[s.level][1]) : null,
+      RUTI.art && RUTI.art.product ? RUTI.art.product({name: s.product_name || '', brand: s.brand || ''}, {size: 96}) : null),
+    el('b', {}, s.product_name || '이름 없는 제품'),
+    el('small', {}, (d => `${d.getMonth() + 1}월 ${d.getDate()}일 · 성분 ${s.summary.total ?? 0}개`)(new Date(s.created_at))))));
+  $('history').classList.toggle('empty', !list.length);
+  if (!list.length) $('history').append(el('p', {class: 'sc-empty'}, '아직 분석한 제품이 없어요. 위에서 성분표를 한 번 찍어 보세요.'));
 }
 async function start(){
   let me;
