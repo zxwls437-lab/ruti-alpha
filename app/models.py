@@ -180,6 +180,9 @@ class ScanResult(Base):
     product_name: Mapped[str] = mapped_column(String(200), default="")
     result: Mapped[str] = mapped_column(Text)  # JSON
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # 사용자가 매긴 결과 정확도: "" (안 매김) | ok | wrong. 틀린 이유는 정해진 코드만 (자유 글은 받지 않음)
+    feedback: Mapped[str] = mapped_column(String(10), default="")
+    feedback_reasons: Mapped[str] = mapped_column(String(100), default="")
 
 
 class LlmUsage(Base):

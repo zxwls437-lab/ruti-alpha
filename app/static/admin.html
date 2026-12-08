@@ -23,6 +23,13 @@
 
   <div id="app" class="hidden">
     <section class="card">
+      <h2>사진 분석 정확도 (최근 30일)</h2>
+      <p class="muted" style="margin:0 0 8px">결과 화면의 '이 결과가 맞나요?'에 사용자가 누른 답이에요. 목표 95%. 사진은 저장하지 않아서 읽은 성분만 보여요.</p>
+      <div id="accTotal" class="row" style="flex-wrap:wrap;gap:6px"></div>
+      <div id="accReasons" class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px"></div>
+      <div id="accWrong" class="stack" style="margin-top:10px"></div>
+    </section>
+    <section class="card">
       <h2>회원 · 접속자</h2>
       <div id="visitors" class="row" style="flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
       <div class="row" style="gap:8px"><input id="userSearch" placeholder="아이디·이름·닉네임 찾기"><button type="button" class="ghost" id="userSearchBtn">찾기</button></div>
@@ -212,6 +219,18 @@ async function loadUsage(){
       r.prompt_tokens.toLocaleString(), r.completion_tokens.toLocaleString(), won(r.cost_usd)].map(v => td(String(v))))));
   if (!items.length) $('usageTable').replaceChildren(el('tr', {}, td('아직 기록이 없어요.')));
 }
+async function loadAccuracy(){
+  const d = await api('/admin/scan-accuracy?days=30');
+  const line = (label, x) => el('span', {class: 'tag', style: x.accuracy != null && x.accuracy < d.target ? 'background:#FDECEA;color:#B3372E' : ''},
+    `${label} ${x.accuracy == null ? '아직 평가 없음' : x.accuracy + '%'} · 평가 ${x.rated} / 분석 ${x.total}`);
+  $('accTotal').replaceChildren(line('사진', d.image), line('글자', d.text));
+  $('accReasons').replaceChildren(...d.image.reasons.filter(r => r.count).map(r => el('span', {class: 'tag'}, `${r.label} ${r.count}`)));
+  $('accWrong').replaceChildren(...d.recent_wrong.map(w => el('details', {},
+    el('summary', {}, `${w.created_at.slice(5, 10)} · ${w.source === 'image' ? '사진' : '글자'} · ${w.product_name || '이름 없음'} — ${w.reasons.join(', ') || '이유 없음'}`),
+    el('p', {class: 'muted', style: 'font-size:13px;line-height:1.6;margin:6px 0'}, `읽힘: ${w.readability || '-'} · 성분 ${w.summary.total ?? 0}개 중 사전에 없음 ${w.summary.unknown ?? 0}개`),
+    el('p', {style: 'font-size:13px;line-height:1.6;margin:0'}, w.ingredients.join(', ')))));
+  if (!d.recent_wrong.length) $('accWrong').replaceChildren(el('p', {class: 'muted', style: 'margin:0'}, '틀렸다고 알려 준 결과가 아직 없어요.'));
+}
 // ---------- 식약처 성분 데이터 ----------
 let dataTimer = 0;
 async function loadData(){
@@ -322,7 +341,7 @@ async function start(){
   $('authForm').classList.add('hidden'); $('logout').classList.remove('hidden');
   if (!me.is_admin) { $('denied').classList.remove('hidden'); return; }
   $('app').classList.remove('hidden'); loadVisitors(); loadUsers(); loadErrors(); setInterval(loadVisitors, 30000);
-  load(); loadReviews(); loadCommunity(); loadUsage(); loadData(); loadLists();
+  load(); loadReviews(); loadCommunity(); loadUsage(); loadData(); loadLists(); loadAccuracy();
 }
 $('addForm').addEventListener('submit', async e => {
   e.preventDefault(); $('addErr').textContent = '';

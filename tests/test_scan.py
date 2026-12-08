@@ -359,3 +359,26 @@ def test_paraben_and_essential_oil_groups():
     assert scan.matching_memo("프로필파라벤", ["파라벤에 민감해요"]) == "파라벤에 민감해요"
     assert scan.matching_memo("베르가모트열매오일", ["에센셜 오일에 민감해요"]) == "에센셜 오일에 민감해요"
     assert scan.matching_memo("스쿠알란", ["에센셜 오일에 민감해요"]) == ""
+
+
+def test_scan_feedback_and_admin_accuracy(client):
+    from tests.conftest import make_admin
+    a, b = signup(client, "fbuser"), signup(client, "fbother")
+    s1 = client.post("/scan/text", headers=a, json={"text": "정제수, 글리세린"}).json()
+    s2 = client.post("/scan/text", headers=a, json={"text": "정제수, 향료"}).json()
+    assert s1["feedback"] == ""
+    assert client.post(f"/scan/{s1['id']}/feedback", headers=a, json={"ok": True}).json()["feedback"] == "ok"
+    r = client.post(f"/scan/{s2['id']}/feedback", headers=a, json={"ok": False, "reasons": ["misread", "misread", "missing"]})
+    assert r.status_code == 200 and r.json()["feedback"] == "wrong"
+    assert client.get(f"/scan/{s2['id']}", headers=a).json()["feedback"] == "wrong"
+    # 남의 기록·모르는 이유·로그인 없이 → 거절
+    assert client.post(f"/scan/{s1['id']}/feedback", headers=b, json={"ok": False}).status_code == 404
+    assert client.post(f"/scan/{s1['id']}/feedback", headers=a, json={"ok": False, "reasons": ["<script>"]}).status_code == 422
+    assert client.post(f"/scan/{s1['id']}/feedback", json={"ok": True}).status_code == 401
+    # 관리자만 정확도 보기
+    assert client.get("/admin/scan-accuracy", headers=a).status_code == 403
+    rep = client.get("/admin/scan-accuracy", headers=make_admin(client)).json()
+    assert rep["text"]["rated"] == 2 and rep["text"]["ok"] == 1 and rep["text"]["accuracy"] == 50.0
+    assert {x["code"]: x["count"] for x in rep["text"]["reasons"]}["misread"] == 1
+    assert rep["image"]["accuracy"] is None
+    assert rep["recent_wrong"][0]["ingredients"] == ["정제수", "향료"]

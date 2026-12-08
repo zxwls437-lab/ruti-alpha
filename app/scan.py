@@ -25,10 +25,11 @@ from .config import env_int
 from .db import get_db
 from .db import utcnow
 from .models import Ingredient, Memory, ProductIngredientList, ScanResult, User
-from .security import current_user, limiter
+from .security import current_user, limiter, require_admin
 
 log = logging.getLogger("ruti.scan")
 router = APIRouter(prefix="/scan", tags=["전성분 분석"])
+admin_router = APIRouter(prefix="/admin", tags=["관리자 분석 정확도"])
 
 MAX_IMAGE_BYTES = 6 * 1024 * 1024
 MAX_INGREDIENTS = 150
@@ -548,7 +549,7 @@ def _save(db: Session, user: User, source: str, product_name: str, result: dict)
     row = ScanResult(user_id=user.id, source=source, product_name=product_name.strip(), result=json.dumps(result, ensure_ascii=False))
     db.add(row)
     db.commit()
-    return {"id": row.id, "source": source, "product_name": row.product_name, "created_at": row.created_at.isoformat(), **result}
+    return {"id": row.id, "source": source, "product_name": row.product_name, "created_at": row.created_at.isoformat(), "feedback": "", **result}
 
 
 @router.post("/image")
@@ -663,7 +664,8 @@ def _own(db: Session, user: User, scan_id: int) -> ScanResult:
 @router.get("/{scan_id}")
 def scan_detail(scan_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
     row = _own(db, user, scan_id)
-    return {"id": row.id, "source": row.source, "product_name": row.product_name, "created_at": row.created_at.isoformat(), **json.loads(row.result)}
+    return {"id": row.id, "source": row.source, "product_name": row.product_name, "created_at": row.created_at.isoformat(),
+            "feedback": row.feedback or "", **json.loads(row.result)}
 
 
 @router.delete("/{scan_id}")
@@ -671,3 +673,59 @@ def scan_delete(scan_id: int, user: User = Depends(current_user), db: Session = 
     db.delete(_own(db, user, scan_id))
     db.commit()
     return {"deleted": True}
+
+
+# ---------- 7. 결과가 맞았는지 (사진 분석 정확도 측정) ----------
+FEEDBACK_REASONS = {
+    "misread": "성분을 잘못 읽었어요",
+    "missing": "빠진 성분이 있어요",
+    "wrong_product": "다른 제품으로 알아봤어요",
+    "verdict": "판정이 이상해요",
+}
+
+
+class FeedbackIn(BaseModel):
+    ok: bool
+    reasons: list[str] = Field(default_factory=list, max_length=len(FEEDBACK_REASONS))
+
+
+@router.post("/{scan_id}/feedback")
+def scan_feedback(scan_id: int, payload: FeedbackIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """한 번 누르는 정확도 평가. 다시 누르면 덮어쓴다."""
+    row = _own(db, user, scan_id)
+    bad = [r for r in payload.reasons if r not in FEEDBACK_REASONS]
+    if bad:
+        raise HTTPException(422, "알 수 없는 이유예요.")
+    row.feedback = "ok" if payload.ok else "wrong"
+    row.feedback_reasons = "" if payload.ok else ",".join(dict.fromkeys(payload.reasons))
+    db.commit()
+    return {"feedback": row.feedback}
+
+
+@admin_router.get("/scan-accuracy")
+def scan_accuracy(days: int = 30, _admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """사진 분석 정확도: 사용자가 '맞아요/틀려요'를 누른 비율과 틀린 이유, 최근 틀린 사례 (사진은 저장하지 않으므로 읽은 성분만)."""
+    from datetime import timedelta
+    since = utcnow() - timedelta(days=max(1, min(days, 365)))
+    rows = db.scalars(select(ScanResult).where(ScanResult.created_at >= since).order_by(ScanResult.id.desc())).all()
+    out = {}
+    for source in ("image", "text"):
+        mine = [r for r in rows if r.source == source]
+        rated = [r for r in mine if r.feedback in ("ok", "wrong")]
+        ok = sum(r.feedback == "ok" for r in rated)
+        reasons = {k: 0 for k in FEEDBACK_REASONS}
+        for r in rated:
+            for code in filter(None, (r.feedback_reasons or "").split(",")):
+                if code in reasons:
+                    reasons[code] += 1
+        out[source] = {"total": len(mine), "rated": len(rated), "ok": ok,
+                       "accuracy": round(ok / len(rated) * 100, 1) if rated else None,
+                       "reasons": [{"code": k, "label": FEEDBACK_REASONS[k], "count": v} for k, v in reasons.items()]}
+    wrong = []
+    for r in [r for r in rows if r.feedback == "wrong"][:20]:
+        data = json.loads(r.result)
+        wrong.append({"id": r.id, "source": r.source, "product_name": r.product_name, "created_at": r.created_at.isoformat(),
+                      "reasons": [FEEDBACK_REASONS[c] for c in (r.feedback_reasons or "").split(",") if c in FEEDBACK_REASONS],
+                      "readability": data.get("readability", ""), "summary": data.get("summary", {}),
+                      "ingredients": [i.get("input", "") for i in data.get("items", [])][:80]})
+    return {"days": days, "image": out["image"], "text": out["text"], "target": 95, "recent_wrong": wrong}
