@@ -167,20 +167,18 @@ $('tabText').onclick = () => {
 };
 
 // 휴대폰 사진을 최대 2000px JPEG로 줄여서 보낸다 (전송 시간·비용 절약, HEIC도 브라우저가 열 수 있으면 변환됨)
-$('file').addEventListener('change', () => {
+function usePhoto(data, go){
+  imageData = data;
+  $('dropText').replaceChildren(el('img', {src: imageData, alt: '선택한 사진'}), el('span', {class: 'shoot-sub'}, '다시 누르면 다른 사진을 골라요'));
+  $('photoMore').classList.remove('hidden'); $('photoBtn').disabled = false;
+  if (go) run('/scan/image', {image: imageData, product_name: $('photoForm').product_name.value}, $('photoBtn'));
+}
+$('file').addEventListener('change', async () => {
   const f = $('file').files[0]; if (!f) return;
-  const url = URL.createObjectURL(f), img = new Image();
-  img.onload = () => {
-    const scale = Math.min(1, 2000 / Math.max(img.width, img.height));
-    const c = document.createElement('canvas'); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    imageData = c.toDataURL('image/jpeg', 0.88);
-    $('dropText').replaceChildren(el('img', {src: imageData, alt: '선택한 사진'}), el('span', {class: 'shoot-sub'}, '다시 누르면 다른 사진을 골라요'));
-    $('photoMore').classList.remove('hidden'); $('photoBtn').disabled = false; URL.revokeObjectURL(url);
-  };
-  img.onerror = () => { $('err').textContent = '이 사진 형식은 열 수 없어요. JPG나 PNG로 다시 선택해 주세요.'; };
-  img.src = url;
+  try { usePhoto(await RUTI.shrinkPhoto(f)); } catch { $('err').textContent = '이 사진 형식은 열 수 없어요. JPG나 PNG로 다시 선택해 주세요.'; }
 });
+// 가운데 분석 버튼으로 찍은 사진: 바로 분석
+RUTI.onShot = data => usePhoto(data, true);
 
 const FLAG = {
   kr_ban: ['red', '국내 사용금지'], kr_limit: ['gray', '농도 기준 있음'], foreign_regulated: ['gray', '일부 해외 규제'],
@@ -449,6 +447,8 @@ async function start(){
   if (me.needs_consent && me.needs_consent.length) { $('authForm').classList.add('hidden'); return RUTI.afterLogin(me, start); }
   $('authForm').classList.add('hidden'); $('app').classList.remove('hidden'); $('logout').classList.remove('hidden');
   loadHistory(); loadSkin();
+  let shot = null; try { shot = sessionStorage.getItem('ruti_shot'); sessionStorage.removeItem('ruti_shot'); } catch { /* 저장소를 못 써도 괜찮음 */ }
+  if (shot) { history.replaceState(null, '', '/scan'); usePhoto(shot, true); }
   RUTI.skin.promptOnce(me, loadSkin);
 }
 $('logout').addEventListener('click', e => { e.preventDefault(); RUTI.logout(); });

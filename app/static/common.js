@@ -324,6 +324,8 @@ window.addEventListener('beforeinstallprompt', e => {
     if (path === here) a.setAttribute('aria-current', 'page');
     a.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>`;
     a.append(label);
+    // 가운데 분석 버튼: 누르면 바로 카메라 (취소하면 분석 화면으로)
+    if (extra === 'fab') a.addEventListener('click', e => { if (!RUTI.token) return; e.preventDefault(); RUTI.quickShot(); });
     tabs.append(a);
   }
   const me = RUTI.el('a', {href: '/mypage', class: 'avatar-btn' + (here === '/mypage' ? ' on' : ''), 'aria-label': '내 정보'}, '');
@@ -737,3 +739,31 @@ RUTI.skinIngredient = {
   const run = () => document.querySelectorAll('[data-ico]:empty').forEach(n => n.replaceWith(RUTI.ico(n.dataset.ico, +n.dataset.size || 18)));
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', run) : run();
 })();
+
+// 사진을 최대 2000px JPEG로 줄인다 (전송 시간·비용 절약, HEIC도 브라우저가 열 수 있으면 변환됨)
+RUTI.shrinkPhoto = (file, max = 2000) => new Promise((ok, fail) => {
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+    const scale = Math.min(1, max / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.88));
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('photo')); };
+  img.src = url;
+});
+// 바로 찍기: 카메라를 열고, 찍으면 분석 화면에서 곧장 분석한다
+RUTI.quickShot = () => {
+  const onScan = location.pathname === '/scan';
+  const input = RUTI.el('input', {type: 'file', accept: 'image/*', capture: 'environment', hidden: true});
+  let picked = false;
+  input.addEventListener('change', async () => {
+    picked = true; const f = input.files[0]; input.remove(); if (!f) return;
+    let data; try { data = await RUTI.shrinkPhoto(f); } catch { location.href = '/scan'; return; }
+    if (onScan && RUTI.onShot) return RUTI.onShot(data);
+    try { sessionStorage.setItem('ruti_shot', data); location.href = '/scan?shot=1'; } catch { location.href = '/scan'; }
+  });
+  input.addEventListener('cancel', () => { input.remove(); if (!picked && !onScan) location.href = '/scan'; });
+  document.body.append(input);
+  input.click();
+};
