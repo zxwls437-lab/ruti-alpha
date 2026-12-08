@@ -31,6 +31,31 @@
 button.small{min-height:36px;padding:4px 14px;font-size:13px}
 #mems .tag{font-size:14px;padding:6px 12px;margin:0}
 .ok{color:var(--brand);font-size:14px;min-height:1em}
+
+/* ── 4.0 내 정보 ── */
+.me-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 16px}
+.me-head .d-head{min-width:0}.me-head small{display:block;font-size:13.5px;color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me-head h1{margin:2px 0 6px;font-size:30px;font-weight:700;letter-spacing:-.03em}
+.me-lv{display:inline-block;font-size:12.5px;font-weight:700;color:var(--brand);background:var(--soft);border-radius:999px;padding:4px 10px}
+.me-av{flex:0 0 auto;width:88px;height:88px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;box-shadow:0 10px 24px -16px rgba(20,30,40,.4)}
+.me-av .avatar{width:76px;height:76px;border-radius:50%;font-size:28px}.me-av .avatar.art{background:none}.me-av .avatar svg{width:76px;height:76px;display:block}
+.me-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.me-stats a{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 4px 12px;text-decoration:none;color:var(--muted);font-size:12.5px;font-weight:500}
+.me-stats a b{font-size:22px;color:var(--text);font-weight:700;letter-spacing:-.02em}
+.me-plan{margin-top:10px;border-radius:24px;padding:18px;background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 78%,#000));color:var(--on-brand)}
+.me-plan-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.me-plan-top small{width:100%;font-size:12.5px;opacity:.85;font-weight:600}
+.me-plan-top b{font-size:20px;letter-spacing:-.02em}.me-plan-top span{font-size:13px;opacity:.85}
+.me-uses{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.me-use{background:rgba(255,255,255,.16);border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-size:12.5px}
+.me-use span{opacity:.85}.me-use b{font-size:15px}
+.me-bar{display:block;height:5px;border-radius:5px;background:rgba(255,255,255,.25);margin-top:6px;overflow:hidden}.me-bar i{display:block;height:100%;background:#fff;border-radius:5px}
+.me-sh{margin:26px 0 10px}
+.me-skin{border-radius:24px;padding:16px}
+.me-edit{width:100%;margin-top:14px;background:var(--soft);color:var(--brand);border-radius:16px}
+#mems .tag{background:var(--bg);border:0;border-radius:999px;font-weight:600}
+.menu.card{border-radius:24px;border:1px solid var(--line);box-shadow:none}
+.menu summary,.menu-row{min-height:56px;font-weight:500}
+.wrap>p.muted:last-child{font-size:12.5px;margin-top:18px}
 </style></head><body>
 <nav><b>RUTI</b><a href="/chat">상담</a><a href="/scan">성분 분석</a><a href="/community">커뮤니티</a><a href="/mypage" class="on">내 정보</a></nav>
 <main>
@@ -43,20 +68,20 @@ button.small{min-height:36px;padding:4px 14px;font-size:13px}
   </form>
 
   <div id="app" class="wrap hidden">
-    <section class="card stack">
-      <div class="profile">
-        <span class="avatar" id="avatar" aria-hidden="true"></span>
-        <div style="flex:1;min-width:0"><h2 style="margin:0" id="pName"></h2><div class="muted" id="pSub"></div></div>
-      </div>
-      <div class="stats" id="stats"></div>
-      <div id="planBox" style="background:var(--soft);border-radius:14px;padding:12px 14px"></div>
+    <section class="me-head">
+      <div class="d-head"><small id="pSub"></small><h1 id="pName"></h1><span class="me-lv hidden" id="pLv"></span></div>
+      <span class="me-av" aria-hidden="true"><span class="avatar" id="avatar"></span></span>
     </section>
+    <div class="me-stats" id="stats"></div>
+    <div id="planBox" class="me-plan"></div>
 
-    <section class="card stack">
-      <div class="row" style="justify-content:space-between"><h2 style="margin:0">내 피부</h2><button type="button" class="ghost small" id="skinEdit">수정</button></div>
+    <h2 class="sec-h me-sh"><small>상담과 분석에 쓰여요</small>내 피부</h2>
+    <section class="card me-skin">
       <div id="mems" class="chip-row"></div>
+      <button type="button" class="me-edit" id="skinEdit">내 피부 정보 고치기</button>
     </section>
 
+    <h2 class="sec-h me-sh">계정</h2>
     <div class="menu card">
       <details>
         <summary>프로필 수정</summary>
@@ -100,6 +125,7 @@ button.small{min-height:36px;padding:4px 14px;font-size:13px}
       <button type="button" class="menu-row" id="logoutBtn">로그아웃</button>
     </div>
 
+    <h2 class="sec-h me-sh">도움 · 정보</h2>
     <div class="menu card">
       <details>
         <summary>구독·결제</summary>
@@ -127,6 +153,7 @@ button.small{min-height:36px;padding:4px 14px;font-size:13px}
   </div>
 </main>
 <script src="/static/common.js"></script>
+<script src="/static/art.js"></script>
 <script src="/static/explain.js"></script>
 <script>
 const $ = id => document.getElementById(id), {el, api} = RUTI;
@@ -135,6 +162,9 @@ const flash = (id, text) => { $(id).textContent = text; setTimeout(() => { $(id)
 async function loadProfile(){
   const [me, vanity, mine, history] = await Promise.all([api('/me'), api('/vanity'), api('/reviews/mine'), api('/scan/history?limit=100')]);
   $('avatar').textContent = (me.name || me.nickname || '나').charAt(0);
+  api('/routine/avatar').then(async a => { if (a.look && a.look.kind !== 'ruti') await RUTI.art.ensureDice();
+    $('avatar').replaceChildren(RUTI.art.avatar(a, {size: 76})); $('avatar').classList.add('art');
+    $('pLv').textContent = `Lv.${a.level} ${a.level_name}${a.streak ? ' · ' + a.streak + '일 연속' : ''}`; $('pLv').classList.remove('hidden'); }).catch(() => {});
   $('pName').textContent = (me.name || '이름 없음') + '님';
   $('pSub').textContent = '@' + me.nickname + ' · ' + me.username;
   $('fName').value = me.name; $('fNick').value = me.nickname;
@@ -148,16 +178,18 @@ async function loadProfile(){
     }}, '복사'));
   }).catch(() => {});
   const t = me.today, lim = (used, limit) => limit ? `${used} / ${limit}회` : `${used}회`;
+  const bar = (label, used, limit) => el('div', {class: 'me-use'}, el('span', {}, label), el('b', {}, lim(used, limit)),
+    limit ? el('i', {class: 'me-bar'}, el('i', {style: `width:${Math.min(100, used / limit * 100)}%`})) : null);
   $('planBox').replaceChildren(...[
-    el('div', {class: 'row'}, el('b', {}, me.plan === 'plus' ? 'RUTI Plus 이용 중' : '무료 이용 중'),
-      me.plus_until ? el('span', {class: 'muted', style: 'flex:0 0 auto'}, me.plus_until.slice(0, 10) + '까지') : null),
-    el('div', {class: 'muted', style: 'margin-top:4px'}, `오늘 상담 ${lim(t.chat_used, t.chat_limit)} · 사진 분석 ${lim(t.scan_used, t.scan_limit)}`),
+    el('div', {class: 'me-plan-top'}, el('small', {}, '내 이용권'), el('b', {}, me.plan === 'plus' ? 'RUTI Plus' : '무료 이용 중'),
+      me.plus_until ? el('span', {}, me.plus_until.slice(0, 10) + '까지') : null),
+    el('div', {class: 'me-uses'}, bar('오늘 상담', t.chat_used, t.chat_limit), bar('오늘 사진 분석', t.scan_used, t.scan_limit)),
   ].filter(Boolean));
   $('stats').replaceChildren(
     el('a', {href: '/scan'}, el('b', {}, history.scans.length), '분석'),
-    el('a', {href: '/scan'}, el('b', {}, vanity.items.length), '화장대'),
+    el('a', {href: '/routine'}, el('b', {}, vanity.items.length), '화장대'),
     el('a', {href: '/scan'}, el('b', {}, mine.reviews.length), '후기'),
-    el('a', {href: '/scan'}, el('b', {}, me.counts.skin_info), '피부 정보'));
+    el('a', {href: '#', onclick: e => { e.preventDefault(); $('skinEdit').click(); }}, el('b', {}, me.counts.skin_info), '피부 정보'));
   $('consents').replaceChildren(...me.consent_items.map(c => {
     const box = el('input', {type: 'checkbox', checked: me.consents[c.kind], 'aria-label': c.label});
     const locked = ['age14', 'terms', 'privacy'].includes(c.kind) && me.consents[c.kind];
