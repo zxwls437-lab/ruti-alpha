@@ -27,6 +27,38 @@ button.small{min-height:40px;padding:4px 16px;font-size:14px;flex:0 0 auto}
 .kempty-list button{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:10px 14px;border-radius:16px;background:var(--fill);color:var(--text);font-weight:500;font-size:14.5px;text-align:left}
 .kempty-list button span:nth-child(2){flex:1}.kempty-list i{font-style:normal;color:var(--muted);font-size:18px}
 .kempty-tag{flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--brand);background:var(--soft);border-radius:8px;padding:3px 7px}
+
+/* ── 4.0 커뮤니티 ── */
+.k-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.d-head small{display:block;font-size:13.5px;color:var(--muted);font-weight:500;margin-bottom:2px}
+.ktitle{font-size:30px;font-weight:700;letter-spacing:-.03em}
+.k-write{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border-radius:999px;font-size:14.5px;flex:0 0 auto;box-shadow:0 8px 18px -10px var(--brand)}
+.k-form{margin:14px 0 0;border-radius:24px}.k-form-h{font-size:17px}
+.ktabs{gap:8px;margin-top:16px;padding-bottom:2px}
+.khead .chip-toggle{background:var(--card);border:1px solid var(--line);min-height:40px;padding:0 16px;border-radius:999px;font-weight:600}
+.khead .chip-toggle[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.post{border:1px solid var(--line);box-shadow:none;border-radius:24px;padding:16px 16px 6px}
+.k-who{display:flex;align-items:center;gap:10px}
+.k-av{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-weight:700;font-size:15px}
+.k-name{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}.k-name b{font-size:14.5px}.k-name small{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k-kind{flex:0 0 auto}.k-kind.k-talk{background:var(--peach);color:#A0522D}.k-kind.k-video{background:#EEE9FB;color:#5B45A8}
+@media (prefers-color-scheme:dark){.k-kind.k-talk{color:#FFB48A}.k-kind.k-video{background:#2B2540;color:#C6B8FF}}
+.post h3{font-size:17px;font-weight:700;letter-spacing:-.02em;margin:12px 0 4px;line-height:1.4}
+.post p{color:var(--sub,var(--text));font-size:14.5px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.thumb{border-radius:18px}
+.k-note{font-size:12.5px}
+.k-prod{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:16px;padding:8px 12px 8px 8px;margin:10px 0 4px}
+.k-prod-art{width:40px;height:44px;flex:0 0 40px;border-radius:12px;background:var(--card);display:grid;place-items:center;overflow:hidden}.k-prod-art svg,.k-prod-art img{width:34px;height:40px;object-fit:contain}
+.k-prod-name{flex:1;min-width:0;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actions{border-top:0;margin-top:6px;padding-top:0;gap:2px}
+.act{display:inline-flex;align-items:center;gap:5px}.act span{display:inline-flex;align-items:center;gap:5px}
+.kempty{border-radius:28px;padding:30px 18px 18px;border:1px solid var(--line)}
+.kempty-art{position:relative;width:84px;height:84px;border-radius:28px;background:linear-gradient(135deg,var(--brand),color-mix(in srgb,var(--brand) 75%,#000));color:var(--on-brand);margin-bottom:14px}
+.kempty-art span{display:grid;place-items:center;width:100%;height:100%}
+.kempty-art i{position:absolute;border-radius:50%;background:var(--soft)}.kempty-art .b1{width:18px;height:18px;right:-8px;top:-6px}.kempty-art .b2{width:10px;height:10px;left:-10px;bottom:8px}
+.kempty b{font-size:20px;letter-spacing:-.02em}
+.k-sh{text-align:left;margin:20px 0 10px;font-size:17px}
+.kempty-list button{background:var(--bg);border-radius:18px;min-height:58px}
 </style></head><body>
 <nav><b>RUTI</b><a href="/chat">상담</a><a href="/scan">성분 분석</a><a href="/community" class="on">커뮤니티</a><a href="/mypage">내 정보</a><a href="#" id="logout" class="hidden">로그아웃</a></nav>
 <main>
@@ -40,8 +72,9 @@ button.small{min-height:40px;padding:4px 16px;font-size:14px;flex:0 0 auto}
 
   <div id="app" class="hidden">
     <section class="khead">
-      <div class="row" style="justify-content:space-between"><h1 class="ktitle">커뮤니티</h1><button type="button" id="writeBtn" class="small">+ 글쓰기</button></div>
-      <form id="postForm" class="card stack hidden" style="margin:12px 0 0">
+      <div class="k-top"><div class="d-head"><small>피부 고민과 써 본 이야기를 나눠요</small><h1 class="ktitle">커뮤니티</h1></div><button type="button" id="writeBtn" class="k-write"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>글쓰기</button></div>
+      <form id="postForm" class="card stack hidden k-form">
+        <b class="k-form-h">새 글 쓰기</b>
         <select name="kind" id="kindSel">
           <option value="question">질문</option><option value="talk">이야기</option><option value="video">유튜브 영상 공유</option>
         </select>
@@ -84,21 +117,28 @@ function postCard(p){
         input, el('button', {}, '등록')));
     comments.classList.remove('hidden');
   };
+  const ago = (t => { const m = Math.max(0, (Date.now() - new Date(t)) / 60000 | 0); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? (m / 60 | 0) + '시간 전' : (m / 1440 | 0) + '일 전'; })(p.created_at);
+  const thumbUp = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 0 1 2 2v4h6a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.8 20H7"/></svg>';
+  const help = el('span', {}); help.innerHTML = thumbUp; help.append(` 도움돼요 ${p.helpful_count}`);
   box.append(...[
-    el('div', {class: 'meta'}, el('span', {class: 'pill'}, p.kind_label), el('b', {style: 'color:var(--text)'}, p.author),
-      p.skin_tags.length ? el('span', {}, p.skin_tags.join(' · ')) : null, p.sponsored ? el('span', {class: 'pill gray'}, '광고 포함') : null),
+    el('div', {class: 'k-who'}, el('span', {class: 'k-av', 'aria-hidden': 'true'}, (p.author || '?').slice(0, 1)),
+      el('span', {class: 'k-name'}, el('b', {}, p.author), el('small', {}, [ago, ...p.skin_tags].join(' · '))),
+      el('span', {class: 'pill k-kind k-' + p.kind}, p.kind_label)),
     el('h3', {}, p.title),
     p.video ? el('a', {class: 'thumb', href: p.video.watch_url, target: '_blank', rel: 'noopener noreferrer'},
       el('img', {src: p.video.thumbnail, alt: p.title + ' 영상 썸네일', loading: 'lazy'}), el('span', {'aria-hidden': 'true'}, '▶')) : null,
     p.body ? el('p', {}, p.body) : null,
-    p.medical_claim ? el('div', {class: 'muted'}, '※ 의약품 효능처럼 들리는 표현이 있어요. 개인 경험으로만 참고해 주세요.') : null,
-    p.product_check ? el('div', {class: 'meta', style: 'margin:6px 0'}, el('span', {}, '📦 ' + p.product_check.product_name),
+    p.sponsored ? el('span', {class: 'pill gray'}, '광고 포함') : null,
+    p.medical_claim ? el('div', {class: 'muted k-note'}, '※ 의약품 효능처럼 들리는 표현이 있어요. 개인 경험으로만 참고해 주세요.') : null,
+    p.product_check ? el('div', {class: 'k-prod'},
+      RUTI.art && RUTI.art.product ? el('span', {class: 'k-prod-art'}, RUTI.art.product({name: p.product_check.product_name}, {size: 40})) : null,
+      el('span', {class: 'k-prod-name'}, p.product_check.product_name),
       p.product_check.found ? el('span', {class: 'pill ' + FIT[p.product_check.level]}, '나에게 ' + p.product_check.title)
         : el('span', {class: 'pill gray'}, '전성분 정보 없음')) : null,
     el('div', {class: 'actions'},
-      p.mine ? el('span', {class: 'act'}, `👍 도움돼요 ${p.helpful_count}`) : el('button', {type: 'button', class: 'act' + (p.helpful_by_me ? ' on' : ''), 'aria-pressed': String(p.helpful_by_me),
-        onclick: async () => { await api(`/community/posts/${p.id}/helpful`, {method: 'POST'}); load(); }}, `👍 도움돼요 ${p.helpful_count}`),
-      el('button', {type: 'button', class: 'act', onclick: toggleComments}, RUTI.ico('chat', 16), `댓글 ${p.comment_count}`),
+      p.mine ? el('span', {class: 'act'}, help) : el('button', {type: 'button', class: 'act' + (p.helpful_by_me ? ' on' : ''), 'aria-pressed': String(p.helpful_by_me),
+        onclick: async () => { await api(`/community/posts/${p.id}/helpful`, {method: 'POST'}); load(); }}, help),
+      el('button', {type: 'button', class: 'act', onclick: toggleComments}, RUTI.ico('chat', 18), `댓글 ${p.comment_count}`),
       el('button', {type: 'button', class: 'act more', 'aria-label': '더보기', onclick: () => postMore(p)}, '⋯')),
     comments].filter(Boolean));
   return box;
@@ -133,9 +173,10 @@ const STARTERS = [['question', '겨울에 볼이 너무 당겨요. 보습 크림
 function emptyFeed(){
   const go = ([kind, title]) => { const f = $('postForm'); f.classList.remove('hidden'); f.kind.value = kind; f.kind.dispatchEvent(new Event('change')); f.title.value = title; f.body.focus(); f.scrollIntoView({block: 'start', behavior: 'smooth'}); };
   return el('section', {class: 'card kempty'},
-    el('div', {class: 'kempty-art', 'aria-hidden': 'true'}, RUTI.ico('chat', 32)),
-    el('b', {}, '아직 글이 없어요'),
-    el('p', {}, '피부 고민이나 써 본 제품 이야기를 처음으로 나눠 주세요. 이런 걸 물어봐도 좋아요.'),
+    el('div', {class: 'kempty-art', 'aria-hidden': 'true'}, el('span', {}, RUTI.ico('chat', 30)), el('i', {class: 'b1'}), el('i', {class: 'b2'})),
+    el('b', {}, '첫 이야기를 들려주세요'),
+    el('p', {}, '아직 글이 없어요. 피부 고민이나 써 본 제품 이야기를 처음으로 나눠 주세요.'),
+    el('h2', {class: 'sec-h k-sh'}, el('small', {}, '눌러서 바로 써 보세요'), '이런 걸 물어봐도 좋아요'),
     el('div', {class: 'kempty-list'}, ...STARTERS.map(st => el('button', {type: 'button', onclick: () => go(st)},
       el('span', {class: 'kempty-tag'}, st[0] === 'question' ? '질문' : '이야기'), el('span', {}, st[1]), el('i', {'aria-hidden': 'true'}, '›')))));
 }
