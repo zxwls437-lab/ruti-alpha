@@ -98,7 +98,7 @@ function postCard(p){
     el('div', {class: 'actions'},
       p.mine ? el('span', {class: 'act'}, `👍 도움돼요 ${p.helpful_count}`) : el('button', {type: 'button', class: 'act' + (p.helpful_by_me ? ' on' : ''), 'aria-pressed': String(p.helpful_by_me),
         onclick: async () => { await api(`/community/posts/${p.id}/helpful`, {method: 'POST'}); load(); }}, `👍 도움돼요 ${p.helpful_count}`),
-      el('button', {type: 'button', class: 'act', onclick: toggleComments}, `💬 댓글 ${p.comment_count}`),
+      el('button', {type: 'button', class: 'act', onclick: toggleComments}, RUTI.ico('chat', 16), `댓글 ${p.comment_count}`),
       el('button', {type: 'button', class: 'act more', 'aria-label': '더보기', onclick: () => postMore(p)}, '⋯')),
     comments].filter(Boolean));
   return box;
@@ -133,7 +133,7 @@ const STARTERS = [['question', '겨울에 볼이 너무 당겨요. 보습 크림
 function emptyFeed(){
   const go = ([kind, title]) => { const f = $('postForm'); f.classList.remove('hidden'); f.kind.value = kind; f.kind.dispatchEvent(new Event('change')); f.title.value = title; f.body.focus(); f.scrollIntoView({block: 'start', behavior: 'smooth'}); };
   return el('section', {class: 'card kempty'},
-    el('div', {class: 'kempty-art', 'aria-hidden': 'true'}, '💬'),
+    el('div', {class: 'kempty-art', 'aria-hidden': 'true'}, RUTI.ico('chat', 32)),
     el('b', {}, '아직 글이 없어요'),
     el('p', {}, '피부 고민이나 써 본 제품 이야기를 처음으로 나눠 주세요. 이런 걸 물어봐도 좋아요.'),
     el('div', {class: 'kempty-list'}, ...STARTERS.map(st => el('button', {type: 'button', onclick: () => go(st)},

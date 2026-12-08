@@ -93,7 +93,7 @@
   }
 
   // ---------- 이번 시즌 추천 (내 피부 정보 + 계절, 규칙) ----------
-  const PICK_IC = {cream: '🧴', oil: '💧', serum: '💧', calm: '🌿', sun: '☀️', cleanser: '🫧', brighten: '✨', wrinkle: '🌙', bha: '🫧', pha: '🍃'};
+  const PICK_IC = {cream: 'bottle', oil: 'drop', serum: 'drop', calm: 'leaf', sun: 'sun', cleanser: 'bubble', brighten: 'spark', wrinkle: 'moon', bha: 'bubble', pha: 'leaf'};
   async function picks(){
     if (location.pathname !== '/home' && location.pathname !== '/') return;
     if (document.querySelector('.season-picks') || !R.api || !R.token) return;
@@ -104,7 +104,7 @@
       R.el('div', {class: 'sp-head'}, R.el('div', {}, R.el('span', {class: 'sp-kicker'}, `${S.name} 시즌 추천`), R.el('h3', {}, `${who}에 맞춘 이번 시즌 화장품`)),
         R.el('span', {class: 'sp-count'}, r.picks.length + '가지')),
       ...r.picks.map(p => R.el('button', {type: 'button', class: 'sp-row', onclick: () => pickSheet(p)},
-        R.el('span', {class: 'sp-ic', 'aria-hidden': 'true'}, PICK_IC[p.key] || '🧴'),
+        R.el('span', {class: 'sp-ic', 'aria-hidden': 'true'}, R.ico(PICK_IC[p.key] || 'bottle', 20)),
         R.el('span', {class: 'sp-txt'}, R.el('b', {}, p.title), R.el('span', {}, p.look_for.length ? p.look_for.slice(0, 3).join(' · ') : p.why)),
         R.el('span', {class: 'sp-go', 'aria-hidden': 'true'}, '›'))),
       r.needs_skin_info ? R.el('a', {class: 'sp-more', href: '/mypage'}, '내 피부 정보를 고르면 더 딱 맞게 골라 드려요 ›') : null);

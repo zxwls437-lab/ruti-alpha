@@ -41,6 +41,34 @@ const RUTI = {
     for (const c of children.flat()) if (c != null) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
     return e;
   },
+  // 선 아이콘 한 세트 (이모지 대신) — 글자 색을 따라가요
+  ICO: {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+    drop: '<path d="M12 3c3.5 4.2 6 7.6 6 10.5a6 6 0 0 1-12 0C6 10.6 8.5 7.2 12 3z"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    thermo: '<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/>',
+    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+    flame: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3 0-3.5 0-6 1-8.5z"/>',
+    dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r=".8" fill="currentColor"/><circle cx="15" cy="15" r=".8" fill="currentColor"/><circle cx="15" cy="9" r=".8" fill="currentColor"/><circle cx="9" cy="15" r=".8" fill="currentColor"/>',
+    camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+    bottle: '<path d="M10 3h4v3h-4zM9 6h6l1 3v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V9z"/>',
+    leaf: '<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15"/><path d="M5 19 13 11"/>',
+    bubble: '<circle cx="9" cy="14" r="5"/><circle cx="17" cy="8" r="3"/>',
+    alert: '<path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17v.5"/>',
+    mood1: '<circle cx="12" cy="12" r="9"/><path d="M8.5 16.5q3.5-3 7 0M8.5 10h.01M15.5 10h.01"/>',
+    mood2: '<circle cx="12" cy="12" r="9"/><path d="M8.5 15.5h7M8.5 10h.01M15.5 10h.01"/>',
+    mood3: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14q3.5 3.5 7 0M8.5 10h.01M15.5 10h.01"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+    bag: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 0 1 6 0"/>',
+  },
+  ico(name, size = 18){
+    const s = document.createElement('span'); s.className = 'ico'; s.setAttribute('aria-hidden', 'true');
+    s.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${RUTI.ICO[name] || ''}</svg>`;
+    return s;
+  },
   // 계절 (한국 시간): 12월 xmas · 1~2월 winter · 3~5월 spring · 6~8월 summer · 9~11월 autumn. ?season=xmas 로 미리보기
   seasonKey(){
     const q = new URLSearchParams(location.search).get('season');
@@ -697,8 +725,13 @@ RUTI.skinIngredient = {
   },
   card(short){
     const i = RUTI.skinIngredient.INFO[short], el = RUTI.el; if (!i) return null;
-    return el('div', {class: 'sk-card'}, el('b', {}, short), el('p', {}, i.what), el('p', {}, '⚠️ ' + i.why), el('p', {class: 'sk-tip'}, '🔎 ' + i.find),
+    return el('div', {class: 'sk-card'}, el('b', {}, short), el('p', {}, i.what), el('p', {}, i.why), el('p', {class: 'sk-tip'}, i.find),
       RUTI.explainer ? el('button', {type: 'button', class: 'ghost small', style: 'margin-top:6px', onclick: () =>
         RUTI.explainer.open([{scenario: i.scenario, ingredient: i.ingredient, memo: '', personal: false}], {memories: []})}, '▶ 왜 안 맞을 수 있는지 그림으로') : null);
   },
 };
+// 정적 HTML의 <i data-ico="sun"></i> 자리에 선 아이콘 채우기
+(function fillIcons(){
+  const run = () => document.querySelectorAll('[data-ico]:empty').forEach(n => n.replaceWith(RUTI.ico(n.dataset.ico, +n.dataset.size || 18)));
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', run) : run();
+})();

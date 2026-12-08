@@ -71,7 +71,7 @@ function productCard(p){
   const card = el('div', {class: 'prod'});
   card.append(RUTI.art.product({...p, functions: fn}, {size: 76}),
     el('div', {class: 'prod-body'},
-      el('div', {class: 'prod-pick'}, '✨ RUTI 추천'),
+      el('div', {class: 'prod-pick'}, 'RUTI 추천'),
       el('strong', {class: 'prod-name'}, p.name),
       fn ? el('div', {class: 'prod-fn'}, '✔ ' + fn) : null,
       p.key_ingredients ? el('div', {class: 'muted', style: 'font-size:12px'}, '주요 성분: ' + p.key_ingredients) : null,
@@ -92,13 +92,13 @@ function welcome(){
   const season = RUTI.seasonKey ? RUTI.seasonKey() : '';
   const first = {xmas: '겨울에 볼이 너무 당겨요. 뭘 발라야 해요?', winter: '겨울에 볼이 너무 당겨요. 뭘 발라야 해요?', spring: '봄에 피부가 따갑고 예민해요',
     summer: '여름에 번들거리지 않는 선크림 알려줘', autumn: '환절기에 피부가 뒤집어졌어요'}[season] || '요즘 피부가 당겨요';
-  const qs = [[first, '🌡️'], ['트러블에 좋은 성분은?', '🔎'], ['내 피부에 맞는 아침 루틴 알려줘', '☀️'], ['레티놀 처음 써도 될까요?', '🌙']];
+  const qs = [[first, 'thermo'], ['트러블에 좋은 성분은?', 'search'], ['내 피부에 맞는 아침 루틴 알려줘', 'sun'], ['레티놀 처음 써도 될까요?', 'moon']];
   const ask = q => { $('ask').message.value = q; $('ask').requestSubmit(); };
   return el('div', {class: 'welcome-chat'},
     el('div', {class: 'wc-face'}, RUTI.art.face(64)),
     el('b', {class: 'wc-title'}, `${myName ? myName + '님, ' : ''}무엇이든 물어보세요`),
     el('p', {class: 'wc-sub'}, '피부 고민, 성분, 제품 순서까지 내 피부 정보에 맞춰 답해 드려요.'),
-    el('div', {class: 'wc-grid'}, ...qs.map(([q, ic]) => el('button', {type: 'button', onclick: () => ask(q)}, el('span', {class: 'wc-ic'}, ic), el('span', {}, q)))));
+    el('div', {class: 'wc-grid'}, ...qs.map(([q, ic]) => el('button', {type: 'button', onclick: () => ask(q)}, el('span', {class: 'wc-ic'}, RUTI.ico(ic, 20)), el('span', {}, q)))));
 }
 async function loadHistory(){
   const {messages} = await api('/conversation/history');

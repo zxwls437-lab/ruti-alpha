@@ -74,7 +74,7 @@ input.switch:checked{background:var(--brand)}input.switch:checked::after{transfo
 
   <div id="app" class="wrap hidden">
     <div class="head"><h1>내 루틴</h1><p class="muted" id="today"></p></div>
-    <div class="seg" role="group" aria-label="아침 저녁"><button type="button" id="segAm">☀️ 아침</button><button type="button" id="segPm">🌙 저녁</button></div>
+    <div class="seg" role="group" aria-label="아침 저녁"><button type="button" id="segAm"><i data-ico="sun"></i>아침</button><button type="button" id="segPm"><i data-ico="moon"></i>저녁</button></div>
 
     <section class="card">
       <div class="progress"><div class="bar"><i id="bar"></i></div><span class="muted" id="count"></span></div>
@@ -84,7 +84,7 @@ input.switch:checked{background:var(--brand)}input.switch:checked::after{transfo
     <div id="warnings"></div>
 
     <!-- 추천 루틴은 버튼 하나로 접어 두고, 누르면 아래에서 올라오는 창으로 -->
-    <button type="button" class="card rec-open" id="recOpen"><span class="rec-ic">✨</span><span class="rec-t"><b>RUTI 추천 루틴</b><span class="muted" id="recSummary"></span></span><span class="go">›</span></button>
+    <button type="button" class="card rec-open" id="recOpen"><span class="rec-ic"><i data-ico="spark"></i></span><span class="rec-t"><b>RUTI 추천 루틴</b><span class="muted" id="recSummary"></span></span><span class="go">›</span></button>
     <div hidden><div id="recBox">
       <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">RUTI 추천 루틴</h2><button type="button" class="ghost small" id="skinEdit">내 피부 수정</button></div>
       <p class="muted" id="recBase" style="margin:6px 0 4px"></p>
@@ -105,10 +105,10 @@ input.switch:checked{background:var(--brand)}input.switch:checked::after{transfo
       <div id="vanity" class="vlist"></div>
     </section>
     <section class="card hidden" id="remindCard">
-      <h2 style="margin:0 0 4px">🔔 루틴 알림</h2>
+      <h2 style="margin:0 0 4px">루틴 알림</h2>
       <p class="muted" style="margin:0 0 10px;font-size:13.5px">정한 시간에 폰으로 살짝 알려드려요.</p>
-      <div class="remind-row"><label><input type="checkbox" class="switch" id="remAmOn"> ☀️ 아침</label><input type="time" id="remAm" value="08:00"></div>
-      <div class="remind-row"><label><input type="checkbox" class="switch" id="remPmOn"> 🌙 저녁</label><input type="time" id="remPm" value="22:00"></div>
+      <div class="remind-row"><label><input type="checkbox" class="switch" id="remAmOn"> <i data-ico="sun"></i>아침</label><input type="time" id="remAm" value="08:00"></div>
+      <div class="remind-row"><label><input type="checkbox" class="switch" id="remPmOn"> <i data-ico="moon"></i>저녁</label><input type="time" id="remPm" value="22:00"></div>
     </section>
   </div>
 </main>
@@ -121,7 +121,7 @@ const $ = id => document.getElementById(id), {el, api} = RUTI;
 const recBox = document.getElementById('recBox');
 const R$ = id => recBox.querySelector('#' + id);
 let data = null, slot = new Date().getHours() < 15 ? 'am' : 'pm';
-const MOODS = [[1, '😣', '안 좋아요'], [2, '😐', '보통이에요'], [3, '😊', '좋아요']];
+const MOODS = [[1, 'mood1', '안 좋아요'], [2, 'mood2', '보통이에요'], [3, 'mood3', '좋아요']];
 
 function setSlot(s){ slot = s; render(); }
 $('segAm').onclick = () => setSlot('am'); $('segPm').onclick = () => setSlot('pm');
@@ -162,21 +162,21 @@ function render(){
         : other.length ? `내 ${other.map(m => m.product_name).join(', ')}에는 추천 성분이 없어요` : '아직 이 단계 제품이 없어요'); })(),
     el('div', {style: 'display:flex;gap:14px;flex-wrap:wrap'},
       el('button', {type: 'button', class: 'linkish', onclick: () => RUTI.usage.open({category: usageKind(st)})}, '▶ 이렇게 발라요'),
-      st.examples ? el('button', {type: 'button', class: 'linkish', onclick: () => showExamples(st)}, '🔎 제품 예시') : null)))));
+      st.examples ? el('button', {type: 'button', class: 'linkish', onclick: () => showExamples(st)}, RUTI.ico('search', 16), '제품 예시') : null)))));
   R$('recAvoid').replaceChildren(...(rec.avoid.length ? [el('p', {class: 'warn', style: 'margin-top:10px'}, '피하면 좋은 성분: ' + rec.avoid.join(', '))] : []));
   R$('recNotes').replaceChildren(...rec.notes.map(n => el('p', {class: 'muted', style: 'margin:6px 0;font-size:13.5px'}, '💡 ' + n)));
   // 피부 컨디션
   const todayLog = data.logs.find(l => l.day === data.today);
   $('moodCard').classList.toggle('hidden', !data.can_log);
   $('moods').replaceChildren(...MOODS.map(([v, e, t]) => {
-    const b = el('button', {type: 'button', onclick: async () => { data = await api('/routine/log', {method: 'PUT', body: {mood: v}}); render(); }}, el('span', {}, e), t);
+    const b = el('button', {type: 'button', onclick: async () => { data = await api('/routine/log', {method: 'PUT', body: {mood: v}}); render(); }}, RUTI.ico(e, 28), t);
     b.setAttribute('aria-pressed', String(!!todayLog && todayLog.mood === v)); return b;
   }));
   const days = [...Array(7)].map((_, k) => { const x = new Date(d); x.setDate(d.getDate() - 6 + k); return x; });
   $('week').replaceChildren(...days.map(x => {
     const key = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
     const log = data.logs.find(l => l.day === key);
-    return el('div', {}, el('span', {}, log ? MOODS[log.mood - 1][1] : '·'), '일월화수목금토'[x.getDay()]);
+    return el('div', {}, log ? RUTI.ico(MOODS[log.mood - 1][1], 16) : el('span', {}, '·'), '일월화수목금토'[x.getDay()]);
   }));
   // 화장대
   $('vanityCount').textContent = data.items.length ? `${data.items.length}개` : '';
@@ -187,14 +187,14 @@ function render(){
       i.no_ingredients ? el('span', {class: 'noing'}, '성분 정보 없음 · 뒷면을 찍으면 궁합까지 봐요') : null),
     el('span', {class: 'vgo', 'aria-hidden': 'true'}, '›'))),
     data.items.length > 3 ? el('button', {type: 'button', class: 'vmore', onclick: () => { $('vanity').dataset.all = showAll ? '' : '1'; render(); }}, showAll ? '접기' : `전체 보기 (${data.items.length})`) : null].filter(Boolean)
-    : [el('p', {class: 'vempty'}, '🧴 아직 담은 제품이 없어요. 쓰는 제품을 담으면 아침·저녁 루틴이 자동으로 만들어져요.')]));
+    : [el('p', {class: 'vempty'}, '아직 담은 제품이 없어요. 쓰는 제품을 담으면 아침·저녁 루틴이 자동으로 만들어져요.')]));
 }
 
 // 루틴이 비어 있으면: 빈칸 대신 'RUTI가 추천하는 순서'를 바로 보여 주고, 제품을 담으면 내 루틴이 된다
 function emptyPlan(){
   const rec = data.recommendation, steps = rec[slot], when = slot === 'am' ? '아침' : '저녁';
   return el('div', {class: 'plan'},
-    el('div', {class: 'plan-head'}, el('span', {class: 'plan-ic', 'aria-hidden': 'true'}, slot === 'am' ? '☀️' : '🌙'),
+    el('div', {class: 'plan-head'}, el('span', {class: 'plan-ic', 'aria-hidden': 'true'}, RUTI.ico(slot === 'am' ? 'sun' : 'moon', 20)),
       el('div', {}, el('b', {}, `이렇게 ${when} 루틴을 시작해 보세요`),
         el('span', {}, rec.needs_skin_info ? '기본 순서예요 · 피부 정보를 고르면 맞춰 드려요' : `${rec.based_on.slice(0, 2).map(RUTI.skin.label).join(' · ')}에 맞춘 순서예요`))),
     el('ol', {class: 'plan-steps'}, ...steps.map(st => el('li', {},
@@ -234,7 +234,7 @@ function addProductSheet(){
     el('p', {class: 'muted', style: 'margin:0 0 10px;font-size:13.5px'}, '이름만 적어도 루틴에 담겨요. 뒷면 성분표를 찍으면 내 피부와 궁합까지 볼 수 있어요.'),
     input, list, err,
     el('button', {type: 'button', class: 'sheet-save', onclick: () => input.value.trim().length >= 2 ? add(input.value.trim()) : (err.textContent = '제품 이름을 2글자 이상 적어 주세요.')}, '이 이름으로 담기'),
-    el('a', {href: '/scan', class: 'linkish', style: 'display:block;text-align:center;margin-top:6px'}, '📸 뒷면 찍어서 담기'));
+    el('a', {href: '/scan', class: 'linkish', style: 'display:block;text-align:center;margin-top:6px'}, '뒷면 찍어서 담기'));
   setTimeout(() => input.focus(), 50);
 }
 
@@ -274,7 +274,7 @@ function editItem(id){
   const stepRow = el('div', {class: 'chip-row'}), slotRow = el('div', {class: 'chip-row'});
   const draw = () => {
     stepRow.replaceChildren(...Object.entries(data.steps).map(([k, v]) => { const b = el('button', {type: 'button', class: 'chip-toggle', onclick: () => { step = k; draw(); }}, v); b.setAttribute('aria-pressed', String(step === k)); return b; }));
-    slotRow.replaceChildren(...[['am', '☀️ 아침'], ['pm', '🌙 저녁']].map(([k, v]) => { const b = el('button', {type: 'button', class: 'chip-toggle', onclick: () => { slots.has(k) ? slots.delete(k) : slots.add(k); draw(); }}, v); b.setAttribute('aria-pressed', String(slots.has(k))); return b; }));
+    slotRow.replaceChildren(...[['am', '아침'], ['pm', '저녁']].map(([k, v]) => { const b = el('button', {type: 'button', class: 'chip-toggle', onclick: () => { slots.has(k) ? slots.delete(k) : slots.add(k); draw(); }}, v); b.setAttribute('aria-pressed', String(slots.has(k))); return b; }));
   };
   draw();
   const close = () => { overlay.remove(); document.body.style.overflow = ''; };
