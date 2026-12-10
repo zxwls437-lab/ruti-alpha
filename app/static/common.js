@@ -115,7 +115,7 @@ const RUTI = {
       drop.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 10c22 26 36 45 36 62a36 36 0 0 1-72 0c0-17 14-36 36-62z" fill="#9CCBB8"/><path d="M46 40c-6 10-9 19-9 28" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6" fill="none"/><circle cx="50" cy="74" r="4" fill="#3A3330"/><circle cx="70" cy="74" r="4" fill="#3A3330"/><ellipse cx="43" cy="84" rx="6" ry="3.5" fill="#F2A7A0" opacity=".8"/><ellipse cx="77" cy="84" rx="6" ry="3.5" fill="#F2A7A0" opacity=".8"/><path d="M54 86q6 6 12 0" stroke="#3A3330" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
       form.prepend(RUTI.el('div', {class: 'welcome'}, drop, RUTI.el('div', {class: 'welcome-title'}, '내 피부를 아는 화장대, RUTI'),
         ...pts.map(([i, b, t]) => RUTI.el('div', {class: 'welcome-pt'}, RUTI.el('span', {class: 'welcome-ic'}, RUTI.ico(i, 22)), RUTI.el('span', {}, RUTI.el('b', {}, b), ' ' + t))),
-        RUTI.el('div', {class: 'welcome-note'}, '무료 · 가입 30초 · 사진은 분석 후 바로 지워요')));
+        RUTI.el('div', {class: 'welcome-note'}, '무료 · 가입 30초 · 사진은 분석 후 바로 지워요 · ', RUTI.el('a', {href: '/about'}, 'RUTI 소개'))));
     }
     if (!form.querySelector('.forgot-pw')) {
       err.after(RUTI.el('button', {type: 'button', class: 'forgot forgot-pw', onclick: async () => {
