@@ -12,3 +12,6 @@ body.legal .toc ol{margin:0;columns:2;column-gap:24px}
 @media(max-width:520px){body.legal .toc ol{columns:1}}
 body.legal .draft{background:var(--warn-bg);border-radius:14px;padding:12px 14px;font-size:14px;margin:12px 0}
 body.legal .btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:var(--brand);color:#fff;font-weight:700;text-decoration:none}
+body.legal .toc a{color:var(--text);text-decoration:none;font-weight:500}
+body.legal .toc a:hover{color:var(--brand);text-decoration:underline}
+body.legal .toc li::marker{color:var(--muted)}
