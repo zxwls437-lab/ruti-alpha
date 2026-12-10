@@ -214,6 +214,11 @@ def apply_product_fields(item: Product, data: dict) -> None:
 
 # ---------- 화면 ----------
 
+@app.get("/about", include_in_schema=False)
+def about_page():
+    return FileResponse(STATIC / "about.html")
+
+
 @app.get("/", include_in_schema=False)
 @app.get("/home", include_in_schema=False)
 def home_page():

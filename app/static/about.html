@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RUTI — 성분표를 찍으면, 내 피부에 맞는지 바로</title>
+<meta name="description" content="화장품 뒷면 전성분표를 찍으면 내 피부 기준으로 맞는지 한 줄로 알려드려요. 전문 용어 없이, 모르는 건 모른다고.">
+<meta property="og:title" content="RUTI — 내 피부에 맞는지 바로">
+<meta property="og:description" content="화장품 뒷면을 찍으면, 내 피부에 맞는지 바로 알려주는 앱.">
+<meta property="og:image" content="/icons/icon-512.png">
+<meta name="theme-color" content="#0B8566">
+<link rel="icon" href="/icons/icon-192.png"><link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/static/fonts/pretendard.css">
+<style>
+:root{--bg:#F6F7F5;--card:#fff;--fill:#EEF1EE;--text:#191F28;--sub:#4E5968;--muted:#6B7684;--brand:#0B8566;--brand-dark:#086B52;--on-brand:#fff;--soft:#E3F2EC;--peach:#FFEDE4;--warn:#B36B00;--warn-bg:#FFF4DC;--bad:#C2410C;--bad-bg:#FDECE4;--line:#E5E8EB;
+--shadow:0 1px 2px rgba(25,31,40,.04),0 12px 32px rgba(25,31,40,.07)}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1013;--card:#1A1D22;--fill:#22262C;--text:#EEF0F3;--sub:#C3C9D1;--muted:#9BA4AE;--brand:#3DCB9C;--brand-dark:#2BAF85;--on-brand:#062519;--soft:#14302A;--peach:#3A2A22;--warn:#F5C065;--warn-bg:#3A3020;--bad:#F29B7A;--bad-bg:#3A2420;--line:#2C3138;--shadow:none}}
+*{box-sizing:border-box}html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Pretendard Variable',Pretendard,-apple-system,system-ui,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;letter-spacing:-.015em;word-break:keep-all;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased;line-height:1.55}
+a{color:inherit}
+.w{max-width:1080px;margin:0 auto;padding:0 20px}
+:focus-visible{outline:2.5px solid var(--brand);outline-offset:3px;border-radius:8px}
+
+/* 머리글 */
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5)}
+header .w{display:flex;align-items:center;gap:20px;height:64px}
+.logo{font-weight:800;font-size:21px;letter-spacing:.12em;text-decoration:none;display:flex;align-items:center;gap:8px}
+.logo i{width:26px;height:26px;border-radius:9px;background:var(--brand);display:grid;place-items:center}
+.logo i::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--on-brand)}
+header nav{display:flex;gap:22px;margin-left:auto;font-size:15px;color:var(--sub)}
+header nav a{text-decoration:none}header nav a:hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 24px;border-radius:16px;background:var(--brand);color:var(--on-brand);font-weight:700;font-size:16px;text-decoration:none;transition:transform .12s,filter .15s}
+.btn:hover{filter:brightness(1.06)}.btn:active{transform:scale(.97)}
+.btn.sm{min-height:40px;padding:0 16px;font-size:14.5px;border-radius:12px}
+.btn.ghost{background:var(--card);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line)}
+@media (max-width:720px){header nav{display:none}header .btn.sm{margin-left:auto}}
+
+/* 첫 화면 */
+.hero{padding:48px 0 72px}
+.hero .w{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+.eyebrow{display:inline-block;font-size:14px;font-weight:600;color:var(--brand);background:var(--soft);padding:6px 12px;border-radius:999px}
+h1{font-size:clamp(34px,5.4vw,58px);line-height:1.18;letter-spacing:-.04em;margin:18px 0 18px;font-weight:800}
+h1 em{font-style:normal;color:var(--brand)}
+.lead{font-size:clamp(17px,1.8vw,19px);color:var(--sub);margin:0 0 30px;max-width:30em}
+.ctas{display:flex;gap:10px;flex-wrap:wrap}
+.note{font-size:13.5px;color:var(--muted);margin-top:14px}
+@media (max-width:860px){.hero{padding:24px 0 56px}.hero .w{grid-template-columns:1fr;gap:40px}}
+
+/* 폰 예시 */
+.phone{justify-self:center;width:min(320px,100%);aspect-ratio:9/18.5;border-radius:44px;background:#111;padding:10px;box-shadow:0 30px 60px -20px rgba(11,60,45,.35),0 0 0 1px rgba(0,0,0,.06);position:relative}
+.screen{height:100%;border-radius:35px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;padding:42px 16px 16px;gap:10px;position:relative}
+.screen::before{content:"";position:absolute;top:10px;left:50%;translate:-50% 0;width:92px;height:26px;border-radius:20px;background:#111}
+.s-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+.s-top b{font-size:17px;color:var(--text)}
+.s-chip{font-size:11.5px;font-weight:600;background:var(--card);color:var(--sub);padding:4px 9px;border-radius:999px}
+.s-prod{background:var(--card);border-radius:20px;padding:14px;display:flex;gap:12px;align-items:center}
+.s-bottle{width:44px;height:58px;flex:none;position:relative}
+.s-bottle::before{content:"";position:absolute;inset:14px 4px 0;border-radius:10px 10px 12px 12px;background:linear-gradient(160deg,#CFEBDF,#9ED3BE)}
+.s-bottle::after{content:"";position:absolute;left:14px;right:14px;top:2px;height:14px;border-radius:4px;background:#5DAE90}
+.s-prod small{display:block;font-size:11.5px;color:var(--muted)}
+.s-prod strong{font-size:14.5px}
+.s-verdict{background:var(--brand);color:var(--on-brand);border-radius:20px;padding:16px}
+.s-verdict small{font-size:12px;opacity:.85}
+.s-verdict strong{display:block;font-size:19px;letter-spacing:-.03em;margin-top:2px}
+.s-why{background:var(--card);border-radius:20px;padding:12px 14px;display:flex;flex-direction:column;gap:9px;font-size:13px}
+.s-why div{display:flex;gap:8px;align-items:flex-start;line-height:1.4}
+.dot{width:20px;height:20px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;font-weight:800}
+.dot.ok{background:var(--soft);color:var(--brand)}.dot.chk{background:var(--warn-bg);color:var(--warn)}
+.s-tag{position:absolute;right:-16px;top:-12px;background:var(--card);color:var(--sub);font-size:12px;font-weight:600;padding:6px 10px;border-radius:10px;box-shadow:var(--shadow);rotate:4deg}
+.s-prod{position:relative;overflow:hidden}
+.scanline{position:absolute;left:10px;width:52px;height:2px;border-radius:2px;background:var(--brand);box-shadow:0 0 8px var(--brand);animation:scan 2.6s ease-in-out infinite}
+@keyframes scan{0%,100%{top:12px;opacity:0}20%,80%{opacity:1}50%{top:66px}}
+.s-chips{display:flex;flex-wrap:wrap;gap:6px}.s-chips span{font-size:11.5px;font-weight:600;background:var(--card);color:var(--sub);padding:5px 9px;border-radius:9px}
+@media (prefers-color-scheme:dark){.phone{box-shadow:0 0 0 1px rgba(255,255,255,.1),0 30px 60px -20px rgba(0,0,0,.6)}}
+.s-acts{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.s-btn{border-radius:14px;padding:12px;text-align:center;font-size:13.5px;font-weight:700;background:var(--text);color:var(--bg)}
+.s-btn.l{background:var(--card);color:var(--text)}
+@media (prefers-reduced-motion:reduce){.scanline{display:none}html{scroll-behavior:auto}}
+
+/* 공통 구획 */
+section.sec{padding:72px 0}
+.sec h2{font-size:clamp(26px,3.6vw,38px);letter-spacing:-.035em;line-height:1.25;margin:0 0 12px;font-weight:800}
+.sec .sub{color:var(--sub);font-size:17px;margin:0 0 36px;max-width:34em}
+.kicker{font-size:14px;font-weight:700;color:var(--brand);margin-bottom:10px;display:block}
+
+/* 3단계 */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:s}
+.step{background:var(--card);border-radius:24px;padding:26px;box-shadow:var(--shadow);position:relative}
+.step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:12px;background:var(--soft);color:var(--brand);font-weight:800;margin-bottom:18px}
+.step h3{margin:0 0 6px;font-size:19px;letter-spacing:-.02em}
+.step p{margin:0;color:var(--sub);font-size:15.5px}
+@media (max-width:760px){.steps{grid-template-columns:1fr}}
+
+/* 약속 */
+.band{background:var(--card)}
+.promises{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.pr{border-radius:24px;padding:26px;background:var(--bg);display:flex;gap:16px}
+.pr svg{flex:none;width:44px;height:44px}
+.pr h3{margin:2px 0 6px;font-size:18.5px;letter-spacing:-.02em}
+.pr p{margin:0;color:var(--sub);font-size:15.5px}
+@media (max-width:760px){.promises{grid-template-columns:1fr}.pr{padding:22px}}
+
+/* 판정 세 가지 */
+.verdicts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.v{border-radius:22px;padding:22px;background:var(--card);box-shadow:var(--shadow)}
+.v b{display:inline-flex;align-items:center;gap:8px;font-size:17px}
+.v b::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
+.v p{margin:8px 0 0;color:var(--sub);font-size:15px}
+.v.ok b{color:var(--brand)}.v.chk b{color:var(--warn)}.v.no b{color:var(--bad)}
+@media (max-width:760px){.verdicts{grid-template-columns:1fr}}
+
+/* 더 하는 것 */
+.more{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.m{border-radius:22px;padding:24px;background:var(--bg)}
+.m h3{margin:14px 0 6px;font-size:17.5px}
+.m p{margin:0;color:var(--sub);font-size:15px}
+.m .ic{width:40px;height:40px;border-radius:13px;background:var(--soft);display:grid;place-items:center;color:var(--brand)}
+.m .ic svg{width:22px;height:22px}
+@media (max-width:760px){.more{grid-template-columns:1fr}}
+
+/* 안 하는 것 */
+.nots{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;list-style:none;padding:0;margin:0}
+.nots li{background:var(--card);border-radius:20px;padding:20px 22px;box-shadow:var(--shadow);font-size:15.5px;color:var(--sub)}
+.nots li b{display:block;color:var(--text);font-size:16.5px;margin-bottom:4px}
+@media (max-width:760px){.nots{grid-template-columns:1fr}}
+
+/* 질문 */
+.faq{max-width:760px}
+.faq details{background:var(--card);border-radius:18px;margin-bottom:10px;box-shadow:var(--shadow)}
+.faq summary{cursor:pointer;list-style:none;padding:18px 52px 18px 22px;font-weight:700;font-size:16.5px;position:relative}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";position:absolute;right:24px;top:50%;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);translate:0 -70%;rotate:45deg;transition:rotate .2s}
+.faq details[open] summary::after{rotate:225deg;translate:0 -20%}
+.faq details p{margin:0;padding:0 22px 20px;color:var(--sub);font-size:15.5px}
+
+/* 마지막 */
+.final{padding:24px 0 80px}
+.final .box{border-radius:32px;padding:clamp(32px,6vw,64px);background:linear-gradient(140deg,var(--brand) 0%,#0A6E58 100%);color:#fff;display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+@media (prefers-color-scheme:dark){.final .box{background:linear-gradient(140deg,#11493B,#0C3B2F)}}
+.final h2{margin:0 0 8px;font-size:clamp(26px,3.4vw,36px);letter-spacing:-.035em;line-height:1.25}
+.final p{margin:0;opacity:.85;font-size:16.5px}
+.final .btn{background:#fff;color:#086B52}
+footer{border-top:1px solid var(--line);padding:28px 0 40px;font-size:14px;color:var(--muted)}
+footer .w{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+footer a{text-decoration:none}footer a:hover{color:var(--text)}
+footer .cp{margin-right:auto}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="/about" aria-label="RUTI 소개"><i aria-hidden="true"></i>RUTI</a>
+  <nav aria-label="소개 메뉴"><a href="#how">쓰는 법</a><a href="#promise">약속</a><a href="#faq">자주 묻는 질문</a></nav>
+  <a class="btn sm" href="/home">앱 열기</a>
+</div></header>
+
+<main>
+<section class="hero"><div class="w">
+  <div>
+    <span class="eyebrow">성분 공부 없이 고르는 화장품</span>
+    <h1>성분표를 찍으면,<br><em>내 피부에 맞는지</em><br>바로 알려드려요</h1>
+    <p class="lead">화장품 뒷면 전성분표를 한 장 찍기만 하세요. "좋은 성분, 나쁜 성분"이 아니라, 내 피부에 맞는지를 한 줄로 말해 드려요.</p>
+    <div class="ctas"><a class="btn" href="/home">무료로 시작하기</a><a class="btn ghost" href="#how">어떻게 쓰나요?</a></div>
+    <p class="note">설치 없이 바로 써요 · 휴대폰에서 '홈 화면에 추가'하면 앱처럼 열려요</p>
+  </div>
+  <div class="phone" role="img" aria-label="예시 화면: 수분 진정 크림이 민감·건조 피부에 잘 맞을 가능성이 높다는 판정과 이유 3가지">
+    <div class="screen" aria-hidden="true">
+      <div class="s-top"><b>분석 결과</b><span class="s-chip">민감 · 건조</span></div>
+      <div class="s-prod"><span class="s-bottle"></span><span class="scanline"></span><div><small>예시 제품</small><strong>수분 진정 크림</strong></div></div>
+      <div class="s-verdict"><small>내 피부 기준</small><strong>잘 맞을 가능성이 높아요</strong></div>
+      <div class="s-why">
+        <div><span class="dot ok">✓</span><span>향료가 없어 민감한 피부에 부담이 적어요</span></div>
+        <div><span class="dot ok">✓</span><span>보습 성분이 앞쪽에 많이 들어 있어요</span></div>
+        <div><span class="dot ok">✓</span><span>향료에 민감하다고 하신 것과 부딪히지 않아요</span></div>
+      </div>
+      <div class="s-chips"><span>성분 27개</span><span>피부 정보와 충돌 0개</span><span>사전에 없음 0개</span></div>
+      <div class="s-acts"><span class="s-btn">내 화장대에 담기</span><span class="s-btn l">이 제품 더 물어보기</span></div>
+    </div>
+    <span class="s-tag">예시 화면</span>
+  </div>
+</div></section>
+
+<section class="sec" id="how"><div class="w">
+  <span class="kicker">쓰는 법</span>
+  <h2>세 단계면 끝나요</h2>
+  <p class="sub">처음 한 번만 내 피부를 알려주면, 그다음부터는 찍기만 하면 돼요.</p>
+  <div class="steps">
+    <div class="step"><h3>내 피부 알려주기</h3><p>건성·지성, 민감한지, 피하고 싶은 성분이 있는지 몇 번만 눌러 주세요.</p></div>
+    <div class="step"><h3>뒷면 찍기</h3><p>매장에서 바로 찍거나, 쇼핑몰 캡처를 올리거나, 제품 이름으로 찾아도 돼요.</p></div>
+    <div class="step"><h3>한 줄 판정 보기</h3><p>맞는지 아닌지 한 줄, 이유는 세 개 이내로. 전문 용어 없이 알려드려요.</p></div>
+  </div>
+</div></section>
+
+<section class="sec band" id="promise"><div class="w">
+  <span class="kicker">RUTI의 약속</span>
+  <h2>이것만은 꼭 지켜요</h2>
+  <p class="sub">기능을 늘리기보다, 이 네 가지를 잘하는 데 집중해요.</p>
+  <div class="promises">
+    <div class="pr"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="14" fill="var(--soft)"/><path d="M14 22.5l5.5 5.5L31 16.5" fill="none" stroke="var(--brand)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><h3>정확하게</h3><p>성분표를 제대로 읽고, 판정이 맞는지 꾸준히 확인해요. 결과가 틀렸다면 한 번에 알려줄 수 있어요.</p></div></div>
+    <div class="pr"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="14" fill="var(--soft)"/><circle cx="22" cy="18" r="5" fill="none" stroke="var(--brand)" stroke-width="3"/><path d="M13 32c1.5-5 5-7.5 9-7.5s7.5 2.5 9 7.5" fill="none" stroke="var(--brand)" stroke-width="3" stroke-linecap="round"/></svg>
+      <div><h3>내 피부 기준으로</h3><p>같은 크림도 누구에게는 좋고 누구에게는 안 맞아요. RUTI는 언제나 "나에게" 맞는지를 말해요.</p></div></div>
+    <div class="pr"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="14" fill="var(--soft)"/><rect x="13" y="15" width="18" height="15" rx="4" fill="none" stroke="var(--brand)" stroke-width="3"/><circle cx="22" cy="22.5" r="3.2" fill="var(--brand)"/></svg>
+      <div><h3>쉽게</h3><p>찍으면 끝. 성분 이름을 외우거나 어려운 설명을 읽지 않아도 돼요.</p></div></div>
+    <div class="pr"><svg viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="14" fill="var(--soft)"/><path d="M18.5 17.5a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.3-1.5 2.3v1" fill="none" stroke="var(--brand)" stroke-width="3" stroke-linecap="round"/><circle cx="22" cy="29" r="1.8" fill="var(--brand)"/></svg>
+      <div><h3>정직하게</h3><p>흐린 사진이나 처음 보는 성분은 억지로 판정하지 않고 "확인이 필요해요"라고 말해요.</p></div></div>
+  </div>
+</div></section>
+
+<section class="sec"><div class="w">
+  <span class="kicker">판정은 세 가지</span>
+  <h2>헷갈리지 않게, 딱 세 가지로</h2>
+  <p class="sub">색만 보지 않아도 알 수 있게 글자로도 분명히 적어요.</p>
+  <div class="verdicts">
+    <div class="v ok"><b>잘 맞을 가능성이 높아요</b><p>내 피부 정보와 부딪히는 성분이 보이지 않아요.</p></div>
+    <div class="v chk"><b>확인이 필요해요</b><p>사진이 흐리거나 RUTI가 모르는 성분이 많을 때예요. 억지로 판정하지 않아요.</p></div>
+    <div class="v no"><b>맞지 않을 수 있어요</b><p>내가 알려준 피부 정보와 맞지 않는 성분이 들어 있어요. 어떤 성분인지 짚어 드려요.</p></div>
+  </div>
+</div></section>
+
+<section class="sec band"><div class="w">
+  <span class="kicker">분석 다음에</span>
+  <h2>고른 다음에도 함께해요</h2>
+  <p class="sub">분석한 제품으로 매일 쓰는 루틴까지 이어져요.</p>
+  <div class="more">
+    <div class="m"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="9" width="6" height="11" rx="2"/><rect x="14" y="5" width="6" height="15" rx="2"/><path d="M6 9V6h2v3M16 5V3h2v2"/></svg></span>
+      <h3>내 화장대 · 루틴</h3><p>쓰는 제품을 담아 두고 아침·저녁 루틴을 체크해요. 같이 쓰면 부담되는 조합도 알려드려요.</p></div>
+    <div class="m"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg></span>
+      <h3>성분 상담</h3><p>"이거 레티놀이랑 같이 써도 돼?" 같은 질문에 내 피부 정보를 바탕으로 쉽게 답해요.</p></div>
+    <div class="m"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><circle cx="16.5" cy="10" r="2.6"/><path d="M3.5 19c.8-3 3-4.6 5.5-4.6s4.7 1.6 5.5 4.6M14.5 15c2.4-.3 4.6 1 5.5 3.8"/></svg></span>
+      <h3>같은 피부끼리</h3><p>나와 비슷한 피부를 가진 사람들의 후기와 질문을 볼 수 있어요.</p></div>
+  </div>
+</div></section>
+
+<section class="sec"><div class="w">
+  <span class="kicker">하지 않는 것</span>
+  <h2>믿고 쓸 수 있도록</h2>
+  <p class="sub">무엇을 하지 않는지도 미리 말씀드려요.</p>
+  <ul class="nots">
+    <li><b>사진은 남기지 않아요</b>분석이 끝나면 사진은 바로 버리고, 읽어 낸 성분 목록만 남겨요.</li>
+    <li><b>광고로 판정을 바꾸지 않아요</b>돈을 받고 특정 제품을 띄워 주거나 결과를 바꾸지 않아요.</li>
+    <li><b>진단하지 않아요</b>RUTI는 의료 서비스가 아니에요. 피부 질환은 꼭 전문의와 상담하세요.</li>
+  </ul>
+</div></section>
+
+<section class="sec band" id="faq"><div class="w">
+  <span class="kicker">자주 묻는 질문</span>
+  <h2>궁금한 점</h2>
+  <div class="faq">
+    <details><summary>무료인가요?</summary><p>네, 무료로 시작할 수 있어요. 더 많이 쓰고 싶은 분을 위한 RUTI Plus도 준비하고 있어요.</p></details>
+    <details><summary>앱을 따로 설치해야 하나요?</summary><p>아니요. 휴대폰 브라우저에서 바로 쓸 수 있어요. 공유 버튼에서 '홈 화면에 추가'를 누르면 앱처럼 아이콘으로 열려요.</p></details>
+    <details><summary>사진이 흐리게 나오면요?</summary><p>읽지 못한 부분은 "확인이 필요해요"로 알려드려요. 다시 찍거나 글자로 직접 입력해도 돼요.</p></details>
+    <details><summary>목록에 없는 제품도 되나요?</summary><p>네. 뒷면만 찍으면 처음 보는 제품도 분석해요. 처음 등록된 제품은 다음 분들이 앞면만 찍어도 바로 분석할 수 있어요.</p></details>
+    <details><summary>내 피부 정보는 어떻게 다뤄지나요?</summary><p>피부 정보는 맞춤 판정에만 쓰고, 따로 동의를 받아요. 언제든 직접 고치거나 지울 수 있고, 탈퇴하면 바로 삭제돼요. 자세한 내용은 <a href="/privacy">개인정보 처리방침</a>에 있어요.</p></details>
+  </div>
+</div></section>
+
+<section class="final"><div class="w"><div class="box">
+  <div><h2>다음 화장품은<br>찍어 보고 고르세요</h2><p>가입하고 내 피부를 알려주는 데 1분이면 충분해요.</p></div>
+  <a class="btn" href="/home">무료로 시작하기</a>
+</div></div></section>
+</main>
+
+<footer><div class="w">
+  <span class="cp">© RUTI</span>
+  <a href="/privacy">개인정보 처리방침</a><a href="/terms">이용약관</a><a href="/account-deletion">계정 삭제</a>
+</div></footer>
+</body></html>

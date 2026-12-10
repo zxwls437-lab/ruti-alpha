@@ -22,3 +22,8 @@ def test_overview_numbers(client):
     assert d["scan_accuracy"] == {"rated": 1, "ok": 1, "percent": 100.0, "target": 95}
     assert d["users"]["total"] == 2
     assert d["ai"]["per_user_day_usd"] is None and d["ai"]["for_200_users_usd"] is None
+
+
+def test_about_page_is_public(client):
+    r = client.get("/about")
+    assert r.status_code == 200 and "RUTI" in r.text and 'href="/home"' in r.text
