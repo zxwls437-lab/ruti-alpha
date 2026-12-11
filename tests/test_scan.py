@@ -382,3 +382,17 @@ def test_scan_feedback_and_admin_accuracy(client):
     assert {x["code"]: x["count"] for x in rep["text"]["reasons"]}["misread"] == 1
     assert rep["image"]["accuracy"] is None
     assert rep["recent_wrong"][0]["ingredients"] == ["정제수", "향료"]
+
+
+def test_back_photo_with_brand_is_not_mistaken_for_front(client, monkeypatch):
+    seed_ingredients()
+    h = signup(client, "backfirst")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    # AI가 뒷면의 브랜드·제품명을 보고 '앞면'이라고 해도, 성분을 읽었으면 뒷면으로 분석한다
+    monkeypatch.setattr(scan.httpx, "post", lambda *x, **k: ocr_response(["정제수", "글리세린", "향료"], side="front", brand="닥터지", product_name="수딩 에센스"))
+    r = client.post("/scan/image", headers=h, json={"image": img(7), "product_name": "닥터지 수딩 에센스"}).json()
+    assert r["mode"] == "back" and r["summary"]["total"] == 3 and r["shared"] is True
+    # '뒷면 찍기'로 왔는데 전성분을 못 읽으면 다시 앞면이라고 하지 않고 다시 찍어 달라고 한다
+    monkeypatch.setattr(scan.httpx, "post", lambda *x, **k: ocr_response([], False, side="front", brand="다른", product_name="크림"))
+    r = client.post("/scan/image", headers=h, json={"image": img(8), "product_name": "다른 크림"})
+    assert r.status_code == 422 and "전성분" in r.json()["detail"]

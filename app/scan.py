@@ -381,7 +381,7 @@ def explain(result: dict, verdict: dict, memories: list[str], review_stats: list
 # ---------- 4. 사진 → 글자 (AI는 옮겨 적기만) ----------
 
 OCR_PROMPT = """화장품 포장 사진을 읽어 옮겨 적는 도구입니다.
-- side: 전성분 목록이 보이면 "back", 전성분 없이 제품 앞면(브랜드·제품명)이면 "front", 화장품이 아니면 "other".
+- side: 전성분 목록이 조금이라도 보이면 브랜드·제품명이 함께 있어도 "back", 전성분 없이 제품 앞면(브랜드·제품명)만 있으면 "front", 화장품이 아니면 "other".
 - brand, product_name: 사진에 인쇄된 브랜드와 제품명을 보이는 그대로 적으세요 (없거나 안 보이면 빈 문자열). 추측하지 마세요.
 - products: 사진에 보이는 화장품을 모두, 크게 보이는 순서대로 적으세요 (각각 brand, product_name). 한 개면 한 개만.
 - 사진에 보이는 성분명만, 표시된 순서대로, 보이는 글자 그대로 적으세요. 고치거나 추측해서 채우지 마세요.
@@ -573,8 +573,16 @@ def scan_image(payload: ImageScanIn, user: User = Depends(current_user), db: Ses
             return {"mode": "multiple_products", "products": products}
         pick = products[payload.selected]
         ocr.brand, ocr.product_name, ocr.side = pick["brand"], pick["product_name"], "front"
+    # 성분을 실제로 읽었으면 AI가 '앞면'이라고 해도 뒷면으로 본다 (뒷면에도 브랜드·제품명이 인쇄돼 있어서 헷갈림)
+    has_list = bool(ocr.ingredients) and (ocr.is_list or len(ocr.ingredients) >= 3)
+    retake_back = bool(payload.product_name.strip())  # '앞면 확인' 카드에서 뒷면 찍기로 온 사진 (제품명이 이미 채워져 있음)
+    if not has_list and retake_back:
+        found = find_ingredient_list(db, ocr.brand, payload.product_name)
+        if not found:
+            log.info("scan_image back retake unreadable user=%s side=%s", user.id, ocr.side)
+            raise HTTPException(422, "전성분 글자를 읽지 못했어요. 뒷면의 '전성분' 부분이 화면에 꽉 차도록 가까이, 흔들리지 않게 다시 찍어 주세요.")
     # 앞면 사진: 저장된 전성분에서 제품을 찾는다
-    if ocr.side == "front" or (not ocr.ingredients and (ocr.brand or ocr.product_name)):
+    if not has_list and (ocr.side == "front" or ocr.brand or ocr.product_name or retake_back):
         title = " ".join(x for x in (ocr.brand, ocr.product_name) if x)
         found = find_ingredient_list(db, ocr.brand, ocr.product_name or payload.product_name) if (ocr.product_name or payload.product_name) else None
         if not found:

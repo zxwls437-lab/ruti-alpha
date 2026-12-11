@@ -256,7 +256,7 @@ $('album').addEventListener('change', async () => {
   $('album').value = '';
 });
 // 가운데 분석 버튼으로 찍은 사진: 바로 분석
-RUTI.onShot = data => usePhoto(data, true);
+RUTI.onShot = data => { if ($('frontCard').classList.contains('hidden')) $('photoForm').product_name.value = ''; usePhoto(data, true); };
 // '성분표 찍기'도 앱 안 카메라로 (카메라를 못 쓰면 그 안에서 휴대폰 카메라로 넘어감)
 $('drop').addEventListener('click', e => { e.preventDefault(); RUTI.camera.open(data => usePhoto(data, true), {onText: () => { if ($('textForm').classList.contains('hidden')) $('tabText').click(); $('textForm').text.focus(); }}); });
 
@@ -311,6 +311,7 @@ function showResult(r){
   if (!r.items || !r.summary) { $('err').textContent = '분석 결과를 표시하지 못했어요. Ctrl+F5로 새로고침한 뒤 다시 시도해 주세요.'; return; }
   hideCards();
   current = r;
+  $('photoForm').product_name.value = '';  // 다음 사진에 이전 제품 이름이 따라가지 않게
   const fromDb = r.mode === 'front_found' && r.from_database;
   $('fromDb').textContent = fromDb ? `📦 앞면 사진으로 찾은 전성분이에요 (사용자 ${r.from_database.confirmations}명이 확인한 정보). 실제 포장과 다를 수 있으니 뒷면도 확인해 주세요.`
     : r.first_finder ? '🏅 축하해요! 이 제품을 RUTI에 처음 등록했어요. \'첫 등록자\' 배지와 아바타 점수 +15를 받았어요. 다음 분들은 앞면만 찍어도 바로 분석할 수 있어요.'
