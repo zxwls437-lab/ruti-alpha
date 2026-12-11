@@ -237,7 +237,7 @@ def _josa(word: str, with_batchim: str, without: str) -> str:
     return with_batchim
 
 
-def build_verdict(result: dict, memories: list[str], readability: str = "clear") -> dict:
+def build_verdict(result: dict, memories: list[str], readability: str = "clear", source: str = "image") -> dict:
     items, summary = result["items"], result["summary"]
     names = lambda flag: [i["input"] for i in items if flag in i["flags"]]
     reasons: list[str] = []
@@ -258,7 +258,8 @@ def build_verdict(result: dict, memories: list[str], readability: str = "clear")
     if readability == "partial":
         reasons.append("사진이 조금 흐려서 결과가 정확하지 않을 수 있어요.")
     if unknown_ratio > 0.3:
-        reasons.append(f"성분 이름 {summary['unknown']}개를 확인하지 못했어요. 가까이서 다시 찍으면 더 정확해요.")
+        tip = "맞춤법이나 띄어쓰기를 확인해 주세요." if source == "text" else "가까이서 다시 찍으면 더 정확해요."
+        reasons.append(f"성분 이름 {summary['unknown']}개를 확인하지 못했어요. {tip}")
     if limits:
         reasons.append(f"사용 농도 기준이 정해진 성분이 {len(limits)}개 있지만, 판매 제품은 기준 안에서 만들어져요.")
 
@@ -545,7 +546,7 @@ def _memories(db: Session, user: User) -> list[str]:
 
 def _save(db: Session, user: User, source: str, product_name: str, result: dict) -> dict:
     result.setdefault("mode", "back")
-    result["verdict"] = build_verdict(result, _memories(db, user), result.get("readability", "clear"))
+    result["verdict"] = build_verdict(result, _memories(db, user), result.get("readability", "clear"), source)
     row = ScanResult(user_id=user.id, source=source, product_name=product_name.strip(), result=json.dumps(result, ensure_ascii=False))
     db.add(row)
     db.commit()
@@ -641,7 +642,7 @@ def scan_explain(scan_id: int, user: User = Depends(current_user), db: Session =
     for key in ("mode", "readability", "from_database", "shared", "multiple_products", "first_finder"):
         if key in stored:
             fresh[key] = stored[key]
-    fresh["verdict"] = build_verdict(fresh, memories, fresh.get("readability", "clear"))
+    fresh["verdict"] = build_verdict(fresh, memories, fresh.get("readability", "clear"), row.source)
     from .reviews import reviews_in_text  # 순환 import 방지
     stats = reviews_in_text(db, user, row.product_name) if row.product_name else []
     fresh["explanation"] = explain(fresh, fresh["verdict"], memories, stats)
@@ -658,7 +659,9 @@ def scan_history(limit: int = 20, user: User = Depends(current_user), db: Sessio
     for r in rows:
         data = json.loads(r.result)
         out.append({"id": r.id, "source": r.source, "product_name": r.product_name, "created_at": r.created_at.isoformat(),
-                    "summary": data.get("summary", {}), "level": (data.get("verdict") or {}).get("level", "")})
+                    "summary": data.get("summary", {}), "level": (data.get("verdict") or {}).get("level", ""),
+                    "preview": [n for n in (i.get("input", "") for i in data.get("items", []))
+                                if n.strip().lower() not in ("정제수", "물", "water", "aqua", "water/aqua")][:2]})
     return {"scans": out}
 
 

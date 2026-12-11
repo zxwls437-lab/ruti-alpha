@@ -396,3 +396,11 @@ def test_back_photo_with_brand_is_not_mistaken_for_front(client, monkeypatch):
     monkeypatch.setattr(scan.httpx, "post", lambda *x, **k: ocr_response([], False, side="front", brand="다른", product_name="크림"))
     r = client.post("/scan/image", headers=h, json={"image": img(8), "product_name": "다른 크림"})
     assert r.status_code == 422 and "전성분" in r.json()["detail"]
+
+
+def test_text_scan_tip_and_history_preview(client):
+    h = signup(client, "histprev")
+    r = client.post("/scan/text", headers=h, json={"text": "정제수, 모르는성분가, 모르는성분나, 모르는성분다"}).json()
+    assert any("맞춤법" in x for x in r["verdict"]["reasons"]) and not any("찍으면" in x for x in r["verdict"]["reasons"])
+    item = client.get("/scan/history", headers=h).json()["scans"][0]
+    assert item["preview"] == ["모르는성분가", "모르는성분나"]

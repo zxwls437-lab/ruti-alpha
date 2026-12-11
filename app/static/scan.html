@@ -92,7 +92,19 @@
 .sc-act svg{width:46px;height:46px;padding:12px;border-radius:16px;background:var(--soft);color:var(--brand);box-sizing:border-box}
 .sc-add{width:100%;margin-top:10px;min-height:52px;border-radius:16px;font-size:16px}
 #allIngredients .ing{border-radius:16px}
-@media (min-width:900px){#history.rec-row{grid-template-columns:repeat(3,1fr)}
+/* 최근 분석: 한 줄씩 짧게 (이름·날짜·판정) */
+.sc-list{background:var(--card);border-radius:22px;padding:4px 6px;border:1px solid var(--line)}
+.sc-list.empty{background:none;border:0;padding:0}
+.sc-item{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 10px;background:none!important;color:var(--text)!important;border:0;border-bottom:1px solid var(--line);border-radius:0;font:inherit;text-align:left;cursor:pointer}
+.sc-item:last-child{border-bottom:0}
+.sc-item .p-art{flex:none;width:44px;height:44px;border-radius:14px;background:var(--soft);display:grid;place-items:center;overflow:hidden}
+.sc-item .p-art svg{width:36px;height:40px}.sc-item .p-art img{width:100%;height:100%;object-fit:contain}
+.sc-item span.tx{flex:1;min-width:0}
+.sc-item b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-item small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.sc-item .t{flex:none;font-size:12px}
+.sc-item:active{background:var(--fill)!important}
+@media (min-width:900px){
   #app:not(.hidden){display:block;max-width:760px;margin:0 auto}#app>.sc-hero{padding:18px}#app>.sc-hero .shoot-title{font-size:22px}}
 .sc-hero .shoot-title{white-space:nowrap}
 @media (max-width:380px){
@@ -216,7 +228,7 @@
 
     <section class="sc-hist">
       <h2 class="sec-h"><small id="histSub">다시 눌러 결과를 볼 수 있어요</small>최근 분석한 제품</h2>
-      <div id="history" class="rec-row"></div>
+      <div id="history" class="sc-list"></div>
     </section>
   </div>
 </main>
@@ -541,11 +553,13 @@ async function loadHistory(){
   const {scans} = await api('/scan/history');
   const V = {good: ['green', '잘 맞을 가능성'], check: ['orange', '확인 필요'], avoid: ['red', '맞지 않을 수 있음']};
   const list = scans.filter(s => s.summary).slice(0, 6);
-  $('history').replaceChildren(...list.map(s => el('button', {type: 'button', class: 'rc', onclick: async () => showResult(await api('/scan/' + s.id))},
-    el('span', {class: 'rc-pic'}, V[s.level] ? el('span', {class: 't ' + V[s.level][0]}, V[s.level][1]) : null,
-      RUTI.art && RUTI.art.product ? RUTI.art.product({name: s.product_name || '', brand: s.brand || ''}, {size: 96}) : null),
-    el('b', {}, s.product_name || '이름 없는 제품'),
-    el('small', {}, (d => `${d.getMonth() + 1}월 ${d.getDate()}일 · 성분 ${s.summary.total ?? 0}개`)(new Date(s.created_at))))));
+  const nameOf = s => s.product_name || (s.preview && s.preview.length
+    ? s.preview.join('·') + ' 등' : '이름 없는 제품');
+  $('history').replaceChildren(...list.map(s => el('button', {type: 'button', class: 'sc-item', onclick: async () => showResult(await api('/scan/' + s.id))},
+    RUTI.art && RUTI.art.product ? RUTI.art.product({name: s.product_name || '', brand: s.brand || ''}, {size: 44}) : el('span', {class: 'p-art'}),
+    el('span', {class: 'tx'}, el('b', {}, nameOf(s)),
+      el('small', {}, (d => `${d.getMonth() + 1}월 ${d.getDate()}일 · ${s.source === 'text' ? '글자 입력' : '사진'} · 성분 ${s.summary.total ?? 0}개`)(new Date(s.created_at)))),
+    V[s.level] ? el('span', {class: 't ' + V[s.level][0]}, V[s.level][1]) : null)));
   $('history').classList.toggle('empty', !list.length);
   if (!list.length) $('history').append(el('p', {class: 'sc-empty'}, '아직 분석한 제품이 없어요. 위에서 성분표를 한 번 찍어 보세요.'));
 }
