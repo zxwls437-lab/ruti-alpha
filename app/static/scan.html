@@ -312,14 +312,17 @@ function showIdentity(state, r = {}){
   card.classList.toggle('loading', state === 'loading');
   if (state === 'loading') {
     card.replaceChildren(el('span', {class: 'p-art'}, RUTI.art.product({name: ''}, {size: 56, photo: false})),
-      el('div', {class: 'id-body'}, el('span', {class: 'id-kicker'}, '사진 확인 중'), el('span', {class: 'id-name'}, '어떤 제품인지 보고 있어요…')));
-    card.classList.remove('hidden'); return;
+      el('div', {class: 'id-body'}, el('span', {class: 'id-kicker'}, '사진 확인 중'), el('span', {class: 'id-name', id: 'idWait'}, '어떤 제품인지 보고 있어요…')));
+    card.classList.remove('hidden');
+    // 성분 글자를 못 읽으면 이름으로 전성분을 찾아오느라 조금 더 걸린다 → 기다리는 이유를 알려 준다
+    setTimeout(() => { const w = document.getElementById('idWait'); if (w) w.textContent = '전성분을 찾아오고 있어요…'; }, 4000);
+    return;
   }
   const name = r.name || '', brand = r.brand || '';
   if (!name) { card.classList.add('hidden'); return; }
   const kids = [el('span', {class: 'id-kicker'}, '이 제품이에요'), el('span', {class: 'id-name'}, name)];
   if (state === 'need_back') {
-    kids.push(el('span', {class: 'id-state'}, '아직 전성분이 없어요 · 뒷면을 찍으면 바로 분석해요'),
+    kids.push(el('span', {class: 'id-state'}, r.searched ? '공식 페이지에서도 전성분을 못 찾았어요 · 뒷면 성분표를 가까이 찍어 주세요' : '아직 전성분이 없어요 · 뒷면을 찍으면 바로 분석해요'),
       el('div', {class: 'id-actions'}, el('button', {type: 'button', onclick: () => $('flipBtn').click()}, '뒷면 찍기'),
         el('button', {type: 'button', class: 'ghost', onclick: () => { $('photoMore').classList.remove('hidden'); $('photoForm').product_name.focus(); }}, '이름 고치기')));
   } else {
@@ -340,7 +343,7 @@ function showFrontNotFound(r){
   hideCards();
   $('frontTitle').textContent = r.title ? `'${r.title}' 앞면을 확인했어요` : '제품 앞면을 확인했어요';
   if (r.title) $('photoForm').product_name.value = r.title;
-  showIdentity('need_back', {name: r.title});
+  showIdentity('need_back', {name: r.title, searched: r.searched});
   if (r.title) $('photoMore').classList.add('hidden');  // 위쪽 '분석하기'는 앞면 사진엔 소용없어서 숨긴다 (이름 고치기로 다시 열 수 있음)
   $('frontCard').classList.remove('hidden'); if (!r.title) $('frontCard').scrollIntoView({behavior: 'smooth'});
 }
@@ -356,7 +359,7 @@ function showResult(r){
   showIdentity(r.product_name ? 'found' : 'off', {name: r.product_name});
   $('photoForm').product_name.value = '';  // 다음 사진에 이전 제품 이름이 따라가지 않게
   const fromDb = r.mode === 'front_found' && r.from_database;
-  $('fromDb').textContent = fromDb && r.from_database.source_url ? '📦 브랜드 공식 홈페이지에 공개된 전성분이에요. 해외 판매용 기준이라 국내 포장과 조금 다를 수 있으니 뒷면도 확인해 주세요.'
+  $('fromDb').textContent = fromDb && r.from_database.source_url ? '📦 브랜드 공식 페이지에 공개된 전성분을 RUTI가 찾아왔어요. 판매 나라·시기에 따라 포장과 조금 다를 수 있어요.'
     : fromDb ? `📦 앞면 사진으로 찾은 전성분이에요 (사용자 ${r.from_database.confirmations}명이 확인한 정보). 실제 포장과 다를 수 있으니 뒷면도 확인해 주세요.`
     : r.first_finder ? '🏅 축하해요! 이 제품을 RUTI에 처음 등록했어요. \'첫 등록자\' 배지와 아바타 점수 +15를 받았어요. 다음 분들은 앞면만 찍어도 바로 분석할 수 있어요.'
     : r.shared ? '✅ 이 제품의 전성분을 RUTI에 저장했어요. 다음 분들은 앞면만 찍어도 바로 분석할 수 있어요.' : '';
@@ -545,15 +548,25 @@ function productSheet(p){
     el('p', {class: 'muted', style: 'margin:0 0 10px'}, p.source === 'mfds' ? (p.brand ? '식약처 신고 회사: ' + p.brand : '')
       : p.source === 'shop' ? [p.brand, p.category, p.price ? '최저 ' + p.price.toLocaleString() + '원' : ''].filter(Boolean).join(' · ') : (p.brand || '')),
     p.functions ? el('p', {style: 'margin:0 0 6px'}, '✨ ' + p.functions) : '',
-    p.ingredients.length && p.source_url ? el('p', {class: 'muted', style: 'margin:0 0 10px;font-size:13px'}, `브랜드 공식 홈페이지의 전성분 ${p.ingredients.length}개 (해외 판매용 기준) · `,
+    p.ingredients.length && p.source_url ? el('p', {class: 'muted', style: 'margin:0 0 10px;font-size:13px'}, `브랜드 공식 페이지의 전성분 ${p.ingredients.length}개 · `,
       el('a', {href: p.source_url, target: '_blank', rel: 'noopener noreferrer'}, '출처 보기'))
     : p.ingredients.length ? el('p', {class: 'muted', style: 'margin:0 0 10px;font-size:13px'}, `전성분 ${p.ingredients.length}개가 등록돼 있어요`)
-      : el('p', {class: 'muted', style: 'margin:0 0 10px;font-size:13px'}, '아직 전성분이 없어요. 뒷면을 찍으면 내 피부에 맞는지 볼 수 있어요.'),
+      : el('p', {class: 'muted', style: 'margin:0 0 10px;font-size:13px'}, '아직 전성분이 없어요. RUTI가 공식 페이지에서 찾아오거나, 뒷면을 찍으면 바로 볼 수 있어요.'),
     el('button', {type: 'button', class: 'sheet-save', onclick: () => RUTI.usage.open({name: p.name, brand: p.brand, usage: p.usage, functions: p.functions})}, '▶ 사용법 보기'),
     el('button', {type: 'button', class: 'sheet-save', style: 'background:var(--card);color:var(--brand);border:1px solid var(--brand)', onclick: () => RUTI.openShop(p)}, '🛒 구매처 보기'),
     p.ingredients.length ? el('button', {type: 'button', class: 'sheet-save', style: 'background:var(--card);color:var(--brand);border:1px solid var(--brand)', onclick: async () => {
       s.close(); await run('/scan/text', {text: p.ingredients.join(', '), product_name: [p.brand, p.name].filter(Boolean).join(' ')}, $('findForm').querySelector('button'));
-    }}, '내 피부에 맞는지 보기') : el('button', {type: 'button', class: 'sheet-save', style: 'background:var(--card);color:var(--brand);border:1px solid var(--brand)', onclick: () => {
+    }}, '내 피부에 맞는지 보기') : el('button', {type: 'button', class: 'sheet-save', onclick: async e => {
+      // 이름만으로 전성분 찾아오기 (RUTI에 있으면 그것, 없으면 브랜드 공식 페이지에서 확인해 가져옴)
+      const b = e.currentTarget, nm = p.source === 'mfds' || !p.brand || p.name.includes(p.brand) ? p.name : p.brand + ' ' + p.name;
+      b.disabled = true; b.textContent = '찾아오는 중… (10초쯤)';
+      try {
+        const f = await api('/products/lookup', {method: 'POST', body: {brand: p.source === 'mfds' ? '' : (p.brand || ''), name: p.name}});
+        if (f.found) { s.close(); await run('/scan/text', {text: f.ingredients.join(', '), product_name: nm}, $('findForm').querySelector('button')); return; }
+        b.textContent = '못 찾았어요 · 뒷면을 찍어 주세요';
+      } catch (err) { b.disabled = false; b.textContent = '다시 찾아오기'; RUTI.toast && RUTI.toast(err.message); }
+    }}, '🔎 RUTI가 전성분 찾아오기'),
+    p.ingredients.length ? '' : el('button', {type: 'button', class: 'sheet-save', style: 'background:var(--card);color:var(--brand);border:1px solid var(--brand)', onclick: () => {
       // 제품 이름을 같이 보내야 찍은 전성분이 이 제품으로 등록돼 다음 사람이 이름으로 찾을 수 있다
       s.close(); $('photoForm').product_name.value = p.source === 'mfds' || !p.brand || p.name.includes(p.brand) ? p.name : p.brand + ' ' + p.name;
       RUTI.camera.open(data => usePhoto(data, true));

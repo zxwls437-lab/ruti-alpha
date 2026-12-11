@@ -155,3 +155,9 @@
 - `product_ingredient_lists.source_url` 열 추가. 화면: 제품 찾기 시트에 '브랜드 공식 홈페이지의 전성분 (해외 판매용 기준) · 출처 보기',
   앞면 사진으로 찾았을 때도 같은 안내. 사용자가 뒷면을 찍어 같은 목록이 오면 확인 수가 올라감
 - 추가하려면 json에 항목을 넣고 배포 (brand_ko/name_ko/brand_en/name_en/source_url/ingredients)
+- 2026-12-11 **이름으로 전성분 찾아오기** (`app/lookup.py`): 사진에서 성분 글자를 못 읽었거나 RUTI에 없는 제품이면, 제품 이름으로
+  OpenAI 웹 검색(Responses API `web_search`) → 찾은 주소를 서버가 직접 열어 성분의 85% 이상이 실제로 적혀 있을 때만 저장(지어낸 목록 차단).
+  화해·글로우픽·올리브영·쿠팡·성분 분석 사이트·블로그는 출처로 안 받음. 내부망 주소 차단(https만, 리다이렉트도 검사).
+  1인 하루 15회(`RUTI_LOOKUP_PER_DAY`), 못 찾은 제품은 하루 동안 다시 안 찾음, 비용은 '상담 비용'에 purpose=lookup으로 기록(검색 1회 약 $0.025 추정, `RUTI_LOOKUP_SEARCH_USD`).
+  끄기: `RUTI_LOOKUP_ENABLED=0`. 화면: 제품 시트 '🔎 RUTI가 전성분 찾아오기', 사진 분석은 자동. `POST /products/lookup`
+  실제 시험(12/11): 라운드랩 독도 토너·코스알엑스 프로폴리스 토너 성공 / 스킨푸드·닥터지·에스트라·토리든(국내 이름)은 못 찾음

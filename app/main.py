@@ -502,6 +502,22 @@ def find_products(q: str, limit: int = 20, _user: User = Depends(current_user), 
     return {"products": out[:limit], "shop": shop_items, "shop_enabled": shop.enabled()}
 
 
+class LookupIn(BaseModel):
+    brand: str = Field(default="", max_length=150)
+    name: str = Field(min_length=2, max_length=200)
+
+
+@app.post("/products/lookup", tags=["제품"])
+def lookup_product(payload: LookupIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """제품 이름만으로 전성분 찾아오기: RUTI에 있으면 그것, 없으면 브랜드 공식 페이지에서 찾아 확인한 뒤 저장."""
+    from .lookup import find_online
+    from .scan import find_ingredient_list
+    row = find_ingredient_list(db, payload.brand, payload.name) or find_online(db, user, payload.brand, payload.name)
+    if not row:
+        return {"found": False}
+    return {"found": True, "brand": row.brand, "name": row.name, "ingredients": json.loads(row.ingredients), "source_url": row.source_url or ""}
+
+
 @app.get("/products/{product_id}", tags=["제품"])
 def get_product(product_id: int, _user: User = Depends(current_user), db: Session = Depends(get_db)):
     item = db.get(Product, product_id)

@@ -579,6 +579,9 @@ def scan_image(payload: ImageScanIn, user: User = Depends(current_user), db: Ses
     retake_back = bool(payload.product_name.strip())  # '앞면 확인' 카드에서 뒷면 찍기로 온 사진 (제품명이 이미 채워져 있음)
     if not has_list and retake_back:
         found = find_ingredient_list(db, ocr.brand, payload.product_name)
+        if not found:  # 성분 글자는 못 읽었지만 제품 이름은 안다 → 공식 페이지에서 찾아온다
+            from .lookup import find_online
+            found = find_online(db, user, ocr.brand, payload.product_name)
         if not found:
             log.info("scan_image back retake unreadable user=%s side=%s", user.id, ocr.side)
             raise HTTPException(422, "전성분 글자를 읽지 못했어요. 뒷면의 '전성분' 부분이 화면에 꽉 차도록 가까이, 흔들리지 않게 다시 찍어 주세요.")
@@ -586,9 +589,14 @@ def scan_image(payload: ImageScanIn, user: User = Depends(current_user), db: Ses
     if not has_list and (ocr.side == "front" or ocr.brand or ocr.product_name or retake_back):
         title = " ".join(x for x in (ocr.brand, ocr.product_name) if x)
         found = find_ingredient_list(db, ocr.brand, ocr.product_name or payload.product_name) if (ocr.product_name or payload.product_name) else None
+        if not found and (ocr.product_name or payload.product_name):  # RUTI에 없으면 이름으로 공식 페이지에서 찾아온다
+            from .lookup import find_online
+            found = find_online(db, user, ocr.brand, ocr.product_name or payload.product_name)
         if not found:
             log.info("scan_image front not_found user=%s", user.id)
-            return {"mode": "front_not_found", "brand": ocr.brand, "product_name": ocr.product_name, "title": title}
+            from .lookup import enabled as lookup_enabled
+            return {"mode": "front_not_found", "brand": ocr.brand, "product_name": ocr.product_name, "title": title,
+                    "searched": bool(ocr.product_name or payload.product_name) and lookup_enabled()}
         names = json.loads(found.ingredients)
         result = analyze(db, names, _memories(db, user))
         result.update(mode="front_found", readability="clear",

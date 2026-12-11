@@ -6,6 +6,7 @@ os.environ.pop("OPENAI_API_KEY", None)
 os.environ["RUTI_LLM_COOLDOWN_SECONDS"] = "0"
 os.environ["RUTI_SIGNUP_RATE_PER_HOUR"] = "1000"
 os.environ.setdefault("RUTI_LOAD_OFFICIAL_LISTS", "0")  # 공식 전성분은 test_official에서만 직접 넣는다
+os.environ.setdefault("RUTI_LOOKUP_ENABLED", "0")  # 인터넷에서 전성분 찾아오기는 test_lookup에서만 켠다
 
 import pytest
 from fastapi.testclient import TestClient
