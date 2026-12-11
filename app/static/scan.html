@@ -504,7 +504,11 @@ function productSheet(p){
     el('button', {type: 'button', class: 'sheet-save', style: 'background:var(--card);color:var(--brand);border:1px solid var(--brand)', onclick: () => RUTI.openShop(p)}, '🛒 구매처 보기'),
     p.ingredients.length ? el('button', {type: 'button', class: 'sheet-save', style: 'background:var(--card);color:var(--brand);border:1px solid var(--brand)', onclick: async () => {
       s.close(); await run('/scan/text', {text: p.ingredients.join(', '), product_name: [p.brand, p.name].filter(Boolean).join(' ')}, $('findForm').querySelector('button'));
-    }}, '내 피부에 맞는지 보기') : el('button', {type: 'button', class: 'sheet-save', style: 'background:var(--card);color:var(--brand);border:1px solid var(--brand)', onclick: () => { s.close(); $('file').click(); }}, '뒷면 찍기'),
+    }}, '내 피부에 맞는지 보기') : el('button', {type: 'button', class: 'sheet-save', style: 'background:var(--card);color:var(--brand);border:1px solid var(--brand)', onclick: () => {
+      // 제품 이름을 같이 보내야 찍은 전성분이 이 제품으로 등록돼 다음 사람이 이름으로 찾을 수 있다
+      s.close(); $('photoForm').product_name.value = p.source === 'mfds' || !p.brand || p.name.includes(p.brand) ? p.name : p.brand + ' ' + p.name;
+      RUTI.camera.open(data => usePhoto(data, true));
+    }}, '뒷면 찍어서 첫 등록하기'),
     el('button', {type: 'button', class: 'sk-redo', onclick: () => s.close()}, '닫기'));
 }
 $('shareBtn').addEventListener('click', () => {
