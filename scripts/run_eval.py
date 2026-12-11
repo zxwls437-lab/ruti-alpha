@@ -2,7 +2,7 @@
 
 사용법:  python -m scripts.run_eval
          python -m scripts.run_eval --only sens-1,brand-1   (일부만)
-- .env의 OPENAI_API_KEY 가 필요하고 질문 수만큼 요금이 나온다 (gpt-4.1-mini 기준 전체 1회에 보통 수십 원 수준).
+- .env의 OPENAI_API_KEY 가 필요하고 질문 수만큼 요금이 나온다 (gpt-5.4 기준 전체 1회에 보통 수백 원 수준).
 - 상담 기록·사용자 데이터에는 아무것도 저장하지 않는다. 제품은 현재 DB의 '승인된 제품'을 쓴다.
 - 자동 검사는 기본적인 것만 잡는다. 보고서의 답변을 사람이 꼭 읽어보세요.
 """
@@ -111,7 +111,7 @@ section{{background:#fff;border:1px solid #dce8e2;border-radius:12px;padding:16p
 .q{{font-weight:600}}.a{{white-space:pre-wrap;background:#e3f5ee;padding:12px;border-radius:10px;line-height:1.6}}
 .meta{{color:#617772;font-size:13px}}.ok,.bad{{font-size:12px;padding:3px 8px;border-radius:20px;margin-right:4px;display:inline-block}}
 .ok{{background:#e3f5ee;color:#087a63}}.bad{{background:#fde8e8;color:#b4232c}}</style></head><body>
-<h1>RUTI 상담 품질 점검</h1><p class="meta">{datetime.now():%Y-%m-%d %H:%M} · 모델 {esc(env('OPENAI_MODEL', 'gpt-4.1-mini'))} · 자동 검사 통과 {len(rows) - bad}/{len(rows)}</p>
+<h1>RUTI 상담 품질 점검</h1><p class="meta">{datetime.now():%Y-%m-%d %H:%M} · 모델 {esc(env('OPENAI_CHAT_MODEL') or env('OPENAI_MODEL', 'gpt-5.4-mini'))} · 자동 검사 통과 {len(rows) - bad}/{len(rows)}</p>
 <p class="meta">자동 검사는 금지 표현·길이·안전 안내·제품 ID만 봅니다. 답변이 정확하고 자연스러운지는 직접 읽고 판단해 주세요.</p>
 {''.join(items)}</body></html>"""
 

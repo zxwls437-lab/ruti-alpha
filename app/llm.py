@@ -47,12 +47,13 @@ def providers(purpose: str = "") -> list[Provider]:
     out = []
     key = env("OPENAI_API_KEY")
     if key:
-        model = env("OPENAI_MODEL", "gpt-4.1-mini")
-        price_in, price_out = _float("OPENAI_PRICE_INPUT_PER_M", 0.40), _float("OPENAI_PRICE_OUTPUT_PER_M", 1.60)
+        # gpt-4.1·gpt-4.1-mini는 2027-01-14 종료 예정이라 2026-12-11에 바꿈 (사진 읽기 시험: 정답 16개 중 16개, 흐린 사진은 '일부만 읽힘'으로 표시)
+        model = env("OPENAI_MODEL", "gpt-5.4-mini")
+        price_in, price_out = _float("OPENAI_PRICE_INPUT_PER_M", 0.75), _float("OPENAI_PRICE_OUTPUT_PER_M", 4.50)
         if purpose == "chat" and env("OPENAI_CHAT_MODEL"):
             # 상담만 더 큰 모델로 (상황을 더 잘 읽음). 성분 분석·사진은 그대로 저렴한 모델
             model = env("OPENAI_CHAT_MODEL")
-            price_in, price_out = _float("OPENAI_CHAT_PRICE_INPUT_PER_M", 2.0), _float("OPENAI_CHAT_PRICE_OUTPUT_PER_M", 8.0)
+            price_in, price_out = _float("OPENAI_CHAT_PRICE_INPUT_PER_M", 2.5), _float("OPENAI_CHAT_PRICE_OUTPUT_PER_M", 15.0)
         out.append(Provider("primary", env("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/"), key, model,
                             env("OPENAI_VISION_MODEL") or model, price_in, price_out))
     fb_key, fb_url, fb_model = env("LLM_FALLBACK_API_KEY"), env("LLM_FALLBACK_BASE_URL"), env("LLM_FALLBACK_MODEL")
