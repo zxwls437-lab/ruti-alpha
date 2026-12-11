@@ -42,6 +42,22 @@
 .notice{font-size:13px;color:var(--muted);background:var(--bg);padding:10px 12px;border-radius:10px;margin-top:10px}
 .tipgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.tip{background:var(--soft);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:2px;font-size:12.5px;color:var(--muted)}
 .tip b{color:var(--text);font-size:14px}.tip-ic{font-size:20px}
+.id-card{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--card);border:1px solid var(--line);animation:idIn .25s ease-out}
+.id-card .p-art{width:56px;height:64px;border-radius:12px;flex:none;overflow:hidden}
+.id-card .p-photo{width:100%;height:100%;object-fit:cover}
+.id-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left}
+.id-kicker{font-size:12px;color:var(--muted)}
+.id-name{font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.id-state{font-size:12.5px;color:var(--brand)}
+.id-actions{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.id-actions button{padding:8px 12px;font-size:13px;min-height:36px}
+.id-card.loading .id-name{color:var(--muted);font-weight:500}
+.hero .id-card{color:var(--text)}
+.hero .id-card button:not(.linkish){background:var(--brand);color:#fff}
+.hero .id-card button.ghost:not(.linkish){background:transparent;color:var(--brand);border:1px solid var(--brand)}
+.hero .id-card .linkish{color:var(--brand);text-decoration:none;min-height:28px}
+@keyframes idIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.id-card{animation:none}}
 .find-row{display:flex;align-items:center;gap:10px}.find-row .p-art{width:42px;height:48px;border-radius:10px}.find-row .hist-name{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;line-height:1.35;text-align:left}
 .sheet-art{display:flex;justify-content:center;margin:4px 0 6px}.sheet-art .p-art{width:120px;height:136px}
 @media (min-width:900px){
@@ -135,6 +151,7 @@
           <span class="shoot-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 9h8M8 12h8M8 15h5"/></svg><i class="sc-beam"></i></span>
           <span id="dropText"><b class="shoot-title">성분표 찍기</b><span class="shoot-sub">뒷면을 비추면 알아서 찍어요</span></span>
           <span class="sc-go" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></label>
+        <div class="id-card hidden" id="idCard" role="status" aria-live="polite"></div>
         <div class="hidden stack" id="photoMore">
           <input name="product_name" placeholder="제품 이름 (선택)" maxlength="200">
           <button id="photoBtn" disabled>분석하기</button>
@@ -288,9 +305,32 @@ function itemView(it){
       ...tags.map(([c, t]) => el('span', {class: 't ' + c}, t))),
     detail);
 }
+// 사진을 찍으면 '이게 무슨 제품인지'를 사진 바로 밑에 먼저 보여 준다 (아래 결과 카드까지 내려가지 않아도 되게)
+function showIdentity(state, r = {}){
+  const card = $('idCard');
+  if (state === 'off') { card.classList.add('hidden'); card.classList.remove('loading'); return; }
+  card.classList.toggle('loading', state === 'loading');
+  if (state === 'loading') {
+    card.replaceChildren(el('span', {class: 'p-art'}, RUTI.art.product({name: ''}, {size: 56, photo: false})),
+      el('div', {class: 'id-body'}, el('span', {class: 'id-kicker'}, '사진 확인 중'), el('span', {class: 'id-name'}, '어떤 제품인지 보고 있어요…')));
+    card.classList.remove('hidden'); return;
+  }
+  const name = r.name || '', brand = r.brand || '';
+  if (!name) { card.classList.add('hidden'); return; }
+  const kids = [el('span', {class: 'id-kicker'}, '이 제품이에요'), el('span', {class: 'id-name'}, name)];
+  if (state === 'need_back') {
+    kids.push(el('span', {class: 'id-state'}, '아직 전성분이 없어요 · 뒷면을 찍으면 바로 분석해요'),
+      el('div', {class: 'id-actions'}, el('button', {type: 'button', onclick: () => $('flipBtn').click()}, '뒷면 찍기'),
+        el('button', {type: 'button', class: 'ghost', onclick: () => { $('photoMore').classList.remove('hidden'); $('photoForm').product_name.focus(); }}, '이름 고치기')));
+  } else {
+    kids.push(el('button', {type: 'button', class: 'linkish id-state', style: 'text-align:left;padding:0', onclick: () => $('resultCard').scrollIntoView({behavior: 'smooth'})}, '내 피부 판정 보기 ↓'));
+  }
+  card.replaceChildren(RUTI.art.product({name, brand}, {size: 56}), el('div', {class: 'id-body'}, ...kids));
+  card.classList.remove('hidden');
+}
 function hideCards(){ for (const id of ['pickCard', 'frontCard', 'resultCard']) $(id).classList.add('hidden'); }
 function showPicker(r){
-  hideCards();
+  hideCards(); showIdentity('off');
   $('pickList').replaceChildren(...r.products.map((p, i) => el('button', {type: 'button', class: 'ghost', onclick: () => {
     run('/scan/image', {image: imageData, product_name: '', selected: i}, $('photoBtn'));
   }}, p.title || `제품 ${i + 1}`)));
@@ -300,7 +340,9 @@ function showFrontNotFound(r){
   hideCards();
   $('frontTitle').textContent = r.title ? `'${r.title}' 앞면을 확인했어요` : '제품 앞면을 확인했어요';
   if (r.title) $('photoForm').product_name.value = r.title;
-  $('frontCard').classList.remove('hidden'); $('frontCard').scrollIntoView({behavior: 'smooth'});
+  showIdentity('need_back', {name: r.title});
+  if (r.title) $('photoMore').classList.add('hidden');  // 위쪽 '분석하기'는 앞면 사진엔 소용없어서 숨긴다 (이름 고치기로 다시 열 수 있음)
+  $('frontCard').classList.remove('hidden'); if (!r.title) $('frontCard').scrollIntoView({behavior: 'smooth'});
 }
 $('flipBtn').addEventListener('click', () => $('file').click());
 $('flipAlbum').addEventListener('click', () => $('album').click());
@@ -311,6 +353,7 @@ function showResult(r){
   if (!r.items || !r.summary) { $('err').textContent = '분석 결과를 표시하지 못했어요. Ctrl+F5로 새로고침한 뒤 다시 시도해 주세요.'; return; }
   hideCards();
   current = r;
+  showIdentity(r.product_name ? 'found' : 'off', {name: r.product_name});
   $('photoForm').product_name.value = '';  // 다음 사진에 이전 제품 이름이 따라가지 않게
   const fromDb = r.mode === 'front_found' && r.from_database;
   $('fromDb').textContent = fromDb && r.from_database.source_url ? '📦 브랜드 공식 홈페이지에 공개된 전성분이에요. 해외 판매용 기준이라 국내 포장과 조금 다를 수 있으니 뒷면도 확인해 주세요.'
@@ -440,8 +483,11 @@ $('reviewForm').addEventListener('submit', async e => {
 
 async function run(path, body, btn){
   $('err').textContent = ''; btn.disabled = true; const label = btn.textContent; btn.textContent = '분석 중…';
+  const flipping = !$('frontCard').classList.contains('hidden');
+  if (path === '/scan/image' && !flipping) showIdentity('loading');
   try { showResult(await api(path, {method: 'POST', body})); loadHistory(); }
   catch (e) {
+    if (path === '/scan/image' && !flipping) showIdentity('off');
     if (e.status === 401) return location.reload();
     if (e.status === 422 && path === '/scan/image') return photoHelp(e.message);
     $('err').textContent = e.message; $('err').scrollIntoView({block: 'center', behavior: 'smooth'});
