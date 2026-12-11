@@ -559,7 +559,7 @@ function productSheet(p){
     }}, '내 피부에 맞는지 보기') : el('button', {type: 'button', class: 'sheet-save', onclick: async e => {
       // 이름만으로 전성분 찾아오기 (RUTI에 있으면 그것, 없으면 브랜드 공식 페이지에서 확인해 가져옴)
       const b = e.currentTarget, nm = p.source === 'mfds' || !p.brand || p.name.includes(p.brand) ? p.name : p.brand + ' ' + p.name;
-      b.disabled = true; b.textContent = '찾아오는 중… (10초쯤)';
+      b.disabled = true; b.textContent = '공식 사이트에서 찾는 중… (최대 30초)';
       try {
         const f = await api('/products/lookup', {method: 'POST', body: {brand: p.source === 'mfds' ? '' : (p.brand || ''), name: p.name}});
         if (f.found) { s.close(); await run('/scan/text', {text: f.ingredients.join(', '), product_name: nm}, $('findForm').querySelector('button')); return; }
