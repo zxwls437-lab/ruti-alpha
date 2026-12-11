@@ -1,4 +1,5 @@
 """RUTI API 서버: 회원/로그인, 사용자 기억, 제품 승인 워크플로, AI 상담, 화면(대시보드·상담·관리자)."""
+import logging
 import json
 import re
 from contextlib import asynccontextmanager
@@ -51,6 +52,13 @@ def bootstrap_admin() -> None:
 async def lifespan(_app: FastAPI):
     init_db()
     bootstrap_admin()
+    from .official import load_official_lists  # noqa: PLC0415
+    try:  # 공식 홈페이지 전성분이 못 들어가도 서버는 켜져야 한다
+        if env("RUTI_LOAD_OFFICIAL_LISTS", "1") != "0":
+            with SessionLocal() as db:
+                load_official_lists(db)
+    except Exception:  # noqa: BLE001
+        logging.getLogger("ruti.official").exception("official lists load failed")
     from . import names  # noqa: PLC0415
     names.fill_in_background(SessionLocal)
     yield
@@ -482,11 +490,11 @@ def find_products(q: str, limit: int = 20, _user: User = Depends(current_user), 
             used.add(lst.id)
         out.append({"id": p.id, "name": p.display_name or p.name, "brand": p.brand, "source": p.source,
                     "functions": _desc_line(p.description, "기능:"), "usage": _desc_line(p.description, "사용법:"),
-                    "ingredients": json.loads(lst.ingredients) if lst else []})
+                    "ingredients": json.loads(lst.ingredients) if lst else [], "source_url": lst.source_url if lst else ""})
     for lst in lists:
         if lst.id not in used:
-            out.append({"id": None, "name": lst.name, "brand": lst.brand, "source": "shared", "functions": "", "usage": "",
-                        "ingredients": json.loads(lst.ingredients)})
+            out.append({"id": None, "name": lst.name, "brand": lst.brand, "source": "official" if lst.source_url else "shared",
+                        "functions": "", "usage": "", "ingredients": json.loads(lst.ingredients), "source_url": lst.source_url})
     # 우리 DB에 없는 일반 화장품: 네이버 쇼핑 검색 (키가 있을 때만, 이미 찾은 제품과 겹치면 뺀다)
     from . import shop
     have = {re.sub(r"\s+", "", (o["name"] or "").lower()) for o in out}

@@ -592,7 +592,8 @@ def scan_image(payload: ImageScanIn, user: User = Depends(current_user), db: Ses
         names = json.loads(found.ingredients)
         result = analyze(db, names, _memories(db, user))
         result.update(mode="front_found", readability="clear",
-                      from_database={"brand": found.brand, "name": found.name, "confirmations": found.confirmations})
+                      from_database={"brand": found.brand, "name": found.name, "confirmations": found.confirmations,
+                                     "source_url": found.source_url or ""})
         log.info("scan_image front found user=%s list=%s", user.id, found.id)
         return _save(db, user, "image", f"{found.brand} {found.name}".strip(), result)
 

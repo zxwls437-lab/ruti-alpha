@@ -219,6 +219,7 @@ class ProductIngredientList(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     first_finder: Mapped[bool] = mapped_column(Boolean, default=False)  # 이 제품을 RUTI에 처음 등록한 목록(사진으로)이면 True → 배지
+    source_url: Mapped[str] = mapped_column(String(500), default="")  # 운영자가 브랜드 공식 홈페이지에서 옮긴 목록이면 그 주소
 
 
 class Review(Base):
