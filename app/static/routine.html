@@ -33,7 +33,7 @@ button.small{min-height:36px;padding:4px 12px;font-size:13px}
 .empty{text-align:center;padding:10px 0}
 .linkish{background:none;color:var(--brand);padding:4px 0;min-height:36px;font-weight:600;font-size:13.5px}.empty p{color:var(--muted);margin:0 0 10px}
 .ex-row{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:10px 12px;margin:6px 0;color:var(--text);min-height:44px}.ex-row span{font-size:12.5px;color:var(--muted)}
-.noing{display:block;font-size:12px;color:#8A5A00;text-decoration:none;margin-top:2px}
+.noing{display:block;font-size:12px;color:var(--muted);text-decoration:none;margin-top:2px}
 .remind-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.remind-row label{display:flex;gap:8px;align-items:center;font-weight:600;min-height:44px;white-space:nowrap;flex:1}.remind-row input[type=checkbox]{width:22px;height:22px;flex:0 0 22px;margin:0}.remind-row input[type=time]{width:auto;min-width:120px}
 .moods button{padding:8px 4px;white-space:nowrap;font-size:12.5px}
 .ex-art{flex-direction:row!important;align-items:center!important;gap:10px!important}.ex-art .p-art{width:42px;height:48px;border-radius:10px}.ex-txt{display:flex;flex-direction:column;gap:2px;min-width:0}.ex-txt span{font-size:12.5px;color:var(--muted)}
@@ -54,7 +54,7 @@ button.small{min-height:36px;padding:4px 12px;font-size:13px}
 .vrow{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:8px 2px;background:none;border:0;border-bottom:1px solid var(--edge);border-radius:0;color:var(--text);text-align:left;font:inherit}
 .vrow:last-of-type{border-bottom:0}.vrow .p-art{width:40px;height:46px;flex:0 0 40px;border-radius:10px}
 .vtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.vtxt b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vtxt span{font-size:12.5px;color:var(--muted)}
-.vtxt .noing{color:#8A5A00}.vgo{color:var(--muted);font-size:20px}
+.vtxt .noing{color:var(--muted)}.vgo{color:var(--muted);font-size:20px}
 .vmore{width:100%;margin-top:6px;background:var(--fill);color:var(--sub);min-height:44px;font-weight:600}
 .vempty{margin:12px 0 2px;color:var(--muted);font-size:14px;line-height:1.6}
 input.switch{appearance:none;-webkit-appearance:none;width:46px!important;height:28px!important;flex:0 0 46px!important;border-radius:14px;background:var(--line);position:relative;cursor:pointer;transition:background .2s;border:0;padding:0}
@@ -204,7 +204,7 @@ function render(){
   $('vanity').replaceChildren(...(data.items.length ? [...shown.map(i => el('button', {type: 'button', class: 'vrow', onclick: () => editItem(i.id)},
     RUTI.art.product({name: i.product_name, step: i.step}, {size: 34}),
     el('span', {class: 'vtxt'}, el('b', {}, i.product_name), el('span', {}, `${i.step_label} · ${i.slots.map(x => x === 'am' ? '아침' : '저녁').join('·') || '안 씀'}`),
-      i.no_ingredients ? el('span', {class: 'noing'}, '성분 정보 없음 · 뒷면을 찍으면 궁합까지 봐요') : null),
+      i.no_ingredients ? el('span', {class: 'noing'}, '뒷면을 찍으면 성분 궁합까지 봐 드려요') : null),
     el('span', {class: 'vgo', 'aria-hidden': 'true'}, '›'))),
     data.items.length > 3 ? el('button', {type: 'button', class: 'vmore', onclick: () => { $('vanity').dataset.all = showAll ? '' : '1'; render(); }}, showAll ? '접기' : `전체 보기 (${data.items.length})`) : null].filter(Boolean)
     : [el('p', {class: 'vempty'}, '아직 담은 제품이 없어요. 쓰는 제품을 담으면 아침·저녁 루틴이 자동으로 만들어져요.')]));

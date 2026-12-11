@@ -135,7 +135,7 @@
       <span class="muted av-hint hidden" id="avHint"></span>
     </section>
 
-    <section id="recentBox" class="hidden"><h2 class="sec-h"><small>성분표로 확인한</small>최근 분석한 제품</h2><div class="rec-row" id="recent"></div></section>
+    <section id="recentBox" class="hidden"><h2 class="sec-h"><small>성분표로 확인한</small>최근 분석한 제품</h2><div class="sc-list" id="recent"></div></section>
 
     <!-- 홈을 단순하게: 팁·최근 분석·커뮤니티는 각자 탭에 있어서 홈에서는 숨김 (시작하기 체크에만 씀) -->
     <div hidden><p id="tip"></p><span id="tipKind"></span><div id="posts"></div></div>
@@ -232,6 +232,8 @@ function renderStarter(){
     ['vanity', '쓰는 제품 담기', '이름만 적어도 내 루틴이 돼요', '/routine']];
   const done = steps.filter(([k]) => started[k]).length;
   $('starter').classList.toggle('hidden', done === steps.length);
+  // 처음 온 사람에게는 '다음에 할 일'이 계절 카드보다 먼저 보이게 (첫 분석까지 가는 길이 가장 중요)
+  if (done < steps.length) $('week').after($('starter'));
   $('starterCount').textContent = `${done} / ${steps.length}`;
   $('starterBar').style.width = `${done / steps.length * 100}%`;
   $('starterSteps').replaceChildren(...steps.map(([k, t, sub, go], i) => {
@@ -399,14 +401,10 @@ async function loadSkin(){
 }
 $('skinBar').addEventListener('click', () => RUTI.skin.open(async () => { await loadSkin(); routine = await api('/routine/today'); renderRoutine(); loadAvatar(); }));
 async function loadRecent(){
-  const V = {good: ['green', '잘 맞아요'], check: ['orange', '확인 필요'], avoid: ['red', '주의']};
   const {scans} = await api('/scan/history?limit=3');
   started.scan = scans.length > 0; renderStarter();
   $('recentBox').classList.toggle('hidden', !scans.length);
-  $('recent').replaceChildren(...scans.slice(0, 4).map(s => el('a', {class: 'rc', href: '/scan'},
-    el('span', {class: 'rc-pic'}, V[s.level] ? el('span', {class: 't ' + V[s.level][0]}, V[s.level][1]) : null,
-      RUTI.art && RUTI.art.product ? RUTI.art.product({name: s.product_name || '', brand: s.brand || ''}, {size: 96}) : null),
-    el('b', {}, s.product_name || '이름 없는 제품'))));
+  $('recent').replaceChildren(...scans.slice(0, 3).map(s => RUTI.scanItem(s, () => { location.href = '/scan?scan=' + s.id; })));
 }
 async function loadPosts(){
   try {

@@ -41,6 +41,17 @@ const RUTI = {
     for (const c of children.flat()) if (c != null) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
     return e;
   },
+  // 최근 분석 한 줄 (분석 화면·오늘 화면 공용). 판정 이름은 실제 판정 문구와 같은 수준으로만 말한다
+  scanItem(s, onclick){
+    const V = {good: ['green', '잘 맞을 가능성'], check: ['orange', '확인 필요'], avoid: ['red', '맞지 않을 수 있음']}, el = RUTI.el;
+    const name = s.product_name || (s.preview && s.preview.length ? s.preview.join('·') + ' 등' : '이름 없는 제품');
+    const d = new Date(s.created_at);
+    return el('button', {type: 'button', class: 'sc-item', onclick},
+      RUTI.art && RUTI.art.product ? RUTI.art.product({name: s.product_name || '', brand: s.brand || ''}, {size: 44}) : el('span', {class: 'p-art'}),
+      el('span', {class: 'tx'}, el('b', {}, name),
+        el('small', {}, `${d.getMonth() + 1}월 ${d.getDate()}일 · ${s.source === 'text' ? '글자 입력' : '사진'} · 성분 ${(s.summary && s.summary.total) ?? 0}개`)),
+      V[s.level] ? el('span', {class: 't ' + V[s.level][0]}, V[s.level][1]) : null);
+  },
   // 선 아이콘 한 세트 (이모지 대신) — 글자 색을 따라가요
   ICO: {
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -151,6 +162,7 @@ const RUTI = {
     const wrap = RUTI.el('div', {class: 'pw-wrap'}); pw.before(wrap); wrap.append(pw, eye);
     const done = user => {
       form.reset(); setMode(false); pw.type = 'password'; eye.textContent = '보기';
+      window.scrollTo(0, 0);  // 긴 가입 양식을 내려 둔 채로 앱이 열리지 않게
       if (user && user.needs_consent && user.needs_consent.length) form.classList.add('hidden');
       RUTI.afterLogin(user, onReady);
     };

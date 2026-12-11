@@ -108,7 +108,8 @@
   }
   function banner(){
     if (location.pathname !== '/home' && location.pathname !== '/') return;
-    const anchor = document.querySelector('#app #week') || document.querySelector('#app .hello');
+    // 매일 할 일(오늘 할 일·피부 기록)을 먼저, 계절 가이드는 그 아래에
+    const anchor = document.querySelector('#app #sky') || document.querySelector('#app #week') || document.querySelector('#app .hello');
     if (!anchor || document.querySelector('.season-card') || store.get(HIDE_KEY)) return;
     if (!window.RUTI_SCENE) { const sc = R.el('script', {src: '/static/season-art.js'}); sc.onload = banner; document.head.append(sc); return; }
     const fxBox = R.el('div', {class: 'sz-cfx', 'aria-hidden': 'true'});
