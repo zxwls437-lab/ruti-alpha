@@ -36,7 +36,7 @@ def test_signup_login_logout(client):
     signup(client, "alice")
     assert client.post("/auth/signup", json=signup_body("alice")).status_code == 409
     assert client.post("/auth/login", json={"username": "alice", "password": "nope-nope"}).status_code == 401
-    token = client.post("/auth/login", json={"username": "ALICE", "password": "password123"}).json()["token"]
+    token = client.post("/auth/login", json={"username": "ALICE", "password": "skinCare-42x"}).json()["token"]
     h = {"Authorization": f"Bearer {token}"}
     me = client.get("/auth/me", headers=h).json()
     assert me["username"] == "alice" and me["name"] == "테스터" and me["is_admin"] is False and me["needs_consent"] == []
@@ -356,7 +356,7 @@ def test_admin_reset_password(client):
     r = client.post("/admin/users/forgetful1/reset-password", headers=admin).json()
     temp = r["temp_password"]
     assert client.get("/auth/me", headers=user).status_code == 401  # 기존 로그인은 끊김
-    assert client.post("/auth/login", json={"username": "forgetful1", "password": "password123"}).status_code == 401
+    assert client.post("/auth/login", json={"username": "forgetful1", "password": "skinCare-42x"}).status_code == 401
     assert client.post("/auth/login", json={"username": "forgetful1", "password": temp}).status_code == 200
     assert client.post("/admin/users/nobody/reset-password", headers=admin).status_code == 404
 
@@ -388,6 +388,18 @@ def test_error_log(client):
     assert client.get("/admin/errors", headers=signup(client, "plainerr1")).status_code == 403
     client.delete("/admin/errors", headers=admin)
     assert client.get("/admin/errors", headers=admin).json()["errors"] == []
+
+
+def test_head_requests_and_security_headers(client):
+    """서버 감시 도구의 HEAD 요청이 405가 아니라 200이고, 본문 없이 보안 헤더가 붙는다."""
+    for path in ("/", "/health", "/chat"):
+        r = client.head(path)
+        assert r.status_code == 200, path
+        assert r.content == b""
+    r = client.get("/chat", headers={"X-Forwarded-Proto": "https"})
+    assert "max-age=" in r.headers["Strict-Transport-Security"]
+    assert "frame-ancestors 'none'" in r.headers["Content-Security-Policy"]
+    assert client.head("/auth/signup").status_code == 405  # POST 전용 주소는 그대로
 
 
 def test_security_watch(client):

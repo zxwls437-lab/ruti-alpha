@@ -174,7 +174,7 @@ def record_key(item: dict) -> str:
     rid = pick(item, "id")
     if rid:
         return rid[:200]
-    return hashlib.sha1(json.dumps(item, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    return hashlib.sha1(json.dumps(item, sort_keys=True, ensure_ascii=False).encode(), usedforsecurity=False).hexdigest()
 
 
 def iter_pages(dataset: str, rows: int = 100, max_pages: int = 0) -> Iterator[tuple[int, int, list[dict]]]:

@@ -5,8 +5,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, func, or_, select
@@ -17,7 +18,8 @@ from .config import env, env_bool, env_int
 from .db import SessionLocal, get_db, init_db, utcnow
 from .models import (PRODUCT_APPROVED, PRODUCT_PENDING, PRODUCT_REJECTED, SOURCE_MANUAL, ChatMessage, Ingredient, LlmUsage, Memory, Product,
                      ProductIngredientList, User)
-from .security import bearer, create_session, current_user, hash_password, limiter, require_admin, revoke_session, verify_password
+from .security import (BodySizeLimit, bearer, blocklist, client_ip, create_session, current_user, hash_password, limiter, password_problem,
+                       require_admin, revoke_session, verify_password)
 from .status import STATUS
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -83,6 +85,9 @@ app.include_router(blocks.router)
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
+    ip = client_ip(request)
+    if blocklist.blocked(ip) and request.url.path != "/health":
+        return JSONResponse(status_code=403, content={"detail": "비정상적인 접근이 감지되어 잠시 차단됐어요. 잠시 후 다시 시도해 주세요."})
     try:
         response = await call_next(request)
     except Exception as e:  # 처리 못 한 오류: 기록하고 그대로 올려 보낸다 (기본 500 응답)
@@ -93,8 +98,10 @@ async def security_headers(request: Request, call_next):
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+    # 화면 스크립트는 그대로 두고, 다른 사이트에 끼워 넣기·플러그인·base 태그 바꿔치기·외부로 폼 보내기만 막는다
+    response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'")
     # 보안 감시: 흔한 해킹 탐색 주소(.env, wp-admin, .git 등)·관리자 주소 무단 접근·로그인 연속 실패를 기록
-    errors.watch(request, response.status_code)
+    errors.watch(request, response.status_code, ip)
     # 화면 파일은 항상 최신 버전을 확인하게 한다 (업데이트 후 옛 화면이 남아 오류 나는 것 방지)
     path = request.url.path
     if (path in ("/", "/home", "/routine", "/dev", "/chat", "/scan", "/community", "/mypage", "/admin") or path.startswith("/static/")) and not path.startswith("/static/icons/"):
@@ -102,8 +109,34 @@ async def security_headers(request: Request, call_next):
     return response
 
 
-def client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+class HeadAsGet:
+    """HEAD 요청을 GET처럼 처리하고 본문만 뺀다. 서버 감시 도구(UptimeRobot 등)가 HEAD로 확인할 때 405가 나서
+    '서버 다운'으로 잘못 알리는 것을 막는다."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] != "HEAD":
+            return await self.app(scope, receive, send)
+
+        async def send_without_body(message):
+            if message["type"] == "http.response.body":
+                message = {**message, "body": b""}
+            await send(message)
+
+        await self.app({**scope, "method": "GET"}, receive, send_without_body)
+
+
+app.add_middleware(HeadAsGet)
+app.add_middleware(BodySizeLimit)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_request: Request, exc: RequestValidationError):
+    """입력 오류 응답에 보낸 값(input)을 그대로 돌려주지 않는다: 비밀번호가 되돌아오거나 큰 요청이 그대로 메아리치는 것 방지."""
+    detail = [{k: v for k, v in e.items() if k in ("type", "loc", "msg")} for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": detail})
 
 
 # ---------- 요청/응답 모델 ----------
@@ -323,6 +356,8 @@ def signup(payload: SignupIn, request: Request, db: Session = Depends(get_db)):
     if not limiter.hit(f"signup:{client_ip(request)}", env_int("RUTI_SIGNUP_RATE_PER_HOUR", 10), 3600):
         raise HTTPException(429, "잠시 후 다시 시도해 주세요.")
     account.validate_signup_consents(payload.consents)
+    if problem := password_problem(payload.password, payload.username):
+        raise HTTPException(422, problem)
     if db.scalar(select(User).where(User.username == payload.username)):
         raise HTTPException(409, "이미 사용 중인 아이디입니다.")
     if payload.nickname and account.nickname_taken(db, payload.nickname):
@@ -337,9 +372,14 @@ def signup(payload: SignupIn, request: Request, db: Session = Depends(get_db)):
 
 
 @app.post("/auth/login", tags=["인증"])
-def login(payload: LoginIn, db: Session = Depends(get_db)):
+def login(payload: LoginIn, request: Request, db: Session = Depends(get_db)):
     username = payload.username.lower()
-    if not limiter.hit(f"login:{username}", env_int("RUTI_LOGIN_RATE_PER_15MIN", 10), 900):
+    ip = client_ip(request)
+    # ① 한 곳에서 여러 아이디에 비밀번호 대입(스프레이) ② 한 아이디에 같은 곳에서 반복 ③ 여러 곳에서 한 아이디를 노림.
+    # ③은 넉넉하게 둬서, 남이 일부러 틀려도 본인이 바로 잠기지 않게 한다.
+    if (not limiter.hit(f"login-ip:{ip}", env_int("RUTI_LOGIN_IP_RATE_PER_15MIN", 30), 900)
+            or not limiter.hit(f"login:{username}:{ip}", env_int("RUTI_LOGIN_RATE_PER_15MIN", 10), 900)
+            or not limiter.hit(f"login-user:{username}", env_int("RUTI_LOGIN_USER_RATE_PER_HOUR", 100), 3600)):
         raise HTTPException(429, "로그인 시도가 너무 많습니다. 15분 후 다시 시도해 주세요.")
     user = db.scalar(select(User).where(User.username == username))
     if user is None or not verify_password(payload.password, user.password_hash):

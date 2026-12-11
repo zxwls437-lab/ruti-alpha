@@ -185,6 +185,9 @@ def change_password(payload: PasswordChange, creds: HTTPAuthorizationCredentials
                     user: User = Depends(current_user), db: Session = Depends(get_db)):
     if not verify_password(payload.current_password, user.password_hash):
         raise HTTPException(400, "현재 비밀번호가 올바르지 않아요.")
+    from .security import password_problem
+    if problem := password_problem(payload.new_password, user.username):
+        raise HTTPException(422, problem)
     user.password_hash = hash_password(payload.new_password)
     # 다른 기기의 로그인은 모두 끊고, 지금 쓰는 로그인만 유지
     db.execute(delete(AuthSession).where(AuthSession.user_id == user.id, AuthSession.token_hash != _token_hash(creds.credentials)))

@@ -44,7 +44,7 @@ def test_subscribe_and_tick(client, monkeypatch):
     monkeypatch.setenv("RUTI_VAPID_PUBLIC", pub)
     headers = signup(client, "pushuser1")
     assert client.get("/push/key").json() == {"key": pub, "enabled": True}
-    sub = {"endpoint": "https://push.example/abc", "keys": {"p256dh": "x", "auth": "y"}, "am": "08:00", "pm": "22:00"}
+    sub = {"endpoint": "https://fcm.googleapis.com/fcm/send/abc", "keys": {"p256dh": "x", "auth": "y"}, "am": "08:00", "pm": "22:00"}
     assert client.post("/push/subscribe", json={**sub, "am": "8시"}, headers=headers).status_code == 422
     assert client.post("/push/subscribe", json=sub, headers=headers).status_code == 200
     # 설정한 시각이 이미 지났으면 오늘은 보내지 않게 표시돼 있을 수 있어 초기화

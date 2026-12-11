@@ -138,7 +138,7 @@ def test_my_reviews_delete_and_account_deletion(client):
     assert [r["id"] for r in client.get("/reviews/mine", headers=h).json()["reviews"]] == [rid]
     assert client.delete(f"/reviews/{rid}", headers=other).status_code == 404
     assert json.loads(client.get("/me/export", headers=h).content)["reviews"][0]["rating"] == 5
-    client.request("DELETE", "/me", headers=h, json={"password": "password123"})
+    client.request("DELETE", "/me", headers=h, json={"password": "skinCare-42x"})
     with SessionLocal() as db:
         assert db.query(Review).count() == 0 and db.query(ReviewVote).count() == 0
 

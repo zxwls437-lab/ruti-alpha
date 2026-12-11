@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from .db import SessionLocal, get_db, utcnow
 from .models import ErrorLog, User
-from .security import limiter, require_admin
+from .security import blocklist, client_ip, limiter, require_admin
 
 router = APIRouter(tags=["오류 기록"])
 log = logging.getLogger("ruti")
@@ -50,7 +50,7 @@ class ClientError(BaseModel):
 
 @router.post("/client-error", status_code=204)
 def client_error(payload: ClientError, request: Request):
-    ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request)
     if limiter.hit("client-error:" + ip, 20, 60):
         record("client", payload.path, payload.message)
 
@@ -74,14 +74,20 @@ def clear_errors(_admin: User = Depends(require_admin), db: Session = Depends(ge
 _PROBE = re.compile(r"(\.env|\.git|wp-admin|wp-login|wordpress|phpmyadmin|\.php\b|/etc/passwd|\.\./|xmlrpc|/cgi-bin|\.aws|config\.json|/actuator|/server-status|\.sql\b|\.bak\b|/vendor/)", re.I)
 
 
-def watch(request, status: int) -> None:
+def watch(request, status: int, ip: str = "") -> None:
     path = request.url.path
     try:
         if status == 404 and _PROBE.search(path + "?" + (request.url.query or "")):
             record("security", path, "해킹 도구가 흔히 찾는 주소에 접근 (RUTI에는 없는 주소라 막혔어요)")
+            if blocklist.strike(ip):
+                record("security", "(자동 차단)", "해킹 탐색을 반복한 접속을 1시간 동안 막았어요")
         elif status == 403 and path.startswith("/admin"):
             record("security", path, "관리자가 아닌 계정이 관리자 기능에 접근하려 했어요 (막혔어요)")
+            if blocklist.strike(ip):
+                record("security", "(자동 차단)", "관리자 기능 무단 접근을 반복한 접속을 1시간 동안 막았어요")
         elif status == 429 and path.startswith("/auth/login"):
             record("security", path, "같은 아이디로 로그인 실패가 너무 많아 15분 동안 막았어요")
+        elif status == 413:
+            record("security", path, "너무 큰 요청을 보내 막았어요 (서버 메모리 공격 시도일 수 있어요)")
     except Exception:  # noqa: BLE001
         log.exception("security watch failed")
