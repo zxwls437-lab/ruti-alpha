@@ -1,7 +1,8 @@
 from datetime import timedelta
 
 from app.db import SessionLocal, utcnow
-from app.models import ScanResult, User
+from app.llm import kst_today
+from app.models import LlmUsage, ScanResult, User
 from tests.conftest import make_admin, signup
 
 
@@ -22,6 +23,13 @@ def test_overview_numbers(client):
     assert d["scan_accuracy"] == {"rated": 1, "ok": 1, "percent": 100.0, "target": 95}
     assert d["users"]["total"] == 2
     assert d["ai"]["per_user_day_usd"] is None and d["ai"]["for_200_users_usd"] is None
+    with SessionLocal() as db:  # 품질 시험 비용은 빼고, 실사용 비용만 1명당 비용에 넣는다
+        for purpose, cost in (("eval", 5.0), ("chat", 0.2)):
+            db.add(LlmUsage(day=kst_today().isoformat(), provider="openai", model="m", purpose=purpose, calls=1, cache_hits=0, errors=0, cost_usd=cost))
+        db.commit()
+    client.post("/scan/text", headers=admin, json={"text": "정제수"})  # 관리자 활동은 활동 수에 넣지 않는다
+    d = client.get("/admin/overview", headers=admin).json()
+    assert d["ai"]["week_usd"] == 0.2 and d["daily_active"][-1]["users"] == 2
 
 
 def test_about_page_is_public(client):

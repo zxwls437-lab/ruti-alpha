@@ -285,7 +285,7 @@ async function loadDash(){
       meter(sa.percent || 0, sa.target), el('em', {}, `평가 ${sa.rated}건 · 목표 ${sa.target}%`)),
     el('div', {class: 'kpi'}, el('small', {}, '상담 품질 시험'), el('b', {}, evPct == null ? '–' : evPct + '%'),
       evPct == null ? st('none', ev && ev.state === 'running' ? '시험 중' : '아직 안 함') : evPct >= 90 ? st('good', '양호') : st('bad', '확인 필요'),
-      el('em', {}, evPct == null ? '아래 \'시험 시작\'을 눌러 주세요' : `자동 검사 통과 ${ev.passed} / ${ev.done}`)),
+      el('em', {}, evPct == null ? '아래 \'시험 시작\'을 눌러 주세요' : `자동 검사 통과 ${ev.passed} / ${ev.done}` + (ev.done < ev.total && ev.state !== 'running' ? ` (전체 ${ev.total}개 중 일부만 · 다시 시험 필요)` : ''))),
     el('div', {class: 'kpi'}, el('small', {}, '오늘 AI 비용'), el('b', {}, usd(ai.today_usd)),
       budgetPct == null ? st('none', '예산 없음') : budgetPct >= 90 ? st('bad', '예산 거의 소진') : budgetPct >= 60 ? st('warn', '예산 절반 넘음') : st('good', '여유 있음'),
       budgetPct == null ? null : meter(budgetPct), el('em', {}, ai.budget_usd ? `하루 예산 ${usd(ai.budget_usd)} · 다 쓰면 그날 AI가 멈춰요` : '하루 예산이 정해져 있지 않아요')),

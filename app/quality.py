@@ -39,7 +39,7 @@ def ask(db, q: dict) -> tuple[ai.AIResult, bool, set[int]]:
     products = retrieval.candidate_products(db, message, memories, int(env("RUTI_MAX_PRODUCTS_IN_PROMPT", "15")))
     ingredients = retrieval.ingredients_in_text(db, message + " " + " ".join(memories))
     named = retrieval.named_products_context(db, message)
-    result = ai.generate_answer(message, memories, products, [], ingredients, [], "테스터", [], named)
+    result = ai.generate_answer(message, memories, products, [], ingredients, [], "테스터", [], named, purpose="eval")
     allowed = {p["id"] for p in products} | {p["id"] for p in (named or []) if isinstance(p, dict) and "id" in p}
     return result, False, allowed
 
@@ -57,9 +57,11 @@ def _run(questions: list[dict]) -> None:
                 job["done"] += 1
                 if result.engine in ("ai_quota_or_rate_limit", "ai_auth_error"):
                     job["message"] = "AI 키·크레딧·하루 예산 문제로 중간에 멈췄어요."
+                    job["state"] = "stopped"
                     break
                 time.sleep(0.5)
-        job["state"] = "done"
+        if job["state"] == "running":
+            job["state"] = "done"
     except Exception:  # noqa: BLE001  (관리자 화면에 실패를 보여주고 서버는 계속 돈다)
         log.exception("상담 품질 시험 실패")
         job["state"], job["message"] = "error", "시험 중 오류가 났어요. 오류 기록을 확인해 주세요."

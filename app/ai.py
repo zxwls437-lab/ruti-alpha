@@ -319,12 +319,12 @@ ERROR_MESSAGES = {
 
 def generate_answer(message: str, memories: list[str], products: list[dict], history: list[dict],
                     ingredients: list[dict] | None = None, review_stats: list[dict] | None = None, user_name: str = "",
-                    my_products: list[dict] | None = None, named_products: list[dict] | None = None) -> AIResult:
+                    my_products: list[dict] | None = None, named_products: list[dict] | None = None, purpose: str = "chat") -> AIResult:
     # 내가 피해야 할 성분이 든 제품, 나와 상관없는 대상(임산부·아기·남성)용 제품은 후보에서 뺀다
     products = [p for p in products if not conflicts_with_memories(p, memories) and not audience_mismatch(p, memories, message)]
     selected = select_relevant_products(message, memories, products, env_int("RUTI_MAX_PRODUCTS_IN_PROMPT", 15))
     try:
-        result = llm.chat(build_messages(message, memories, selected, history, ingredients, review_stats, user_name, my_products, named_products), purpose="chat",
+        result = llm.chat(build_messages(message, memories, selected, history, ingredients, review_stats, user_name, my_products, named_products), purpose=purpose,
                           schema=RESPONSE_SCHEMA, max_tokens=env_int("RUTI_MAX_OUTPUT_TOKENS", 500),
                           timeout=env_int("RUTI_AI_TIMEOUT_SECONDS", 30))
     except llm.LLMError as e:
@@ -343,7 +343,7 @@ def generate_answer(message: str, memories: list[str], products: list[dict], his
         retry_msgs = build_messages(message, memories, selected, history, ingredients, review_stats, user_name, my_products, named_products) + [
             {"role": "assistant", "content": result.content}, {"role": "user", "content": " ".join(fixes) + " 같은 형식으로 다시 답해 주세요."}]
         try:
-            again = llm.chat(retry_msgs, purpose="chat", schema=RESPONSE_SCHEMA, max_tokens=env_int("RUTI_MAX_OUTPUT_TOKENS", 500),
+            again = llm.chat(retry_msgs, purpose=purpose, schema=RESPONSE_SCHEMA, max_tokens=env_int("RUTI_MAX_OUTPUT_TOKENS", 500),
                              timeout=env_int("RUTI_AI_TIMEOUT_SECONDS", 30))
             a2, ids2 = parse_model_output(again.content, {p["id"] for p in selected})
             if a2 and len(mentioned_products(a2, selected)) <= 1 and len(a2) <= max(len(answer), MAX_ANSWER_CHARS) \

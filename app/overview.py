@@ -33,15 +33,17 @@ def overview(_admin: User = Depends(require_admin), db: Session = Depends(get_db
     since = now - timedelta(days=8)
 
     # 1) 최근 7일 하루 활동한 사람 수
+    admins = set(db.scalars(select(User.id).where(User.is_admin.is_(True))).all())
     active: dict[date, set[int]] = defaultdict(set)
     for model in ACTIVITY:
         for uid, at in db.execute(select(model.user_id, model.created_at).where(model.created_at >= since)).all():
-            active[kst_day(at)].add(uid)
+            if uid not in admins:
+                active[kst_day(at)].add(uid)
     daily_active = [{"day": d.isoformat(), "users": len(active.get(d, ()))} for d in days]
 
     # 2) AI 비용: 오늘(예산 대비)·최근 7일, 활동한 사람 1명당 하루 비용 → 200명일 때 예상
     cost_rows = dict(db.execute(select(LlmUsage.day, func.sum(LlmUsage.cost_usd))
-                                .where(LlmUsage.day >= days[0].isoformat()).group_by(LlmUsage.day)).all())
+                                .where(LlmUsage.day >= days[0].isoformat(), LlmUsage.purpose != "eval").group_by(LlmUsage.day)).all())
     daily_cost = [{"day": d.isoformat(), "usd": round(float(cost_rows.get(d.isoformat()) or 0), 4)} for d in days]
     week_cost = sum(x["usd"] for x in daily_cost)
     person_days = sum(x["users"] for x in daily_active)

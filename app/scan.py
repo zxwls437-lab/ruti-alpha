@@ -706,23 +706,31 @@ def scan_feedback(scan_id: int, payload: FeedbackIn, user: User = Depends(curren
 def scan_accuracy(days: int = 30, _admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     """사진 분석 정확도: 사용자가 '맞아요/틀려요'를 누른 비율과 틀린 이유, 최근 틀린 사례 (사진은 저장하지 않으므로 읽은 성분만)."""
     from datetime import timedelta
-    since = utcnow() - timedelta(days=max(1, min(days, 365)))
-    rows = db.scalars(select(ScanResult).where(ScanResult.created_at >= since).order_by(ScanResult.id.desc())).all()
+    days = max(1, min(days, 365))
+    since = utcnow() - timedelta(days=days)
+    in_window = ScanResult.created_at >= since
+    # 숫자는 DB에서 세고, 성분 목록(JSON)은 최근 틀린 20건만 읽는다
+    totals = dict(db.execute(select(ScanResult.source, func.count()).where(in_window).group_by(ScanResult.source)).all())
+    graded: dict[tuple[str, str, str], int] = {
+        (s, f, rs or ""): n for s, f, rs, n in db.execute(
+            select(ScanResult.source, ScanResult.feedback, ScanResult.feedback_reasons, func.count())
+            .where(in_window, ScanResult.feedback.in_(("ok", "wrong")))
+            .group_by(ScanResult.source, ScanResult.feedback, ScanResult.feedback_reasons)).all()}
     out = {}
     for source in ("image", "text"):
-        mine = [r for r in rows if r.source == source]
-        rated = [r for r in mine if r.feedback in ("ok", "wrong")]
-        ok = sum(r.feedback == "ok" for r in rated)
+        mine = {k: n for k, n in graded.items() if k[0] == source}
+        rated = sum(mine.values())
+        ok = sum(n for (_, f, _), n in mine.items() if f == "ok")
         reasons = {k: 0 for k in FEEDBACK_REASONS}
-        for r in rated:
-            for code in filter(None, (r.feedback_reasons or "").split(",")):
+        for (_, f, rs), n in mine.items():
+            for code in filter(None, rs.split(",")):
                 if code in reasons:
-                    reasons[code] += 1
-        out[source] = {"total": len(mine), "rated": len(rated), "ok": ok,
-                       "accuracy": round(ok / len(rated) * 100, 1) if rated else None,
+                    reasons[code] += n
+        out[source] = {"total": totals.get(source, 0), "rated": rated, "ok": ok,
+                       "accuracy": round(ok / rated * 100, 1) if rated else None,
                        "reasons": [{"code": k, "label": FEEDBACK_REASONS[k], "count": v} for k, v in reasons.items()]}
     wrong = []
-    for r in [r for r in rows if r.feedback == "wrong"][:20]:
+    for r in db.scalars(select(ScanResult).where(in_window, ScanResult.feedback == "wrong").order_by(ScanResult.id.desc()).limit(20)).all():
         data = json.loads(r.result)
         wrong.append({"id": r.id, "source": r.source, "product_name": r.product_name, "created_at": r.created_at.isoformat(),
                       "reasons": [FEEDBACK_REASONS[c] for c in (r.feedback_reasons or "").split(",") if c in FEEDBACK_REASONS],

@@ -550,8 +550,9 @@ def admin_reject(product_id: int, payload: ReviewIn = ReviewIn(), admin: User = 
 @app.get("/admin/llm-usage", tags=["관리자"])
 def admin_llm_usage(days: int = 7, _admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     """AI 사용량·추정 비용 (최근 N일). 비용은 .env의 단가 기준 추정치."""
-    from datetime import date, timedelta
-    since = (date.today() - timedelta(days=max(1, min(days, 90)) - 1)).isoformat()
+    from datetime import timedelta
+    from .llm import kst_today
+    since = (kst_today() - timedelta(days=max(1, min(days, 90)) - 1)).isoformat()
     rows = db.scalars(select(LlmUsage).where(LlmUsage.day >= since).order_by(LlmUsage.day.desc(), LlmUsage.purpose)).all()
     items = [{"day": r.day, "provider": r.provider, "model": r.model, "purpose": r.purpose, "calls": r.calls, "cache_hits": r.cache_hits,
               "errors": r.errors, "fallbacks": r.fallbacks, "prompt_tokens": r.prompt_tokens, "completion_tokens": r.completion_tokens,

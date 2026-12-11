@@ -13,7 +13,12 @@ import threading
 import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
+
+
+def kst_today() -> date:
+    """하루 경계는 한국 시간 자정 (관리자 대시보드·하루 예산과 같은 기준)."""
+    return datetime.now(timezone(timedelta(hours=9))).date()
 
 import httpx
 
@@ -166,11 +171,11 @@ class Usage:
 
     def cost_today(self) -> float:
         with self._lock:
-            return self._cost_today.get(date.today().isoformat(), 0.0)
+            return self._cost_today.get(kst_today().isoformat(), 0.0)
 
     def record(self, provider: str, model: str, purpose: str, *, prompt: int = 0, completion: int = 0, cost: float = 0.0,
                cache_hit: bool = False, error: bool = False, fallback: bool = False) -> None:
-        day = date.today().isoformat()
+        day = kst_today().isoformat()
         with self._lock:
             self._cost_today[day] = self._cost_today.get(day, 0.0) + cost
         try:
