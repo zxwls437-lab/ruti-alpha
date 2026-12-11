@@ -265,6 +265,8 @@ form.auth h2{font-size:22px;font-weight:800}
 .av-save{position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));background:var(--card);padding:12px 0 calc(4px + env(safe-area-inset-bottom));margin-top:8px}
 /* ===== 계절 테마 (season.js) ===== */
 .season-fx{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+/* 눈·꽃잎은 글자 뒤로: 화면 내용(.wrap)을 장식 위에 올린다 */
+#app,.wrap{position:relative;z-index:1}
 .season-fx i{position:absolute;top:-24px;display:block;animation-name:szFall,szSway;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite}
 .sz-snow{border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(160,180,200,.18)}
 .sz-petal{border-radius:70% 0 70% 0;background:#F8B9CF}

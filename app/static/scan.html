@@ -163,7 +163,8 @@
     <section class="card hidden" id="frontCard">
       <h2 id="frontTitle">앞면을 확인했어요</h2>
       <p>아직 RUTI에 이 제품의 전성분 정보가 없어요. <b>뒷면의 전성분</b>을 찍어 주시면 바로 분석하고, 다음 분들은 앞면만 찍어도 쓸 수 있게 저장할게요.</p>
-      <button type="button" id="flipBtn">뒷면 찍기</button>
+      <div class="row" style="flex-wrap:wrap;gap:8px"><button type="button" id="flipBtn">뒷면 찍기</button><button type="button" class="ghost" id="flipAlbum">쇼핑몰 캡처 올리기</button></div>
+      <p class="muted" style="margin:10px 0 0">포장이 없으면 쇼핑몰 상세페이지의 전성분 부분을 캡처해 올려도 돼요.</p>
     </section>
 
     <section class="card hidden" id="resultCard">
@@ -239,11 +240,14 @@ function usePhoto(data, go){
   imageData = data;
   $('dropText').replaceChildren(el('img', {src: imageData, alt: '선택한 사진'}), el('span', {class: 'shoot-sub'}, '다시 누르면 다른 사진을 골라요'));
   $('photoMore').classList.remove('hidden'); $('photoBtn').disabled = false;
-  if (go) run('/scan/image', {image: imageData, product_name: $('photoForm').product_name.value}, $('photoBtn'));
+  // 앞면 확인 카드에서 찍었으면 그 카드 버튼에 '분석 중…'을 보여준다 (화면 위 버튼은 안 보일 수 있어서)
+  const btn = $('frontCard').classList.contains('hidden') ? $('photoBtn') : $('flipBtn');
+  if (go) run('/scan/image', {image: imageData, product_name: $('photoForm').product_name.value}, btn);
 }
 $('file').addEventListener('change', async () => {
   const f = $('file').files[0]; if (!f) return;
-  try { usePhoto(await RUTI.shrinkPhoto(f)); } catch { $('err').textContent = '이 사진 형식은 열 수 없어요. JPG나 PNG로 다시 선택해 주세요.'; }
+  const flip = !$('frontCard').classList.contains('hidden');  // '뒷면 찍기'로 찍었으면 바로 분석
+  try { usePhoto(await RUTI.shrinkPhoto(f), flip); } catch { $('err').textContent = '이 사진 형식은 열 수 없어요. JPG나 PNG로 다시 선택해 주세요.'; }
 });
 $('album').addEventListener('change', async () => {
   const f = $('album').files[0]; if (!f) return;
@@ -299,6 +303,7 @@ function showFrontNotFound(r){
   $('frontCard').classList.remove('hidden'); $('frontCard').scrollIntoView({behavior: 'smooth'});
 }
 $('flipBtn').addEventListener('click', () => $('file').click());
+$('flipAlbum').addEventListener('click', () => $('album').click());
 
 function showResult(r){
   if (r.mode === 'multiple_products') return showPicker(r);
@@ -437,7 +442,7 @@ async function run(path, body, btn){
   catch (e) {
     if (e.status === 401) return location.reload();
     if (e.status === 422 && path === '/scan/image') return photoHelp(e.message);
-    $('err').textContent = e.message;
+    $('err').textContent = e.message; $('err').scrollIntoView({block: 'center', behavior: 'smooth'});
   }
   finally { btn.disabled = false; btn.textContent = label; }
 }
