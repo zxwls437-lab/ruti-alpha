@@ -873,7 +873,7 @@ RUTI.camera = (() => {
 
     const SEL = '.card, .today, .quick a, .listcard, .tip';
     document.addEventListener('pointerdown', e => {
-      if (e.button || e.target.closest('input, textarea, select, .sheet, .sheet-overlay, .d-week')) return;
+      if (e.button || e.target.closest('input, textarea, select, .sheet, .sheet-overlay, .d-week, .shelf')) return;
       const c = e.target.closest(SEL); if (!c) return;
       const r = c.getBoundingClientRect(); if (r.height > 460) return;  // 아주 긴 카드는 기울이지 않음
       const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;

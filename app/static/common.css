@@ -663,3 +663,14 @@ nav.tabs a.fab svg{background:radial-gradient(circle at 32% 26%,color-mix(in srg
 @keyframes float{50%{translate:0 -5px}}
 /* 날짜 띠 안의 '오늘'은 카드가 아님 */
 .d-week .today{transition:none}
+
+/* 화면 사이를 흐르듯이: 페이지를 옮길 때 이전 화면은 살짝 가라앉고 새 화면이 떠오른다 (지원 브라우저: 크롬·사파리 최신)
+   아래 탭과 위 머리줄은 그대로 두어 앱 안에서 움직이는 느낌 */
+@view-transition{navigation:auto}
+nav.tabs{view-transition-name:tabs}
+.topbar{view-transition-name:topbar}
+::view-transition-old(root){animation:vt-out .22s cubic-bezier(.4,0,1,1) both}
+::view-transition-new(root){animation:vt-in .45s cubic-bezier(.22,1,.36,1) both}
+@keyframes vt-out{to{opacity:0;transform:scale(.985) translateY(-6px)}}
+@keyframes vt-in{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}

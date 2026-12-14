@@ -56,6 +56,23 @@ button.small{min-height:36px;padding:4px 12px;font-size:13px}
 .vtxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.vtxt b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vtxt span{font-size:12.5px;color:var(--muted)}
 .vtxt .noing{color:var(--muted)}.vgo{color:var(--muted);font-size:20px}
 .vmore{width:100%;margin-top:6px;background:var(--fill);color:var(--sub);min-height:44px;font-weight:600}
+/* 3D 진열대: 내 화장대 제품을 회전판처럼 넘기며 고른다. 가운데 제품이 앞으로 나오고, 옆 제품은 비스듬히 물러남 */
+.shelf{position:relative;margin:10px -20px 0;padding:6px 0 4px}
+.shelf-track{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:8px calc(50% - 64px) 26px;perspective:900px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.shelf-track::-webkit-scrollbar{display:none}
+.shelf-item{flex:0 0 128px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;padding:0;color:var(--text);font:inherit;
+ transform-style:preserve-3d;transform:rotateY(calc(var(--d,0) * -38deg)) translateZ(calc(var(--a,0) * -70px)) scale(calc(1.06 - var(--a,0) * .14));opacity:calc(1 - var(--a,0) * .3);will-change:transform}
+.shelf-item b,.shelf-item small{opacity:calc(1 - var(--a,0) * .85)}
+.shelf-item .p-art{width:96px!important;height:110px!important;transform:none;filter:drop-shadow(0 16px 12px rgba(20,30,40,.2))}
+.shelf-item .p-art svg{width:96px;height:110px}
+.shelf-item b{font-size:13.5px;font-weight:650;line-height:1.35;text-align:center;max-width:124px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.shelf-item small{font-size:12px;color:var(--muted);margin-top:-6px}
+.shelf-floor{position:absolute;left:50%;bottom:30px;width:150px;height:22px;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--brand) 26%,transparent),transparent);pointer-events:none}
+.shelf-pick{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 10px;border-bottom:1px solid var(--edge)}
+.shelf-pick span{font-size:13px;color:var(--muted)}
+.shelf-pick button{min-height:40px;padding:0 16px;font-size:14px}
+.vtoggle{display:block;margin:10px auto 0;background:none;border:0;color:var(--sub);font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:4px;min-height:40px}
+@media (prefers-reduced-motion:reduce){.shelf-item{transform:none;opacity:1}}
 .vempty{margin:12px 0 2px;color:var(--muted);font-size:14px;line-height:1.6}
 input.switch{appearance:none;-webkit-appearance:none;width:46px!important;height:28px!important;flex:0 0 46px!important;border-radius:14px;background:var(--line);position:relative;cursor:pointer;transition:background .2s;border:0;padding:0}
 input.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
@@ -200,6 +217,7 @@ function render(){
   }));
   // 화장대
   $('vanityCount').textContent = data.items.length ? `${data.items.length}개` : '';
+  if (data.items.length >= 2 && $('vanity').dataset.view !== 'list') return renderShelf();
   const showAll = $('vanity').dataset.all === '1', shown = showAll ? data.items : data.items.slice(0, 3);
   $('vanity').replaceChildren(...(data.items.length ? [...shown.map(i => el('button', {type: 'button', class: 'vrow', onclick: () => editItem(i.id)},
     RUTI.art.product({name: i.product_name, step: i.step}, {size: 34}),
@@ -208,6 +226,45 @@ function render(){
     el('span', {class: 'vgo', 'aria-hidden': 'true'}, '›'))),
     data.items.length > 3 ? el('button', {type: 'button', class: 'vmore', onclick: () => { $('vanity').dataset.all = showAll ? '' : '1'; render(); }}, showAll ? '접기' : `전체 보기 (${data.items.length})`) : null].filter(Boolean)
     : [el('p', {class: 'vempty'}, '아직 담은 제품이 없어요. 쓰는 제품을 담으면 아침·저녁 루틴이 자동으로 만들어져요.')]));
+  if (data.items.length >= 2) $('vanity').append(el('button', {type: 'button', class: 'vtoggle', onclick: () => { $('vanity').dataset.view = ''; render(); }}, '진열대로 보기'));
+}
+// 3D 진열대: 넘기면 가운데 제품이 앞으로 나온다. 가운데를 누르면 설정, 옆 제품을 누르면 가운데로 온다
+let shelfPick = 0;
+function renderShelf(){
+  const items = data.items, start = Math.min(shelfPick, items.length - 1);
+  const label = el('span', {}), open = el('button', {type: 'button', class: 'ghost'}, '이 제품 설정');
+  const track = el('div', {class: 'shelf-track', role: 'listbox', 'aria-label': '내 화장대 제품'});
+  const cards = items.map((i, k) => el('button', {type: 'button', class: 'shelf-item', role: 'option', 'aria-label': `${i.product_name}, ${i.step_label}`,
+    onclick: () => k === shelfPick ? editItem(i.id) : center(k, true)},
+    RUTI.art.product({name: i.product_name, step: i.step}, {size: 96}), el('b', {}, i.product_name), el('small', {}, i.step_label)));
+  track.append(...cards);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pick = k => {
+    if (k === shelfPick && label.textContent) return;
+    shelfPick = k; const i = items[k];
+    cards.forEach((c, j) => c.setAttribute('aria-selected', String(j === k)));
+    label.textContent = `${k + 1} / ${items.length} · ${i.slots.map(x => x === 'am' ? '아침' : '저녁').join('·') || '안 씀'}${i.no_ingredients ? ' · 성분 미등록' : ''}`;
+    open.onclick = () => editItem(i.id);
+    try { navigator.vibrate && navigator.vibrate(4); } catch { /* 진동 없는 기기 */ }
+  };
+  const center = (k, smooth) => { const c = cards[k]; track.scrollTo({left: c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2, behavior: smooth && !reduce ? 'smooth' : 'auto'}); };
+  let raf = 0;
+  const update = () => {
+    raf = 0; const mid = track.scrollLeft + track.clientWidth / 2; let best = 0, bestD = 1e9;
+    cards.forEach((c, k) => {
+      const d = (c.offsetLeft + c.offsetWidth / 2 - mid) / c.offsetWidth, a = Math.min(Math.abs(d), 2.2);
+      c.style.setProperty('--d', Math.max(-1.6, Math.min(1.6, d)).toFixed(3)); c.style.setProperty('--a', a.toFixed(3));
+      if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = k; }
+    });
+    pick(best);
+  };
+  track.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, {passive: true});
+  track.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); center(Math.max(0, Math.min(items.length - 1, shelfPick + (e.key === 'ArrowRight' ? 1 : -1))), true); } });
+  $('vanity').replaceChildren(el('div', {class: 'shelf'}, el('div', {class: 'shelf-floor', 'aria-hidden': 'true'}), track),
+    el('div', {class: 'shelf-pick'}, label, open),
+    el('button', {type: 'button', class: 'vtoggle', onclick: () => { $('vanity').dataset.view = 'list'; render(); }}, '목록으로 보기'));
+  label.textContent = ''; shelfPick = -1;
+  requestAnimationFrame(() => { center(start, false); update(); });
 }
 
 // 루틴이 비어 있으면: 빈칸 대신 'RUTI가 추천하는 순서'를 바로 보여 주고, 제품을 담으면 내 루틴이 된다
