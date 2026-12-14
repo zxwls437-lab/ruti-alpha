@@ -52,7 +52,7 @@ header nav a{text-decoration:none}header nav a:hover{color:var(--ink)}
 .label-h b{font-size:15px;font-weight:700}
 .label-h span{font-size:12.5px;color:var(--ink3)}
 .inci{font-size:14.5px;line-height:2.05;color:var(--ink2);margin:0;position:relative}
-.inci::after{content:"";position:absolute;left:-8px;right:-8px;height:2px;background:var(--green);box-shadow:0 0 10px var(--green);top:0;opacity:0;animation:read 1.8s cubic-bezier(.5,0,.5,1) .2s forwards}
+.inci::after{content:"";position:absolute;left:-8px;right:-8px;height:2px;background:var(--green);box-shadow:0 0 10px var(--green);top:0;opacity:0;animation:read 1.6s cubic-bezier(.5,0,.5,1) 1.25s forwards}
 @keyframes read{0%{top:0;opacity:0}10%{opacity:.9}90%{opacity:.9}100%{top:100%;opacity:0}}
 .inci mark{background:none;color:var(--ink);font-weight:600;padding:2px 3px;border-radius:3px;background-image:linear-gradient(var(--c),var(--c));background-repeat:no-repeat;background-size:0% 100%;animation:hl .7s cubic-bezier(.4,0,.2,1) forwards;animation-delay:var(--d)}
 .inci mark.ok{--c:var(--hl-ok)}.inci mark.chk{--c:var(--hl-chk)}.inci mark.no{--c:var(--hl-no)}
@@ -62,12 +62,41 @@ header nav a{text-decoration:none}header nav a:hover{color:var(--ink)}
 .notes li i{width:10px;height:10px;border-radius:2px;margin-top:5px}
 .notes b{color:var(--ink);font-weight:650}
 @keyframes in{to{opacity:1}}
-.stamp{margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:14px;background:var(--green);color:var(--green-ink);border-radius:4px;padding:14px 16px;opacity:0;animation:in .5s ease forwards;animation-delay:2.7s}
+.stamp{margin-top:18px;display:flex;justify-content:space-between;align-items:center;gap:14px;background:var(--green);color:var(--green-ink);border-radius:4px;padding:14px 16px;opacity:0;animation:in .5s ease forwards;animation-delay:3.1s}
 .stamp small{display:block;font-size:12px;opacity:.8}
 .stamp b{font-size:18px;letter-spacing:-.03em}
 .stamp span{font-size:12px;opacity:.85;text-align:right}
 .label-cap{font-size:12.5px;color:var(--ink3);margin:12px 2px 0}
 @media (prefers-reduced-motion:reduce){.inci::after{display:none}.inci mark{animation:none;background-size:100% 100%}.notes li,.stamp{animation:none;opacity:1}html{scroll-behavior:auto}}
+
+/* 3D: 제품이 돌아 뒷면(전성분)을 보여준다. 라이브러리 없이 CSS만 (휴대폰에서도 가볍게) */
+.stage{perspective:1400px;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tilt{transform-style:preserve-3d;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out}
+.flip{display:grid;transform-style:preserve-3d;animation:turn 1s cubic-bezier(.65,0,.25,1) .2s both}
+.flip>*{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.flip>.label{transform:rotateY(180deg)}
+@keyframes turn{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}
+.front{border-radius:6px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;
+ background:radial-gradient(120% 80% at 30% 15%,#fff 0,transparent 55%),linear-gradient(160deg,#DCEFE6 0%,#BFE0D1 55%,#A9D3C1 100%);color:#0B3D30;
+ border:1px solid rgba(11,93,71,.18);box-shadow:0 24px 48px -28px rgba(11,61,48,.45)}
+.front .jar{width:46%;aspect-ratio:1;border-radius:50%;margin-bottom:18px;position:relative;
+ background:radial-gradient(60% 60% at 35% 30%,#fff 0,#F4FAF7 35%,#CFE6DB 100%);box-shadow:inset -10px -14px 24px rgba(11,61,48,.18),0 18px 30px -16px rgba(11,61,48,.5)}
+.front .jar::after{content:"";position:absolute;inset:18% 22% auto auto;width:16%;height:22%;border-radius:50%;background:#fff;opacity:.85;filter:blur(2px)}
+.front small{font-size:11px;letter-spacing:.32em;font-weight:700;opacity:.7}
+.front strong{font-size:clamp(22px,2.4vw,28px);letter-spacing:-.03em;font-weight:780}
+.front em{font-style:normal;font-size:12.5px;opacity:.7}
+.chips{position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d}
+.chip{position:absolute;font-size:12.5px;font-weight:650;padding:7px 12px;border-radius:999px;background:var(--sheet);color:var(--ink);border:1px solid var(--rule);
+ box-shadow:0 12px 24px -14px rgba(20,22,24,.35);opacity:0;animation:pop .5s ease forwards;white-space:nowrap}
+.chip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:7px;vertical-align:1px}
+.chip.c1{top:-16px;right:-12px;transform:translateZ(90px);animation-delay:2.5s}
+.chip.c2{bottom:-17px;left:-18px;transform:translateZ(60px);animation-delay:2.9s}
+.chip.c3{bottom:-17px;right:-12px;transform:translateZ(120px);animation-delay:3.3s}
+.stage .label-cap{margin-top:30px}
+@keyframes pop{from{opacity:0;translate:0 8px}to{opacity:1;translate:0 0}}
+.replay{position:absolute;left:50%;bottom:-6px;translate:-50% 100%;font-size:12px;color:var(--ink3);background:none;border:0;padding:12px;cursor:pointer;font-family:inherit}
+@media (max-width:600px){.chip.c2{left:-4px}.chip.c1{right:-4px}.chip.c3{display:none}}
+@media (prefers-reduced-motion:reduce){.flip{animation:none;transform:rotateY(180deg)}.tilt{transition:none;transform:none}.chip{animation:none;opacity:1}}
 
 /* 구획 */
 .sec{padding:96px 0;border-top:1px solid var(--rule)}
@@ -163,17 +192,27 @@ footer .cp{margin-right:auto}
     </div>
   </div>
 
-  <figure style="margin:0">
+  <figure style="margin:0" class="stage" id="stage">
+   <div class="tilt" id="tilt">
+   <div class="flip" id="flip">
+    <div class="front" aria-hidden="true"><div class="jar"></div><small>RUTI 예시 제품</small><strong>수분 크림</strong><em>50mL · 앞면</em></div>
     <div class="label" role="img" aria-label="예시: 수분 크림 전성분표에서 향료에 민감한 피부와 부딪히는 향료·리모넨을 표시하고 '맞지 않을 수 있어요'로 판정한 모습">
       <div class="label-h" aria-hidden="true"><b>전성분</b><span>예시 · 수분 크림 50mL</span></div>
-      <p class="inci" aria-hidden="true">정제수, 글리세린, 부틸렌글라이콜, 나이아신아마이드, 카프릴릭/카프릭트라이글리세라이드, 판테놀, 세테아릴알코올, 1,2-헥산다이올, 세라마이드엔피, 카보머, 트로메타민, <mark class="no" style="--d:1.9s">향료</mark>, <mark class="no" style="--d:2.05s">리모넨</mark>, 알란토인, 센텔라아시아티카추출물, 다이소듐이디티에이</p>
+      <p class="inci" aria-hidden="true">정제수, 글리세린, 부틸렌글라이콜, 나이아신아마이드, 카프릴릭/카프릭트라이글리세라이드, 판테놀, 세테아릴알코올, 1,2-헥산다이올, 세라마이드엔피, 카보머, 트로메타민, <mark class="no" style="--d:2.3s">향료</mark>, <mark class="no" style="--d:2.45s">리모넨</mark>, 알란토인, 센텔라아시아티카추출물, 다이소듐이디티에이</p>
       <ul class="notes" aria-hidden="true">
-        <li style="--d:2.2s"><i style="background:var(--hl-no)"></i><span><b>향료·리모넨</b>이 들어 있어요. '향료에 민감해요'라고 알려주셨어요.</span></li>
-        <li style="--d:2.4s"><i style="background:var(--rule)"></i><span>국내 사용 금지 성분 <b>0개</b> · 사전에 없는 성분 <b>0개</b></span></li>
+        <li style="--d:2.6s"><i style="background:var(--hl-no)"></i><span><b>향료·리모넨</b>이 들어 있어요. '향료에 민감해요'라고 알려주셨어요.</span></li>
+        <li style="--d:2.8s"><i style="background:var(--rule)"></i><span>국내 사용 금지 성분 <b>0개</b> · 사전에 없는 성분 <b>0개</b></span></li>
       </ul>
       <div class="stamp" aria-hidden="true"><div><small>내 피부 기준 판정</small><b>맞지 않을 수 있어요</b></div><span>성분 16개<br>피부 정보와 충돌 2개</span></div>
     </div>
-    <figcaption class="label-cap">예시 화면입니다. 실제 판정은 내 피부 정보에 따라 달라집니다.</figcaption>
+   </div>
+   <div class="chips" aria-hidden="true">
+    <span class="chip c1"><i style="background:var(--hl-no)"></i>향료 · 민감 피부 주의</span>
+    <span class="chip c2"><i style="background:var(--hl-ok)"></i>나이아신아마이드 · 보습·결</span>
+    <span class="chip c3"><i style="background:var(--hl-ok)"></i>세라마이드엔피 · 장벽</span>
+   </div>
+   </div>
+    <figcaption class="label-cap">예시 화면입니다. 실제 판정은 내 피부 정보에 따라 달라집니다. 누르면 처음부터 다시 볼 수 있어요.</figcaption>
   </figure>
 </div></section>
 
@@ -247,4 +286,21 @@ footer .cp{margin-right:auto}
   <span class="cp">© RUTI</span>
   <a href="/privacy">개인정보 처리방침</a><a href="/terms">이용약관</a><a href="/account-deletion">계정 삭제</a>
 </div></footer>
+
+<script>
+// 3D 예시: 손가락·마우스 방향으로 살짝 기울고, 누르면 처음부터 다시 보여준다
+(() => {
+  const stage = document.getElementById('stage'), tilt = () => stage.querySelector('.tilt');
+  if (!stage || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const fine = matchMedia('(pointer: fine)').matches;
+  if (fine) {
+    stage.addEventListener('pointermove', e => {
+      const r = stage.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      const t = tilt(); t.style.setProperty('--ry', (x * 10).toFixed(2) + 'deg'); t.style.setProperty('--rx', (-y * 8).toFixed(2) + 'deg');
+    });
+    stage.addEventListener('pointerleave', () => { const t = tilt(); t.style.removeProperty('--ry'); t.style.removeProperty('--rx'); });
+  }
+  stage.addEventListener('click', () => { const t = tilt(); t.replaceWith(t.cloneNode(true)); });
+})();
+</script>
 </body></html>
