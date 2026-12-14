@@ -77,6 +77,23 @@
 .sc-beam{position:absolute;left:10px;right:10px;height:2px;border-radius:2px;background:#fff;box-shadow:0 0 10px #fff;top:14px;animation:scBeam 2.2s ease-in-out infinite}
 @keyframes scBeam{0%,100%{top:14px;opacity:.4}50%{top:48px;opacity:1}}
 @media (prefers-reduced-motion:reduce){.sc-beam{animation:none;top:31px}}
+/* 3D: 성분표 찍기 아이콘 = 천천히 도는 화장품 상자, 뒷면(성분 줄)이 지날 때 스캔 빛 */
+.shoot-icon .cube{--w:24px;--h:34px;--d:14px;position:relative;width:var(--w);height:var(--h);transform-style:preserve-3d;animation:spin 7s linear infinite}
+.shoot-icon .cube i{position:absolute;left:0;top:0;width:var(--w);height:var(--h);border-radius:3px;backface-visibility:hidden}
+.cube .f-front{background:linear-gradient(160deg,#fff,#DCEBF5);transform:translateZ(calc(var(--d)/2))}
+.cube .f-front::after{content:"";position:absolute;left:30%;right:30%;top:22%;height:44%;border-radius:4px 4px 3px 3px;background:var(--brand);opacity:.55}
+.cube .f-back{background:#fff;transform:rotateY(180deg) translateZ(calc(var(--d)/2));display:flex;flex-direction:column;gap:3px;padding:6px 4px;box-sizing:border-box}
+.cube .f-back b{display:block;height:2px;border-radius:1px;background:color-mix(in srgb,var(--brand) 60%,#999)}.cube .f-back b:nth-child(2n){width:70%}
+.cube .f-right,.cube .f-left{width:var(--d)!important;left:calc((var(--w) - var(--d))/2)!important;background:linear-gradient(90deg,#C9DCEA,#E8F1F7)}
+.cube .f-right{transform:rotateY(90deg) translateZ(calc(var(--w)/2))}.cube .f-left{transform:rotateY(-90deg) translateZ(calc(var(--w)/2))}
+.cube .f-top{height:var(--d)!important;top:calc((var(--h) - var(--d))/2)!important;background:#F4F8FB;transform:rotateX(90deg) translateZ(calc(var(--h)/2))}
+.sc-hero .shoot-icon{perspective:220px}
+@keyframes spin{from{transform:rotateX(-14deg) rotateY(0)}to{transform:rotateX(-14deg) rotateY(360deg)}}
+/* 판정 카드: 결과가 나오면 위쪽을 축으로 넘어오며 펼쳐짐 */
+.flipin{animation:flipin .8s cubic-bezier(.22,1,.36,1) both;transform-origin:50% 0}
+@keyframes flipin{from{opacity:0;transform:perspective(900px) rotateX(-70deg) translateY(-8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.shoot-icon .cube{animation:none;transform:rotateX(-14deg) rotateY(-28deg)}.flipin{animation:none}}
+
 .sc-hero #dropText{flex:1;min-width:0}
 .sc-hero .shoot-title{font-size:21px;font-weight:700}
 .sc-hero .shoot-sub{color:inherit!important;opacity:.85;font-size:13.5px}
@@ -148,7 +165,7 @@
     <section class="hero sc-hero">
       <form id="photoForm" class="stack">
         <label class="shoot" id="drop"><input type="file" id="file" accept="image/*" capture="environment" hidden>
-          <span class="shoot-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M8 9h8M8 12h8M8 15h5"/></svg><i class="sc-beam"></i></span>
+          <span class="shoot-icon" aria-hidden="true"><span class="cube"><i class="f-front"></i><i class="f-right"></i><i class="f-back"><b></b><b></b><b></b><b></b></i><i class="f-left"></i><i class="f-top"></i></span><i class="sc-beam"></i></span>
           <span id="dropText"><b class="shoot-title">성분표 찍기</b><span class="shoot-sub">뒷면을 비추면 알아서 찍어요</span></span>
           <span class="sc-go" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></label>
         <div class="id-card hidden" id="idCard" role="status" aria-live="polite"></div>
@@ -368,6 +385,7 @@ function showResult(r){
   const s = Object.assign({kr_ban: 0, kr_limit: 0, foreign_regulated: 0, memory_conflict: 0, unknown: 0}, r.summary);
   $('resultTitle').textContent = (r.product_name ? r.product_name + ' · ' : '') + `성분 ${s.total}개 분석`;
   renderVerdict(r);
+  const v = $('verdict'); v.classList.remove('flipin'); void v.offsetWidth; v.classList.add('flipin');
   renderFeedback(r);
   $('allIngredients').classList.add('hidden'); $('toggleAll').querySelector('span').textContent = `성분 ${s.total}개 보기`;
   fillDetails(r);

@@ -73,7 +73,9 @@
 .d-week div{white-space:nowrap;height:64px;border-radius:22px;background:color-mix(in srgb,var(--card) 82%,transparent);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;font-weight:600;position:relative;font-variant-numeric:tabular-nums}
 .d-week small{font-size:11.5px;color:var(--muted);font-weight:500}
 .d-week .done::after{content:"";position:absolute;bottom:7px;width:5px;height:5px;border-radius:50%;background:var(--brand)}
-.d-week .today{background:var(--text);color:var(--bg)}.d-week .today small{color:inherit;opacity:.7}
+.d-week{perspective:700px;perspective-origin:79% 50%}
+.d-week div{transform:rotateY(calc(var(--k,0) * 3.5deg)) translateZ(calc(var(--k,0) * var(--k,0) * -1.2px));transform-origin:50% 50%}
+.d-week .today{background:var(--text);color:var(--bg);transform:translateZ(18px) scale(1.04);box-shadow:0 14px 22px -12px rgba(20,30,40,.45)!important}.d-week .today small{color:inherit;opacity:.7}
 .d-week .next{background:transparent;border:1px dashed var(--dash);color:var(--muted)}
 #app .season-card{margin:0}
 #app .sz-h{margin-top:22px}
@@ -217,7 +219,7 @@ function renderWeek(){
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   $('week').replaceChildren(...[-5, -4, -3, -2, -1, 0, 1].map(k => {
     const d = new Date(t); d.setDate(t.getDate() + k);
-    const c = el('div', {class: k === 0 ? 'today' : k > 0 ? 'next' : logged.has(iso(d)) ? 'done' : ''}, el('small', {}, k === 0 ? '오늘' : W[d.getDay()]), String(d.getDate()));
+    const c = el('div', {class: k === 0 ? 'today' : k > 0 ? 'next' : logged.has(iso(d)) ? 'done' : '', style: `--k:${k}`}, el('small', {}, k === 0 ? '오늘' : W[d.getDay()]), String(d.getDate()));
     if (k < 0) c.title = logged.has(iso(d)) ? '피부 기록한 날' : '';
     return c;
   }));

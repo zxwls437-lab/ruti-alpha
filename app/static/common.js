@@ -858,3 +858,51 @@ RUTI.camera = (() => {
   }
   return {open};
 })();
+
+// ===== 디자인 5.0 "깊이": 배경 빛(스크롤 시차)·카드 누름 기울기·처음 들어올 때 세워지는 효과 =====
+(function depth3d(){
+  const run = () => {
+    if (!document.body.classList.contains('app') || document.querySelector('.depth')) return;
+    const d = document.createElement('div'); d.className = 'depth'; d.setAttribute('aria-hidden', 'true');
+    d.innerHTML = '<i class="o1"></i><i class="o2"></i>';
+    document.body.prepend(d);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    let tick = 0;
+    addEventListener('scroll', () => { if (!tick) tick = requestAnimationFrame(() => { d.style.setProperty('--sy', String(Math.round(scrollY))); tick = 0; }); }, {passive: true});
+
+    const SEL = '.card, .today, .quick a, .listcard, .tip';
+    document.addEventListener('pointerdown', e => {
+      if (e.button || e.target.closest('input, textarea, select, .sheet, .sheet-overlay, .d-week')) return;
+      const c = e.target.closest(SEL); if (!c) return;
+      const r = c.getBoundingClientRect(); if (r.height > 460) return;  // 아주 긴 카드는 기울이지 않음
+      const x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      c.classList.add('pressing');
+      c.style.transform = `perspective(900px) rotateX(${(-y * 6).toFixed(2)}deg) rotateY(${(x * 7).toFixed(2)}deg) scale(.985)`;
+      const up = () => { c.classList.remove('pressing'); c.style.transform = ''; removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+      addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    }, {passive: true});
+
+    const start = performance.now();
+    let batch = 0, batchT = 0;
+    const io = new IntersectionObserver(es => es.forEach(en => {
+      if (!en.isIntersecting) return;
+      io.unobserve(en.target);
+      const now = performance.now(); if (now - batchT > 120) batch = 0; batchT = now;
+      en.target.style.setProperty('--rd', Math.min(batch++, 6) * 0.06 + 's');
+      en.target.classList.add('rv-in');
+      setTimeout(() => { en.target.classList.remove('rv', 'rv-in'); en.target.style.removeProperty('--rd'); }, 1300);
+    }), {threshold: .08});
+    const mark = root => (root.querySelectorAll ? [...(root.matches && root.matches(SEL) ? [root] : []), ...root.querySelectorAll(SEL)] : []).forEach(el => {
+      if (el.dataset.rv || el.closest('.sheet, .sheet-overlay, nav, .rv, .d-week')) return;
+      el.dataset.rv = '1';
+      // 다시 그려진 카드(체크 등)가 매번 날아들지 않게: 처음 1.5초 뒤에는 화면 밖에서 새로 생긴 것만
+      if (performance.now() - start > 1500 && el.getBoundingClientRect().top < innerHeight) return;
+      el.classList.add('rv'); io.observe(el);
+    });
+    const main = document.querySelector('main') || document.body;
+    mark(main);
+    new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && mark(n)))).observe(main, {childList: true, subtree: true});
+  };
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', run) : run();
+})();

@@ -626,3 +626,40 @@ html.cam-open,html.cam-open body{overflow:hidden}
 .sc-item small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
 .sc-item .t{flex:none;font-size:12px}
 .sc-item:active{background:var(--fill)!important}
+
+/* ===== RUTI 디자인 5.0 — "깊이" (앱 전체 3D) =====
+   1) 뒤 배경: 계절색 빛 두 덩이 (스크롤하면 서로 다른 속도로 움직여 깊이가 생김)
+   2) 카드: 두 겹 그림자 + 위쪽 빛 테두리로 떠 있게, 누르면 손가락 쪽으로 살짝 눌리며 기울어짐
+   3) 처음 보일 때 카드가 아래에서 세워지며 들어옴 (한 번만)
+   4) 제품 그림·분석 버튼은 입체로
+   움직임 줄이기를 켜면 1)의 정지 화면과 4)만 남는다. transform·opacity만 써서 휴대폰에서도 가볍게 */
+.depth{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.depth i{position:absolute;border-radius:50%;translate:0 calc(var(--sy,0) * var(--k,0) * -1px)}
+.depth .o1{width:70vmax;height:70vmax;left:-28vmax;top:-26vmax;--k:.08;background:radial-gradient(closest-side,color-mix(in srgb,var(--brand) 16%,transparent),transparent)}
+.depth .o2{width:56vmax;height:56vmax;right:-26vmax;top:34vh;--k:.18;background:radial-gradient(closest-side,color-mix(in srgb,var(--pfx,var(--brand)) 22%,transparent),transparent)}
+@media (prefers-color-scheme:dark){.depth .o1,.depth .o2{opacity:.7}}
+
+body.app .card,body.app .today,body.app .quick a,body.app .listcard,body.app .tip{
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 2px rgba(20,30,40,.04),0 14px 30px -18px rgba(20,30,40,.22);
+ transition:transform .55s cubic-bezier(.22,1,.36,1),box-shadow .3s ease}
+@media (prefers-color-scheme:dark){body.app .card,body.app .today,body.app .quick a,body.app .listcard,body.app .tip{
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 14px 30px -18px rgba(0,0,0,.6)}}
+body.app .pressing{transition-duration:.14s;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 1px 1px rgba(20,30,40,.05),0 6px 14px -10px rgba(20,30,40,.25)}
+.rv{opacity:0;transform:perspective(900px) translate3d(0,26px,0) rotateX(10deg);transform-origin:50% 0}
+.rv.rv-in{opacity:1;transform:none;transition:opacity .45s ease var(--rd,0s),transform .75s cubic-bezier(.22,1,.36,1) var(--rd,0s)}
+
+/* 제품 그림: 화장대 위에 놓인 것처럼 살짝 돌려 세우고 바닥 그림자 */
+.p-art{transform:perspective(420px) rotateY(-11deg) rotateX(3deg);filter:drop-shadow(0 8px 7px rgba(20,30,40,.16))}
+/* 가운데 분석 버튼: 유리구슬처럼 */
+nav.tabs a.fab svg{background:radial-gradient(circle at 32% 26%,color-mix(in srgb,#fff 42%,var(--brand)) 0,var(--brand) 46%,color-mix(in srgb,#000 22%,var(--brand)) 100%);
+ box-shadow:0 12px 22px -8px var(--brand),inset 0 -5px 10px rgba(0,0,0,.2),inset 0 3px 5px rgba(255,255,255,.35)}
+@media (prefers-reduced-motion:no-preference){nav.tabs a.fab svg{animation:bob 3.2s ease-in-out infinite}}
+@keyframes bob{50%{translate:0 -3px}}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}}
+
+/* 상담 첫 화면 RUTI 얼굴: 살짝 떠서 숨 쉬듯 */
+.wc-face{display:inline-flex;filter:drop-shadow(0 10px 8px rgba(20,30,40,.18))}
+@media (prefers-reduced-motion:no-preference){.wc-face{animation:float 4s ease-in-out infinite}}
+@keyframes float{50%{translate:0 -5px}}
+/* 날짜 띠 안의 '오늘'은 카드가 아님 */
+.d-week .today{transition:none}
