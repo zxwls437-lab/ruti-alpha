@@ -28,6 +28,17 @@ def unb64u(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
+# 브라우저 알림 서버만 받는다. 아무 주소나 받으면 서버가 남의(내부망) 주소로 요청을 보내게 될 수 있다.
+PUSH_HOSTS = ("fcm.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com")
+PUSH_HOST_SUFFIXES = (".push.apple.com", ".notify.windows.com", ".push.services.mozilla.com")
+
+
+def allowed_endpoint(endpoint: str) -> bool:
+    u = urlparse(endpoint)
+    host = (u.hostname or "").lower()
+    return u.scheme == "https" and u.port in (None, 443) and (host in PUSH_HOSTS or host.endswith(PUSH_HOST_SUFFIXES))
+
+
 def generate_keys() -> tuple[str, str]:
     """(개인키, 공개키) base64url — 처음 한 번 만들어 환경 변수에 넣는다."""
     key = ec.generate_private_key(ec.SECP256R1())
@@ -82,6 +93,8 @@ def encrypt(payload: bytes, p256dh: str, auth: str) -> bytes:
 
 def send(sub: dict, message: dict, ttl: int = 3600) -> int:
     """알림 하나 보내기. HTTP 상태 코드를 돌려준다 (404·410이면 구독이 사라진 것)."""
+    if not allowed_endpoint(sub["endpoint"]):
+        return 410  # 알림 서버 주소가 아니면 보내지 않고 구독을 지우게 한다
     body = encrypt(json.dumps(message, ensure_ascii=False).encode(), sub["p256dh"], sub["auth"])
     headers = {"Authorization": _vapid_header(sub["endpoint"]), "Content-Encoding": "aes128gcm",
                "Content-Type": "application/octet-stream", "TTL": str(ttl), "Urgency": "normal"}

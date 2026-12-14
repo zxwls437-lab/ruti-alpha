@@ -10,6 +10,7 @@ import hashlib
 import ipaddress
 import json
 import logging
+import os
 import re
 import socket
 import threading
@@ -58,11 +59,29 @@ def _public_host(host: str) -> bool:
         infos = socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)
     except OSError:
         return False
-    for info in infos:
-        ip = ipaddress.ip_address(info[4][0])
-        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
-            return False
-    return bool(infos)
+    return bool(infos) and all(_public_ip(info[4][0]) for info in infos)
+
+
+def _public_ip(addr: str) -> bool:
+    """인터넷에 공개된 주소만 (내부망·사내망 공유 주소 100.64.x·클라우드 메타데이터 169.254.x 등은 막는다)."""
+    try:
+        ip = ipaddress.ip_address(addr.split("%")[0])
+    except ValueError:
+        return False
+    if getattr(ip, "ipv4_mapped", None):
+        ip = ip.ipv4_mapped
+    return ip.is_global and not (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved
+                                 or ip.is_multicast or ip.is_unspecified)
+
+
+def _peer_ok(resp: httpx.Response) -> bool:
+    """실제로 연결된 서버 주소를 한 번 더 확인 (확인한 뒤 DNS 답을 바꿔 내부망으로 보내는 수법 방지).
+    개발 환경처럼 프록시를 거치면 연결 상대가 프록시라 확인을 건너뛴다."""
+    if any(os.environ.get(k) for k in ("HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy")):
+        return True
+    stream = resp.extensions.get("network_stream")
+    peer = stream.get_extra_info("server_addr") if stream is not None else None
+    return bool(peer) and _public_ip(str(peer[0]))
 
 
 def safe_get(url: str, max_bytes: int = MAX_PAGE_BYTES) -> tuple[bytes, str, str] | None:
@@ -74,6 +93,8 @@ def safe_get(url: str, max_bytes: int = MAX_PAGE_BYTES) -> tuple[bytes, str, str
         try:
             with httpx.stream("GET", url, timeout=12, follow_redirects=False,
                               headers={"User-Agent": "Mozilla/5.0 (RUTI ingredient check)"}) as resp:
+                if not _peer_ok(resp):
+                    return None
                 if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get("location"):
                     url = urljoin(url, resp.headers["location"])
                     continue

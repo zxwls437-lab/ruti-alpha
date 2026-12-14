@@ -91,3 +91,10 @@ def test_detail_images_skip_ui_and_reviews_and_tiles_from_bottom():
     Image.new("RGB", (300, 300), "white").save(small, "JPEG")
     assert 3 <= len(lookup._tiles(tall.getvalue())) <= 6
     assert lookup._tiles(small.getvalue()) == []
+
+
+def test_public_ip_blocks_internal_ranges():
+    from app import lookup
+    for addr in ("127.0.0.1", "10.0.0.1", "100.64.0.1", "169.254.169.254", "::ffff:127.0.0.1", "fd00::1", "64:ff9b::7f00:1"):
+        assert not lookup._public_ip(addr), addr
+    assert lookup._public_ip("8.8.8.8") and lookup._public_ip("2606:4700::1")

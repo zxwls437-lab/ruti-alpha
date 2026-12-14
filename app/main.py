@@ -18,7 +18,7 @@ from .config import env, env_bool, env_int
 from .db import SessionLocal, get_db, init_db, utcnow
 from .models import (PRODUCT_APPROVED, PRODUCT_PENDING, PRODUCT_REJECTED, SOURCE_MANUAL, ChatMessage, Ingredient, LlmUsage, Memory, Product,
                      ProductIngredientList, User)
-from .security import bearer, create_session, current_user, hash_password, limiter, require_admin, revoke_session, verify_password
+from .security import bearer, client_ip, create_session, current_user, hash_password, limiter, require_admin, revoke_session, verify_password
 from .status import STATUS
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -108,10 +108,6 @@ async def security_headers(request: Request, call_next):
     if (path in ("/", "/home", "/routine", "/dev", "/chat", "/scan", "/community", "/mypage", "/admin") or path.startswith("/static/")) and not path.startswith("/static/icons/"):
         response.headers["Cache-Control"] = "no-cache"
     return response
-
-
-def client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
 
 
 # ---------- 요청/응답 모델 ----------

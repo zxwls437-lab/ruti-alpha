@@ -49,7 +49,7 @@ class SubscribeIn(BaseModel):
 def subscribe(payload: SubscribeIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     if not webpush.configured():
         raise HTTPException(503, "알림 기능이 아직 준비되지 않았어요.")
-    if not payload.endpoint.startswith("https://"):
+    if not webpush.allowed_endpoint(payload.endpoint):
         raise HTTPException(422, "알림 주소가 올바르지 않아요.")
     for v in (payload.am, payload.pm):
         if v and not TIME.match(v):

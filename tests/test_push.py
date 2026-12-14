@@ -44,7 +44,10 @@ def test_subscribe_and_tick(client, monkeypatch):
     monkeypatch.setenv("RUTI_VAPID_PUBLIC", pub)
     headers = signup(client, "pushuser1")
     assert client.get("/push/key").json() == {"key": pub, "enabled": True}
-    sub = {"endpoint": "https://push.example/abc", "keys": {"p256dh": "x", "auth": "y"}, "am": "08:00", "pm": "22:00"}
+    bad = {"endpoint": "https://10.0.0.5/abc", "keys": {"p256dh": "x", "auth": "y"}}
+    assert client.post("/push/subscribe", json=bad, headers=headers).status_code == 422  # 알림 서버가 아닌 주소
+    assert webpush.send({"endpoint": "https://internal.example/x", "p256dh": "x", "auth": "y"}, {}) == 410
+    sub = {"endpoint": "https://fcm.googleapis.com/fcm/send/abc", "keys": {"p256dh": "x", "auth": "y"}, "am": "08:00", "pm": "22:00"}
     assert client.post("/push/subscribe", json={**sub, "am": "8시"}, headers=headers).status_code == 422
     assert client.post("/push/subscribe", json=sub, headers=headers).status_code == 200
     # 설정한 시각이 이미 지났으면 오늘은 보내지 않게 표시돼 있을 수 있어 초기화
@@ -65,3 +68,12 @@ def test_subscribe_and_tick(client, monkeypatch):
     assert push.run_tick(at(8, 1), lambda s, m: 410)["gone"] == 1
     with SessionLocal() as db:
         assert db.query(PushSubscription).count() == 0
+
+
+def test_allowed_endpoint():
+    ok = ("https://fcm.googleapis.com/fcm/send/a", "https://updates.push.services.mozilla.com/wpush/v2/a",
+          "https://web.push.apple.com/a", "https://wns2-par02p.notify.windows.com/w/?token=a")
+    bad = ("http://fcm.googleapis.com/a", "https://fcm.googleapis.com:8443/a", "https://evil.com/fcm.googleapis.com",
+           "https://fcm.googleapis.com.evil.com/a", "https://169.254.169.254/latest", "https://localhost/a")
+    assert all(webpush.allowed_endpoint(u) for u in ok)
+    assert not any(webpush.allowed_endpoint(u) for u in bad)

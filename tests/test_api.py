@@ -425,3 +425,15 @@ def test_font_files_served_and_guarded(client):
     assert client.get("/static/fonts/PretendardVariable.subset.0.woff2").headers["content-type"] == "font/woff2"
     assert client.get("/static/fonts/LICENSE.txt").status_code == 404
     assert client.get("/static/fonts/..%2Fcommon.css").status_code == 404
+
+
+def test_signup_limit_not_bypassed_by_forged_forwarded_for(client, monkeypatch):
+    """X-Forwarded-For를 매번 바꿔 보내도 가입 횟수 제한이 풀리지 않는다 (Cloudflare가 채우는 주소 기준)."""
+    monkeypatch.setenv("RUTI_SIGNUP_RATE_PER_HOUR", "2")
+    consents = {"age14": True, "terms": True, "privacy": True, "sensitive": True}
+    codes = []
+    for i in range(3):
+        r = client.post("/auth/signup", json={"username": f"xff{i}user", "password": "password123", "name": "테스트", "consents": consents},
+                        headers={"X-Forwarded-For": f"203.0.113.{i}", "CF-Connecting-IP": "198.51.100.7"})
+        codes.append(r.status_code)
+    assert codes == [201, 201, 429]

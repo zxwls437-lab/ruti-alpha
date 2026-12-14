@@ -1,6 +1,7 @@
 """비밀번호 해시, 로그인 세션 토큰, 요청 제한."""
 import hashlib
 import hmac
+import ipaddress
 import secrets
 import threading
 import time
@@ -81,6 +82,21 @@ def require_admin(user: User = Depends(current_user)) -> User:
     if not user.is_admin:
         raise HTTPException(403, "관리자 권한이 필요합니다.")
     return user
+
+
+# ---------- 접속한 사람의 IP ----------
+
+def client_ip(request) -> str:
+    """요청을 보낸 사람의 IP.
+    X-Forwarded-For 맨 앞 값은 누구나 지어 보낼 수 있어서 쓰지 않는다 (가입 횟수 제한을 우회할 수 있음).
+    Render 앞단의 Cloudflare가 직접 채우는 CF-Connecting-IP를 먼저 보고, 없으면 연결 주소를 쓴다."""
+    cf = (request.headers.get("cf-connecting-ip") or "").strip()
+    if cf:
+        try:
+            return str(ipaddress.ip_address(cf))
+        except ValueError:
+            pass
+    return request.client.host if request.client else "unknown"
 
 
 # ---------- 요청 제한 (단일 서버 프로세스용 메모리 방식) ----------
