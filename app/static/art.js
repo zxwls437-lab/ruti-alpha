@@ -275,18 +275,16 @@
     return box;
   }
 
-  // 상담 답을 기다리는 동안: RUTI 물방울이 고개를 갸웃하며 생각 (말풍선 점 세 개 + 바뀌는 한 줄)
+  // 상담 답을 기다리는 동안: RUTI 표식(물방울) 안에서 파란 '읽는 선'이 위아래로 성분을 훑는다 + 바뀌는 한 줄
   function thinking(lines = ['피부 정보를 살펴보는 중…', '성분을 확인하는 중…', '짧고 쉽게 다듬는 중…']) {
     const box = document.createElement('div');
     box.className = 'think';
     box.setAttribute('role', 'status');
-    box.innerHTML = `<span class="th-wrap"><span class="th-tilt">${mascotSVG(52)}</span><svg class="th-bubbles" viewBox="0 0 40 30" width="40" height="30" aria-hidden="true">
-      <circle cx="3" cy="26" r="2.2" style="fill:var(--fill)"/><circle cx="9" cy="19" r="3.2" style="fill:var(--fill)"/><rect x="12" y="2" width="27" height="15" rx="7.5" style="fill:var(--fill)"/>
-      <circle class="th-dot" cx="19" cy="9.5" r="2" style="fill:var(--text)"/><circle class="th-dot d2" cx="25.5" cy="9.5" r="2" style="fill:var(--text)"/><circle class="th-dot d3" cx="32" cy="9.5" r="2" style="fill:var(--text)"/></svg></span><span class="th-text"></span>`;
+    box.innerHTML = `<span class="th-wrap">${mascotSVG(30, 'reading')}</span><span class="th-text"></span>`;
     // 금방 끝나는 답에는 글자를 띄우지 않는다. 2초 넘게 걸릴 때만 '무엇을 하는 중인지' 보여준다
     let i = -1;
     box.setAttribute('aria-label', '답을 준비하고 있어요');
-    if (!lines.length) return box;  // 글 없이 물방울만
+    if (!lines.length) return box;
     const t = setInterval(() => {
       if (!box.isConnected) return clearInterval(t);
       i = (i + 1) % lines.length; box.querySelector('.th-text').textContent = lines[i];
@@ -294,18 +292,16 @@
     return box;
   }
 
-  // RUTI 캐릭터 2.0: 기하학 물방울(원 + 45° 꼭지) + 성분표를 읽는 '스캔 바이저'와 두 눈.
-  // 색은 CSS 변수(--rd-*)라 밝은 화면은 검은 유리, 어두운 화면은 흰 유리로 바뀐다
-  const DROP = 'M30 9.7L44.14 23.86A20 20 0 1 1 15.86 23.86Z';
+  // RUTI 표식 (클린 랩): 가는 선으로 그린 물방울 + 성분을 읽는 파란 선 하나. 캐릭터 없이 '읽는다'만 말한다.
+  // 선 색은 currentColor(글자색), 읽는 선은 --accent(코발트). 'reading'이면 선이 위아래로 움직인다
+  const DROP = 'M20 3L33.4 16.4A19 19 0 1 1 6.6 16.4Z';
+  let clipN = 0;
   function mascotSVG(size = 60, cls = '') {
-    return `<svg class="rd ${cls}" viewBox="6 6 48 56" width="${size}" height="${Math.round(size * 56 / 48)}" aria-hidden="true">
-      <defs><linearGradient id="rdB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--rd-1)"/><stop offset="1" style="stop-color:var(--rd-2)"/></linearGradient>
-      <linearGradient id="rdV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rd-v1)"/><stop offset="1" style="stop-color:var(--rd-v2)"/></linearGradient></defs>
-      <path d="${DROP}" style="fill:url(#rdB)"/>
-      <path d="M21.6 23.2Q24.6 17.6 29.4 13.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".45"/>
-      <rect x="17" y="33" width="26" height="11" rx="5.5" style="fill:url(#rdV)"/>
-      <rect x="19.6" y="34.5" width="7" height="1.5" rx=".75" fill="#fff" opacity=".75"/>
-      <g class="rd-eyes"><rect x="23" y="35.8" width="3.4" height="5.4" rx="1.7" style="fill:var(--rd-eye)"/><rect x="33.6" y="35.8" width="3.4" height="5.4" rx="1.7" style="fill:var(--rd-eye)"/></g>
+    const id = 'rdc' + (++clipN);
+    return `<svg class="rd ${cls}" viewBox="0 0 40 46" width="${size}" height="${Math.round(size * 46 / 40)}" aria-hidden="true">
+      <defs><clipPath id="${id}"><path d="${DROP}"/></clipPath></defs>
+      <g clip-path="url(#${id})"><rect class="rd-line" x="0" y="28.6" width="40" height="2.6" style="fill:var(--accent,#2B4BFF)"/></g>
+      <path d="${DROP}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
     </svg>`;
   }
   function face(size = 34) {
@@ -327,11 +323,11 @@
 @keyframes avSp{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}.av-spark{animation:avSp 2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.av-spark.d2{animation-delay:.9s}
 @keyframes thTilt{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(7deg)}}@keyframes thDot{0%,80%,100%{opacity:.25}40%{opacity:1}}
 @keyframes thPop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
-.think{display:flex;align-items:center;gap:8px;padding:2px 4px}.th-tilt{animation:thTilt 1.6s ease-in-out infinite}
+.think{display:flex;align-items:center;gap:10px;padding:2px 4px}@keyframes rdRead{0%,100%{transform:translateY(-14px)}50%{transform:translateY(8px)}}.rd.reading .rd-line{animation:rdRead 1.8s cubic-bezier(.45,0,.55,1) infinite}
 .th-dot{animation:thDot 1.2s infinite}.th-dot.d2{animation-delay:.2s}.th-dot.d3{animation-delay:.4s}
 .th-bubbles{animation:thPop .5s ease-out both;transform-origin:80px 30px}.th-text{font-size:13.5px;color:var(--muted,#736A64)}
 @keyframes avHalo{to{stroke-dashoffset:-48}}.av-halo{animation:avHalo 6s linear infinite}
-@media (prefers-reduced-motion:reduce){.th-tilt,.th-dot,.av-spark,.av-halo,.h-float,.h-float2,.h-bubble,.h-spin,.h-twinkle{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.rd .rd-line,.th-dot,.av-spark,.av-halo,.h-float,.h-float2,.h-bubble,.h-spin,.h-twinkle{animation:none}}`;
   if (!document.getElementById('art-style')) {
     const st = document.createElement('style'); st.id = 'art-style'; st.textContent = CSS; document.head.append(st);
   }

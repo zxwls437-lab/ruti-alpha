@@ -10,6 +10,12 @@
   window.addEventListener('unhandledrejection', e => { const r = e.reason; if (r && r.status) return; send('promise: ' + (r && r.message || r)); });
 })();
 const RUTI = {
+  // 워드마크: 소문자 'ruti', i의 점은 코발트 물방울 (화면 읽기 프로그램에는 'RUTI'로 읽힘)
+  wordmark(cls = ''){
+    const b = document.createElement('b'); b.className = ('wm ' + cls).trim(); b.setAttribute('aria-label', 'RUTI');
+    b.innerHTML = '<span aria-hidden="true">rut<span class="wm-i">ı</span></span>';
+    return b;
+  },
   get token(){ try { return localStorage.getItem('ruti_token') || ''; } catch { return ''; } },
   set token(v){
     try { v ? localStorage.setItem('ruti_token', v) : localStorage.removeItem('ruti_token'); } catch {}
@@ -120,16 +126,17 @@ const RUTI = {
     signupBtn.closest('.row').before(extra);
     // 처음 온 사람에게: 무엇을 해 주는 앱인지 먼저 (가입부터 하라고 하면 떠난다)
     if (!form.querySelector('.welcome') && location.pathname !== '/admin') {
-      // 들어오자마자 보이는 첫 화면: 검은 무대 위에 3D 화장품 상자가 돌고, 성분 이름이 둘레를 돈다
-      const words = ['나이아신아마이드', '세라마이드', '향료', '판테놀', '히알루론산', '레티놀', '알란토인', '센텔라'];
-      const stage = RUTI.el('div', {class: 'h3-stage', 'aria-hidden': 'true'});
-      stage.innerHTML = '<div class="h3-orbit">' + words.map((w, i) => `<span style="--i:${i};--n:${words.length}">${w}</span>`).join('') + '</div>'
-        + '<div class="h3-float"><div class="h3-box"><i class="b-front"><em>RUTI</em><small>MOISTURE CREAM</small></i><i class="b-right"></i>'
-        + '<i class="b-back"><small>INGREDIENTS</small>' + '<b></b>'.repeat(9) + '</i><i class="b-left"></i><i class="b-top"></i></div></div><div class="h3-floor"></div>';
-      form.prepend(RUTI.el('div', {class: 'welcome hero3d'}, stage,
+      // 들어오자마자 보이는 첫 화면 (클린 랩): 워드마크 + 성분표 표본. 코발트 선이 읽어 내려가며 줄마다 판정이 찍힌다
+      const rows = [['정제수', '', ''], ['나이아신아마이드', '잘 맞음', ''], ['세라마이드엔피', '잘 맞음', ''], ['향료', '주의', 'no'], ['레티놀', '확인', 'mid'], ['판테놀', '잘 맞음', '']];
+      const spec = RUTI.el('div', {class: 'lab-spec', 'aria-hidden': 'true'});
+      spec.innerHTML = '<div class="ls-h"><span>전성분 · 예시</span><span>READ</span></div><ol>'
+        + rows.map(([n, t, c], i) => `<li style="--i:${i}"><span>${n}</span>${t ? `<em class="${c}">${t}</em>` : ''}</li>`).join('') + '</ol><i class="ls-scan"></i>';
+      const brand = RUTI.el('div', {class: 'lab-brand'}, RUTI.wordmark(), RUTI.el('small', {}, 'SKIN, READ CLEARLY'));
+      form.prepend(RUTI.el('div', {class: 'welcome hero3d'}, brand,
         RUTI.el('div', {class: 'welcome-title'}, '찍기만 하면,', RUTI.el('br'), '내 피부에 맞는지.'),
         RUTI.el('p', {class: 'h3-sub'}, '화장품 뒷면 전성분을 RUTI가 읽고, 내 피부 기준으로 판정해요.'),
-        RUTI.el('div', {class: 'h3-pts'}, ...['성분표 촬영', '내 피부 판정', '아침·저녁 루틴'].map(t => RUTI.el('span', {}, t))),
+        spec,
+        RUTI.el('div', {class: 'h3-pts'}, ...['성분표 촬영', '내 피부 판정', '아침·저녁 루틴'].map((t, i) => RUTI.el('span', {}, RUTI.el('i', {}, '0' + (i + 1)), t))),
         RUTI.el('div', {class: 'welcome-note'}, '무료 · 가입 30초 · 사진은 분석 후 바로 지워요 · ', RUTI.el('a', {href: '/about'}, 'RUTI 소개'))));
     }
     // 로그인 화면이 보이는 동안은 몰입형(검은 화면·탭 숨김)
@@ -338,7 +345,7 @@ window.addEventListener('beforeinstallprompt', e => {
   const here = location.pathname === '/' ? '/home' : location.pathname;
   if (!nav || !PAGES.includes(here)) return;
   const logout = nav.querySelector('#logout');
-  const top = RUTI.el('header', {class: 'topbar'}, RUTI.el('b', {}, 'RUTI'));
+  const top = RUTI.el('header', {class: 'topbar'}, RUTI.wordmark());
   const tabs = RUTI.el('nav', {class: 'tabs'}); tabs.setAttribute('aria-label', '하단 메뉴');
   for (const [path, label, icon, extra] of TABS) {
     const a = RUTI.el('a', {href: path, class: [path === here ? 'on' : '', extra || ''].join(' ').trim()});
