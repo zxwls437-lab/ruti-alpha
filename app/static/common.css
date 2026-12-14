@@ -674,3 +674,93 @@ nav.tabs{view-transition-name:tabs}
 @keyframes vt-out{to{opacity:0;transform:scale(.985) translateY(-6px)}}
 @keyframes vt-in{from{opacity:0;transform:translateY(14px)}}
 @media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
+
+
+/* ===== RUTI 디자인 6.0 — "블랙 & 화이트" =====
+   색은 검정·흰색·회색만. 계절이 바뀌어도 그대로. 신호색은 '피하세요' 하나(빨강)만 남긴다.
+   그림(제품·계절)은 흑백으로. 내 아바타·내가 찍은 사진만 원래 색 */
+html:root,html:root[data-season][data-season]{--brand:#111111;--brand-dark:#000;--on-brand:#fff;--soft:#F2F2F2;--bg:#FFFFFF;--top:#FFFFFF;--dash:#D0D0D0;--pfx:#C4C4C4;
+ --card:#fff;--fill:#F3F3F3;--line:rgba(0,0,0,.07);--edge:rgba(0,0,0,.12);--text:#0A0A0A;--sub:#3A3A3A;--muted:#737373;--blush:#F2F2F2;--warn-bg:#F5F5F5;--danger:#C8341F}
+@media (prefers-color-scheme:dark){html:root,html:root[data-season][data-season]{--brand:#FFFFFF;--brand-dark:#fff;--on-brand:#000;--soft:#1A1A1A;--bg:#000;--top:#000;--dash:#333;--pfx:#444;
+ --card:#0E0E0E;--fill:#1A1A1A;--line:rgba(255,255,255,.08);--edge:rgba(255,255,255,.14);--text:#F5F5F5;--sub:#C9C9C9;--muted:#8C8C8C;--blush:#1A1A1A;--warn-bg:#161616;--danger:#FF7A66}}
+html:root body,html:root[data-season] body.app{background:var(--bg)}
+.season-fx,.sz-lights,.sz-hat{display:none!important}
+.p-art svg,.p-art img,.hero-art,.season-card,.sky,.wc-face svg,.kempty-art svg{filter:grayscale(1) contrast(1.04)}
+.depth .o1,.depth .o2{opacity:.55}
+nav.tabs a.fab svg{background:radial-gradient(circle at 32% 26%,#5a5a5a 0,#111 55%,#000 100%);color:#fff;border-color:var(--bg)}
+@media (prefers-color-scheme:dark){nav.tabs a.fab svg{background:radial-gradient(circle at 32% 26%,#fff 0,#E6E6E6 45%,#9a9a9a 100%);color:#000}}
+.verdict.good,.verdict.check,.verdict.avoid,.verdict{background:var(--fill)!important}
+.verdict .vicon{background:var(--text)!important;color:var(--bg)!important}.verdict.avoid .vicon{background:var(--danger)!important;color:#fff!important}
+.verdict.check .vicon{background:#8C8C8C!important}
+
+/* ---- 로그인: 몰입형 검은 무대 ---- */
+html:has(body.auth-mode){background:#000}
+body.auth-mode{background:#000!important;color:#F5F5F5;--text:#F5F5F5;--sub:#BDBDBD;--muted:#8A8A8A;--card:#0E0E0E;--fill:#141414;--edge:rgba(255,255,255,.16);--line:rgba(255,255,255,.08);--brand:#fff;--on-brand:#000}
+body.auth-mode nav.tabs,body.auth-mode .depth,body.auth-mode .topbar>*:not(b){display:none!important}
+body.auth-mode .topbar{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:0!important;box-shadow:none!important}
+body.auth-mode .topbar b{color:#fff}body.auth-mode .topbar b::before{background:#fff}
+body.auth-mode main{padding-bottom:40px!important}
+body.auth-mode form.auth{background:transparent!important;border:0!important;box-shadow:none!important;padding:0 4px!important;max-width:440px;margin:0 auto}
+body.auth-mode form.auth .hero3d{background:none!important;padding:0!important;margin:0 0 18px!important;gap:10px!important;color:#fff;border-radius:0}
+body.auth-mode form.auth .welcome-title{color:#fff!important;font-size:34px!important;line-height:1.18!important;font-weight:800;letter-spacing:-.045em!important;margin-top:4px}
+.h3-sub{margin:4px 0 0;font-size:15px;line-height:1.6;color:#A8A8A8}
+.h3-pts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.h3-pts span{font-size:12.5px;font-weight:600;padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.18);color:#E6E6E6}
+body.auth-mode .welcome-note{color:#7A7A7A!important;font-size:12.5px;margin-top:6px}body.auth-mode .welcome-note a{color:#D6D6D6}
+body.auth-mode form.auth h2{color:#fff;margin-top:8px}
+body.auth-mode form.auth input:not([type=checkbox]){background:#111!important;border:1px solid #2A2A2A!important;color:#fff!important;min-height:54px;border-radius:14px}
+body.auth-mode form.auth input::placeholder{color:#6E6E6E}
+body.auth-mode form.auth input:focus{border-color:#fff!important;box-shadow:0 0 0 3px rgba(255,255,255,.12)!important}
+body.auth-mode form.auth button[type=submit],body.auth-mode form.auth [data-signup]:not(.ghost){background:#fff!important;color:#000!important;font-weight:700}
+body.auth-mode form.auth [data-signup].ghost{background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.28)!important}
+body.auth-mode form.auth .pw-eye{background:none!important;color:#BDBDBD!important}
+body.auth-mode form.auth .forgot{color:#9A9A9A!important;background:none!important}
+body.auth-mode form.auth .error{color:#FF8A7A}
+body.auth-mode form.auth .consent-box{background:#0E0E0E!important;border:1px solid #222!important;color:#DDD}
+body.auth-mode form.auth .check a{color:#BDBDBD}
+body.auth-mode form.auth input[type=checkbox]{accent-color:#fff}
+
+/* 3D 무대 */
+.h3-stage{position:relative;height:250px;perspective:900px;transform-style:preserve-3d;margin:-6px 0 4px}
+.h3-float{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;animation:h3bob 5s ease-in-out infinite}
+.h3-box{--w:96px;--h:132px;--d:54px;position:absolute;left:calc(var(--w)/-2);top:calc(var(--h)/-2 - 10px);width:var(--w);height:var(--h);transform-style:preserve-3d;animation:h3spin 16s linear infinite}
+.h3-box i{position:absolute;inset:0;backface-visibility:hidden;border-radius:4px}
+.h3-box .b-front,.h3-box .b-back{width:var(--w);height:var(--h)}
+.h3-box .b-front{background:linear-gradient(165deg,#FFFFFF 0%,#EDEDED 60%,#D9D9D9 100%);transform:translateZ(calc(var(--d)/2));display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:18px;gap:4px}
+.h3-box .b-front em{font-style:normal;font-weight:900;letter-spacing:.32em;font-size:15px;color:#000;margin-right:-.32em}
+.h3-box .b-front small{font-size:6.5px;letter-spacing:.24em;color:#6A6A6A;font-weight:700}
+.h3-box .b-front::before{content:"";position:absolute;left:50%;top:22px;width:42px;height:42px;margin-left:-21px;border:1.5px solid #111;border-radius:50%;background:radial-gradient(circle at 50% 62%,#111 0 7px,transparent 7.5px)}
+.h3-box .b-back{background:linear-gradient(165deg,#F4F4F4,#DADADA);transform:rotateY(180deg) translateZ(calc(var(--d)/2));padding:14px 12px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box}
+.h3-box .b-back small{font-size:6.5px;letter-spacing:.2em;font-weight:800;color:#111;border-bottom:1.5px solid #111;padding-bottom:5px;margin-bottom:2px}
+.h3-box .b-back b{height:3px;border-radius:2px;background:#9A9A9A}.h3-box .b-back b:nth-child(3n){width:66%}.h3-box .b-back b:nth-child(4n){background:#111}
+.h3-box .b-right,.h3-box .b-left{width:var(--d);left:calc((var(--w) - var(--d))/2);height:var(--h);background:linear-gradient(90deg,#BEBEBE,#E3E3E3)}
+.h3-box .b-right{transform:rotateY(90deg) translateZ(calc(var(--w)/2))}.h3-box .b-left{transform:rotateY(-90deg) translateZ(calc(var(--w)/2))}
+.h3-box .b-top{height:var(--d);top:calc((var(--h) - var(--d))/2);background:#F7F7F7;transform:rotateX(90deg) translateZ(calc(var(--h)/2))}
+.h3-orbit{position:absolute;left:50%;top:50%;transform-style:preserve-3d;animation:h3orbit 26s linear infinite}
+.h3-orbit span{position:absolute;left:0;top:0;white-space:nowrap;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.75);letter-spacing:.02em;
+ translate:-50% calc(-50% + (var(--i) - 3.5) * 9px);transform:rotateY(calc(var(--i) * 360deg / var(--n))) translateZ(150px);backface-visibility:hidden}
+.h3-floor{position:absolute;left:50%;bottom:6px;width:200px;height:34px;translate:-50% 0;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.22),transparent);animation:h3shadow 5s ease-in-out infinite}
+@keyframes h3spin{from{transform:rotateX(-12deg) rotateY(0)}to{transform:rotateX(-12deg) rotateY(360deg)}}
+@keyframes h3orbit{from{transform:rotateX(-8deg) rotateY(0)}to{transform:rotateX(-8deg) rotateY(-360deg)}}
+@keyframes h3bob{50%{translate:0 -8px}}
+@keyframes h3shadow{50%{scale:.86;opacity:.7}}
+@media (prefers-reduced-motion:reduce){.h3-box,.h3-orbit,.h3-float,.h3-floor{animation:none}.h3-box{transform:rotateX(-12deg) rotateY(-28deg)}}
+@media (min-width:900px){
+ body.auth-mode form.auth{max-width:1000px!important;display:grid;grid-template-columns:1.1fr .9fr;column-gap:56px;padding:20px 0!important}
+ body.auth-mode form.auth .hero3d{justify-content:center}
+ body.auth-mode .h3-stage{height:340px}
+ body.auth-mode form.auth .welcome-title{font-size:48px!important}
+}
+/* 6.0 마무리: 신호 배지는 흑백 (피하세요만 빨간 글씨) */
+html:root .green,html:root .chip.green{background:var(--fill)!important;color:var(--text)!important}
+html:root .orange,html:root .chip.orange,html:root .pill.check{background:transparent!important;color:var(--sub)!important;box-shadow:inset 0 0 0 1px var(--edge)}
+html:root .red,html:root .chip.red,html:root .warnbadge{background:transparent!important;color:var(--danger)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--danger) 45%,transparent)}
+html:root .k-talk,html:root .k-video,html:root .k-question{background:var(--fill)!important;color:var(--sub)!important}
+.av-bar i{background:var(--text)!important}
+/* 큰 강조 카드: 밝은 화면에선 검정, 어두운 화면에선 흰 카드 대신 짙은 흑연색 (흰 글씨가 그대로 보이게) */
+@media (prefers-color-scheme:dark){
+ .wc-hero,.me-plan,.sc-hero .shoot,.hero,.kempty-art{background:linear-gradient(150deg,#262626,#0C0C0C)!important;color:#fff!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+ .sc-hero .shoot *{color:#fff}
+ .wc-go,.sc-go,html:root .sc-hero .shoot .sc-go,html:root .sc-hero .shoot .sc-go *{background:#fff!important;color:#000!important}
+}
+html:root .wc-go,html:root .sc-go{color:#000}

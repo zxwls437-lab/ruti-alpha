@@ -120,13 +120,22 @@ const RUTI = {
     signupBtn.closest('.row').before(extra);
     // 처음 온 사람에게: 무엇을 해 주는 앱인지 먼저 (가입부터 하라고 하면 떠난다)
     if (!form.querySelector('.welcome') && location.pathname !== '/admin') {
-      const pts = [['camera', '성분표를 찍으면', '내 피부에 맞는지 바로 알려줘요'], ['spark', '왜 안 맞는지', '그림으로 쉽게 보여줘요'],
-                   ['sun', '아침·저녁 루틴을', '내 피부에 맞게 짜 줘요']];
-      const drop = RUTI.el('div', {class: 'welcome-art'});
-      drop.innerHTML = '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 10c22 26 36 45 36 62a36 36 0 0 1-72 0c0-17 14-36 36-62z" fill="#9CCBB8"/><path d="M46 40c-6 10-9 19-9 28" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".6" fill="none"/><circle cx="50" cy="74" r="4" fill="#3A3330"/><circle cx="70" cy="74" r="4" fill="#3A3330"/><ellipse cx="43" cy="84" rx="6" ry="3.5" fill="#F2A7A0" opacity=".8"/><ellipse cx="77" cy="84" rx="6" ry="3.5" fill="#F2A7A0" opacity=".8"/><path d="M54 86q6 6 12 0" stroke="#3A3330" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
-      form.prepend(RUTI.el('div', {class: 'welcome'}, drop, RUTI.el('div', {class: 'welcome-title'}, '내 피부를 아는 화장대, RUTI'),
-        ...pts.map(([i, b, t]) => RUTI.el('div', {class: 'welcome-pt'}, RUTI.el('span', {class: 'welcome-ic'}, RUTI.ico(i, 22)), RUTI.el('span', {}, RUTI.el('b', {}, b), ' ' + t))),
+      // 들어오자마자 보이는 첫 화면: 검은 무대 위에 3D 화장품 상자가 돌고, 성분 이름이 둘레를 돈다
+      const words = ['나이아신아마이드', '세라마이드', '향료', '판테놀', '히알루론산', '레티놀', '알란토인', '센텔라'];
+      const stage = RUTI.el('div', {class: 'h3-stage', 'aria-hidden': 'true'});
+      stage.innerHTML = '<div class="h3-orbit">' + words.map((w, i) => `<span style="--i:${i};--n:${words.length}">${w}</span>`).join('') + '</div>'
+        + '<div class="h3-float"><div class="h3-box"><i class="b-front"><em>RUTI</em><small>MOISTURE CREAM</small></i><i class="b-right"></i>'
+        + '<i class="b-back"><small>INGREDIENTS</small>' + '<b></b>'.repeat(9) + '</i><i class="b-left"></i><i class="b-top"></i></div></div><div class="h3-floor"></div>';
+      form.prepend(RUTI.el('div', {class: 'welcome hero3d'}, stage,
+        RUTI.el('div', {class: 'welcome-title'}, '찍기만 하면,', RUTI.el('br'), '내 피부에 맞는지.'),
+        RUTI.el('p', {class: 'h3-sub'}, '화장품 뒷면 전성분을 RUTI가 읽고, 내 피부 기준으로 판정해요.'),
+        RUTI.el('div', {class: 'h3-pts'}, ...['성분표 촬영', '내 피부 판정', '아침·저녁 루틴'].map(t => RUTI.el('span', {}, t))),
         RUTI.el('div', {class: 'welcome-note'}, '무료 · 가입 30초 · 사진은 분석 후 바로 지워요 · ', RUTI.el('a', {href: '/about'}, 'RUTI 소개'))));
+    }
+    // 로그인 화면이 보이는 동안은 몰입형(검은 화면·탭 숨김)
+    if (location.pathname !== '/admin') {
+      const sync = () => document.body.classList.toggle('auth-mode', !form.classList.contains('hidden'));
+      new MutationObserver(sync).observe(form, {attributes: true, attributeFilter: ['class']}); sync();
     }
     if (!form.querySelector('.forgot-pw')) {
       err.after(RUTI.el('button', {type: 'button', class: 'forgot forgot-pw', onclick: async () => {
