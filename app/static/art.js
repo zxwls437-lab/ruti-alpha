@@ -280,18 +280,9 @@
     const box = document.createElement('div');
     box.className = 'think';
     box.setAttribute('role', 'status');
-    box.innerHTML = `<svg viewBox="0 0 120 90" width="96" height="72" aria-hidden="true">
-      <g class="th-bubbles"><circle cx="78" cy="30" r="3" fill="#CFE5DA"/><circle cx="86" cy="20" r="4.5" fill="#CFE5DA"/>
-        <rect x="88" y="2" width="30" height="18" rx="9" fill="#CFE5DA"/>
-        <circle class="th-dot" cx="96" cy="11" r="2.4" fill="#4F7D6E"/><circle class="th-dot d2" cx="103" cy="11" r="2.4" fill="#4F7D6E"/><circle class="th-dot d3" cx="110" cy="11" r="2.4" fill="#4F7D6E"/></g>
-      <g class="th-tilt" style="transform-origin:46px 80px">
-        <path d="M46 18c14 17 23 29 23 41a23 23 0 0 1-46 0c0-12 9-24 23-41z" fill="#9CCBB8"/>
-        <path d="M37 38c-4 7-6 13-6 19" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6" fill="none"/>
-        <circle cx="39" cy="58" r="2.6" fill="#3A3330"/><circle cx="54" cy="56" r="2.6" fill="#3A3330"/>
-        <circle class="th-look" cx="40" cy="57" r=".9" fill="#fff"/><circle class="th-look" cx="55" cy="55" r=".9" fill="#fff"/>
-        <ellipse cx="34" cy="66" rx="4" ry="2.4" fill="#F2A7A0" opacity=".7"/><ellipse cx="59" cy="64" rx="4" ry="2.4" fill="#F2A7A0" opacity=".7"/>
-        <path d="M43 68q4 2 8 0" stroke="#3A3330" stroke-width="2" fill="none" stroke-linecap="round"/>
-      </g></svg><span class="th-text"></span>`;
+    box.innerHTML = `<span class="th-wrap"><span class="th-tilt">${mascotSVG(52)}</span><svg class="th-bubbles" viewBox="0 0 40 30" width="40" height="30" aria-hidden="true">
+      <circle cx="3" cy="26" r="2.2" style="fill:var(--fill)"/><circle cx="9" cy="19" r="3.2" style="fill:var(--fill)"/><rect x="12" y="2" width="27" height="15" rx="7.5" style="fill:var(--fill)"/>
+      <circle class="th-dot" cx="19" cy="9.5" r="2" style="fill:var(--text)"/><circle class="th-dot d2" cx="25.5" cy="9.5" r="2" style="fill:var(--text)"/><circle class="th-dot d3" cx="32" cy="9.5" r="2" style="fill:var(--text)"/></svg></span><span class="th-text"></span>`;
     // 금방 끝나는 답에는 글자를 띄우지 않는다. 2초 넘게 걸릴 때만 '무엇을 하는 중인지' 보여준다
     let i = -1;
     box.setAttribute('aria-label', '답을 준비하고 있어요');
@@ -303,16 +294,24 @@
     return box;
   }
 
-  // 상담 말풍선 옆 RUTI 얼굴 (작은 물방울)
+  // RUTI 캐릭터 2.0: 기하학 물방울(원 + 45° 꼭지) + 성분표를 읽는 '스캔 바이저'와 두 눈.
+  // 색은 CSS 변수(--rd-*)라 밝은 화면은 검은 유리, 어두운 화면은 흰 유리로 바뀐다
+  const DROP = 'M30 9.7L44.14 23.86A20 20 0 1 1 15.86 23.86Z';
+  function mascotSVG(size = 60, cls = '') {
+    return `<svg class="rd ${cls}" viewBox="6 6 48 56" width="${size}" height="${Math.round(size * 56 / 48)}" aria-hidden="true">
+      <defs><linearGradient id="rdB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--rd-1)"/><stop offset="1" style="stop-color:var(--rd-2)"/></linearGradient>
+      <linearGradient id="rdV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--rd-v1)"/><stop offset="1" style="stop-color:var(--rd-v2)"/></linearGradient></defs>
+      <path d="${DROP}" style="fill:url(#rdB)"/>
+      <path d="M21.6 23.2Q24.6 17.6 29.4 13.6" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".45"/>
+      <rect x="17" y="33" width="26" height="11" rx="5.5" style="fill:url(#rdV)"/>
+      <rect x="19.6" y="34.5" width="7" height="1.5" rx=".75" fill="#fff" opacity=".75"/>
+      <g class="rd-eyes"><rect x="23" y="35.8" width="3.4" height="5.4" rx="1.7" style="fill:var(--rd-eye)"/><rect x="33.6" y="35.8" width="3.4" height="5.4" rx="1.7" style="fill:var(--rd-eye)"/></g>
+    </svg>`;
+  }
   function face(size = 34) {
     const box = document.createElement('span');
     box.className = 'ruti-face'; box.setAttribute('aria-hidden', 'true');
-    box.innerHTML = `<svg viewBox="0 0 60 60" width="${size}" height="${size}"><circle cx="30" cy="30" r="29" fill="#EAF2EE"/>
-      <path d="M30 9c10 12 16 21 16 29a16 16 0 0 1-32 0c0-8 6-17 16-29z" fill="#9CCBB8"/>
-      <path d="M24 24c-3 5-4 9-4 13" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".6" fill="none"/>
-      <circle cx="25" cy="39" r="2" fill="#3A3330"/><circle cx="35" cy="39" r="2" fill="#3A3330"/>
-      <ellipse cx="21" cy="44" rx="2.6" ry="1.6" fill="#F2A7A0" opacity=".8"/><ellipse cx="39" cy="44" rx="2.6" ry="1.6" fill="#F2A7A0" opacity=".8"/>
-      <path d="M27 45q3 2.4 6 0" stroke="#3A3330" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>`;
+    box.innerHTML = mascotSVG(size);
     return box;
   }
 
@@ -337,5 +336,5 @@
     const st = document.createElement('style'); st.id = 'art-style'; st.textContent = CSS; document.head.append(st);
   }
   const R = root.RUTI || root;
-  R.art = {product, productSVG, hero, kindOf, avatar, avatarSVG, AV, ensureDice, lookOf, thinking, face};
+  R.art = {product, productSVG, hero, kindOf, avatar, avatarSVG, AV, ensureDice, lookOf, thinking, face, mascot: mascotSVG, DROP};
 })(typeof RUTI !== 'undefined' ? {RUTI} : window);

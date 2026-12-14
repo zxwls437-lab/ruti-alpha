@@ -685,7 +685,7 @@ html:root,html:root[data-season][data-season]{--brand:#111111;--brand-dark:#000;
  --card:#0E0E0E;--fill:#1A1A1A;--line:rgba(255,255,255,.08);--edge:rgba(255,255,255,.14);--text:#F5F5F5;--sub:#C9C9C9;--muted:#8C8C8C;--blush:#1A1A1A;--warn-bg:#161616;--danger:#FF7A66}}
 html:root body,html:root[data-season] body.app{background:var(--bg)}
 .season-fx,.sz-lights,.sz-hat{display:none!important}
-.p-art svg,.p-art img,.hero-art,.season-card,.sky,.wc-face svg,.kempty-art svg{filter:grayscale(1) contrast(1.04)}
+.season-card,.sky{filter:grayscale(1) contrast(1.04)}
 .depth .o1,.depth .o2{opacity:.55}
 nav.tabs a.fab svg{background:radial-gradient(circle at 32% 26%,#5a5a5a 0,#111 55%,#000 100%);color:#fff;border-color:var(--bg)}
 @media (prefers-color-scheme:dark){nav.tabs a.fab svg{background:radial-gradient(circle at 32% 26%,#fff 0,#E6E6E6 45%,#9a9a9a 100%);color:#000}}
@@ -729,7 +729,7 @@ body.auth-mode form.auth input[type=checkbox]{accent-color:#fff}
 .h3-box .b-front{background:linear-gradient(165deg,#FFFFFF 0%,#EDEDED 60%,#D9D9D9 100%);transform:translateZ(calc(var(--d)/2));display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:18px;gap:4px}
 .h3-box .b-front em{font-style:normal;font-weight:900;letter-spacing:.32em;font-size:15px;color:#000;margin-right:-.32em}
 .h3-box .b-front small{font-size:6.5px;letter-spacing:.24em;color:#6A6A6A;font-weight:700}
-.h3-box .b-front::before{content:"";position:absolute;left:50%;top:22px;width:42px;height:42px;margin-left:-21px;border:1.5px solid #111;border-radius:50%;background:radial-gradient(circle at 50% 62%,#111 0 7px,transparent 7.5px)}
+.h3-box .b-front::before{content:"";position:absolute;left:50%;top:20px;width:38px;height:44px;margin-left:-19px;background:#111;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%276%206%2048%2056%27%3E%3Cpath%20fill-rule=%27evenodd%27%20d=%27M30%209.7L44.14%2023.86A20%2020%200%201%201%2015.86%2023.86ZM22.5%2033h15a5.5%205.5%200%200%201%200%2011h-15a5.5%205.5%200%200%201%200-11Z%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%276%206%2048%2056%27%3E%3Cpath%20fill-rule=%27evenodd%27%20d=%27M30%209.7L44.14%2023.86A20%2020%200%201%201%2015.86%2023.86ZM22.5%2033h15a5.5%205.5%200%200%201%200%2011h-15a5.5%205.5%200%200%201%200-11Z%27/%3E%3C/svg%3E") center/contain no-repeat}
 .h3-box .b-back{background:linear-gradient(165deg,#F4F4F4,#DADADA);transform:rotateY(180deg) translateZ(calc(var(--d)/2));padding:14px 12px;display:flex;flex-direction:column;gap:6px;box-sizing:border-box}
 .h3-box .b-back small{font-size:6.5px;letter-spacing:.2em;font-weight:800;color:#111;border-bottom:1.5px solid #111;padding-bottom:5px;margin-bottom:2px}
 .h3-box .b-back b{height:3px;border-radius:2px;background:#9A9A9A}.h3-box .b-back b:nth-child(3n){width:66%}.h3-box .b-back b:nth-child(4n){background:#111}
@@ -764,3 +764,22 @@ html:root .k-talk,html:root .k-video,html:root .k-question{background:var(--fill
  .wc-go,.sc-go,html:root .sc-hero .shoot .sc-go,html:root .sc-hero .shoot .sc-go *{background:#fff!important;color:#000!important}
 }
 html:root .wc-go,html:root .sc-go{color:#000}
+
+/* RUTI 캐릭터 2.0 색 (밝은 화면: 검은 유리 물방울 + 흰 바이저 / 어두운 화면: 흰 유리 + 검은 바이저) */
+:root{--rd-1:#4D4D4D;--rd-2:#050505;--rd-v1:#FFFFFF;--rd-v2:#D9D9D9;--rd-eye:#0A0A0A}
+@media (prefers-color-scheme:dark){:root{--rd-1:#FFFFFF;--rd-2:#9E9E9E;--rd-v1:#262626;--rd-v2:#000;--rd-eye:#FFFFFF}}
+body.auth-mode{--rd-1:#FFFFFF;--rd-2:#9E9E9E;--rd-v1:#262626;--rd-v2:#000;--rd-eye:#FFFFFF}
+svg.rd{overflow:visible;filter:drop-shadow(0 6px 6px rgba(0,0,0,.18))}
+svg.rd .rd-eyes{transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion:no-preference){svg.rd .rd-eyes{animation:rdBlink 5.5s infinite}}
+@keyframes rdBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+.ruti-face{align-items:flex-end}
+.think .th-wrap{display:inline-flex;align-items:flex-start;gap:0}.think .th-tilt{display:inline-flex;transform-origin:50% 90%}
+.think .th-bubbles{transform-origin:0 100%;margin-left:-4px}
+/* 머리줄 로고: 새 물방울(바이저가 뚫린 모양) */
+.topbar b::before,html:root .topbar b::before{width:12px!important;height:14px!important;border-radius:0!important;transform:none!important;background:currentColor!important;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%276%206%2048%2056%27%3E%3Cpath%20fill-rule=%27evenodd%27%20d=%27M30%209.7L44.14%2023.86A20%2020%200%201%201%2015.86%2023.86ZM22.5%2033h15a5.5%205.5%200%200%201%200%2011h-15a5.5%205.5%200%200%201%200-11Z%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%276%206%2048%2056%27%3E%3Cpath%20fill-rule=%27evenodd%27%20d=%27M30%209.7L44.14%2023.86A20%2020%200%201%201%2015.86%2023.86ZM22.5%2033h15a5.5%205.5%200%200%201%200%2011h-15a5.5%205.5%200%200%201%200-11Z%27/%3E%3C/svg%3E") center/contain no-repeat}
+/* 검은 강조 카드 안의 캐릭터는 흰 유리 버전, 뒤 타일 없이 떠 있게 */
+.wc-hero,.sc-hero .shoot,.me-plan{--rd-1:#FFFFFF;--rd-2:#9E9E9E;--rd-v1:#262626;--rd-v2:#000;--rd-eye:#FFFFFF}
+.wc-hero .wc-face{background:none!important;box-shadow:none!important}
+.wc-hero .wc-face svg.rd{filter:drop-shadow(0 10px 14px rgba(0,0,0,.5))}
