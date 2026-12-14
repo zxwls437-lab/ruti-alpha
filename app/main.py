@@ -105,7 +105,7 @@ async def security_headers(request: Request, call_next):
     errors.watch(request, response.status_code)
     # 화면 파일은 항상 최신 버전을 확인하게 한다 (업데이트 후 옛 화면이 남아 오류 나는 것 방지)
     path = request.url.path
-    if (path in ("/", "/home", "/routine", "/dev", "/chat", "/scan", "/community", "/mypage", "/admin") or path.startswith("/static/")) and not path.startswith("/static/icons/"):
+    if (path in ("/", "/home", "/routine", "/dev", "/chat", "/scan", "/community", "/mypage", "/admin") or path.startswith("/static/")) and not path.startswith(("/static/icons/", "/static/vendor/")):
         response.headers["Cache-Control"] = "no-cache"
     return response
 
@@ -267,7 +267,7 @@ def admin_page():
 
 @app.get("/static/{name}", include_in_schema=False)
 def static_file(name: str):
-    if name not in {"common.css", "common.js", "explain.js", "usage.js", "art.js", "avatars.js", "selfie.js", "season.js", "season-art.js", "offline.html"}:
+    if name not in {"common.css", "common.js", "explain.js", "usage.js", "art.js", "avatars.js", "selfie.js", "season.js", "season-art.js", "offline.html", "ruti3d.js"}:
         raise HTTPException(404)
     return FileResponse(STATIC / name)
 
@@ -282,6 +282,18 @@ def font_file(name: str):
         raise HTTPException(404)
     media = "text/css" if name.endswith(".css") else "font/woff2"
     return FileResponse(STATIC / "fonts" / name, media_type=media, headers={"Cache-Control": "public, max-age=31536000, immutable"})
+
+
+VENDOR = {"three-r170.min.js", "room-env-r170.js", "three.LICENSE.txt"}
+
+
+@app.get("/static/vendor/{name}", include_in_schema=False)
+def vendor_file(name: str):
+    """3D 엔진 three.js (MIT). 파일 이름에 버전이 있어서 오래 캐시해도 안전."""
+    if name not in VENDOR:
+        raise HTTPException(404)
+    media = "text/plain" if name.endswith(".txt") else "text/javascript"
+    return FileResponse(STATIC / "vendor" / name, media_type=media, headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 ICONS = {"icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png"}

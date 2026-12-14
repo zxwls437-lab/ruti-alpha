@@ -275,7 +275,7 @@
     return box;
   }
 
-  // 상담 답을 기다리는 동안: RUTI 표식(물방울) 안에서 파란 '읽는 선'이 위아래로 성분을 훑는다 + 바뀌는 한 줄
+  // 상담 답을 기다리는 동안: 유리 물방울이 살짝 떠오르고 빛이 안을 훑는다 + 바뀌는 한 줄
   function thinking(lines = ['피부 정보를 살펴보는 중…', '성분을 확인하는 중…', '짧고 쉽게 다듬는 중…']) {
     const box = document.createElement('div');
     box.className = 'think';
@@ -292,16 +292,18 @@
     return box;
   }
 
-  // RUTI 표식 (클린 랩): 가는 선으로 그린 물방울 + 성분을 읽는 파란 선 하나. 캐릭터 없이 '읽는다'만 말한다.
-  // 선 색은 currentColor(글자색), 읽는 선은 --accent(코발트). 'reading'이면 선이 위아래로 움직인다
+  // RUTI 표식: 빛을 받으면 무지갯빛이 도는 유리 물방울 (3D 무대의 물방울과 같은 모양). 'reading'이면 빛이 물방울 안을 훑는다
   const DROP = 'M20 3L33.4 16.4A19 19 0 1 1 6.6 16.4Z';
-  let clipN = 0;
+  let gradN = 0;
   function mascotSVG(size = 60, cls = '') {
-    const id = 'rdc' + (++clipN);
+    const id = 'rdg' + (++gradN);
     return `<svg class="rd ${cls}" viewBox="0 0 40 46" width="${size}" height="${Math.round(size * 46 / 40)}" aria-hidden="true">
-      <defs><clipPath id="${id}"><path d="${DROP}"/></clipPath></defs>
-      <g clip-path="url(#${id})"><rect class="rd-line" x="0" y="28.6" width="40" height="2.6" style="fill:var(--accent,#2B4BFF)"/></g>
-      <path d="${DROP}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+      <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD1EA"/><stop offset=".5" stop-color="#C9D4FF"/><stop offset="1" stop-color="#B8FBE6"/></linearGradient>
+      <radialGradient id="${id}s" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <clipPath id="${id}c"><path d="${DROP}"/></clipPath></defs>
+      <path d="${DROP}" fill="url(#${id})"/><path d="${DROP}" fill="url(#${id}s)"/>
+      <g clip-path="url(#${id}c)"><rect class="rd-line" x="-10" y="0" width="12" height="46" fill="#fff" opacity=".55" transform="skewX(-20)"/></g>
+      <path d="M12.5 22Q14.5 16.5 19 12.5" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".8"/>
     </svg>`;
   }
   function face(size = 34) {
@@ -323,11 +325,11 @@
 @keyframes avSp{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}.av-spark{animation:avSp 2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}.av-spark.d2{animation-delay:.9s}
 @keyframes thTilt{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(7deg)}}@keyframes thDot{0%,80%,100%{opacity:.25}40%{opacity:1}}
 @keyframes thPop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
-.think{display:flex;align-items:center;gap:10px;padding:2px 4px}@keyframes rdRead{0%,100%{transform:translateY(-14px)}50%{transform:translateY(8px)}}.rd.reading .rd-line{animation:rdRead 1.8s cubic-bezier(.45,0,.55,1) infinite}
+.think{display:flex;align-items:center;gap:10px;padding:2px 4px}@keyframes rdRead{0%{translate:-10px 0}100%{translate:60px 0}}.rd .rd-line{translate:-30px 0}.rd.reading .rd-line{animation:rdRead 1.6s cubic-bezier(.45,0,.55,1) infinite}@keyframes rdBob{50%{translate:0 -3px}}.rd.reading{animation:rdBob 1.6s ease-in-out infinite}
 .th-dot{animation:thDot 1.2s infinite}.th-dot.d2{animation-delay:.2s}.th-dot.d3{animation-delay:.4s}
 .th-bubbles{animation:thPop .5s ease-out both;transform-origin:80px 30px}.th-text{font-size:13.5px;color:var(--muted,#736A64)}
 @keyframes avHalo{to{stroke-dashoffset:-48}}.av-halo{animation:avHalo 6s linear infinite}
-@media (prefers-reduced-motion:reduce){.rd .rd-line,.th-dot,.av-spark,.av-halo,.h-float,.h-float2,.h-bubble,.h-spin,.h-twinkle{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.rd.reading,.rd .rd-line,.th-dot,.av-spark,.av-halo,.h-float,.h-float2,.h-bubble,.h-spin,.h-twinkle{animation:none}}`;
   if (!document.getElementById('art-style')) {
     const st = document.createElement('style'); st.id = 'art-style'; st.textContent = CSS; document.head.append(st);
   }
