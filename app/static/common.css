@@ -797,3 +797,17 @@ svg.rd{filter:drop-shadow(0 6px 10px rgba(150,160,255,.25))}
 .v3-switch{display:block;margin:10px auto 0;background:none;border:0;color:var(--muted);font-size:13.5px;text-decoration:underline;min-height:40px}
 @media (min-width:700px){.v3-stage{height:460px}}
 .v3-warn.note{color:#A8A8A8;font-weight:500}
+
+/* ===== 홈 정리 (흑백 유지, 색은 보류) =====
+   계절 가이드: 큰 그림 카드 → 한 줄 카드. 제품 그림은 흑백(사진은 그대로) */
+#app .season-card.d4{height:auto!important;min-height:0;display:flex!important;align-items:center;gap:12px;padding:16px 48px 16px 18px!important;background:var(--card)!important;color:var(--text)!important;
+ border:1px solid var(--line);box-shadow:none!important;border-radius:20px!important;filter:none!important}
+#app .season-card.d4 .sz-scene,#app .season-card.d4 .sz-cfx{display:none!important}
+#app .season-card.d4 .sz-tx{position:static!important;flex:1;min-width:0}
+#app .season-card.d4 .sz-kicker{background:var(--fill)!important;color:var(--sub)!important;font-size:12px;padding:3px 9px;backdrop-filter:none}
+#app .season-card.d4 .sz-title{font-size:16px!important;line-height:1.4;margin:6px 0 0!important;white-space:normal!important}
+#app .season-card.d4 .sz-go{position:static!important;flex:none;min-height:40px;padding:0 12px 0 14px;background:var(--text)!important;color:var(--bg)!important;box-shadow:none!important;font-size:13.5px}
+#app .season-card.d4 .sz-x{top:50%!important;translate:0 -50%;right:8px;background:none!important;color:var(--muted)!important}
+#app .sz-h{margin-bottom:10px}
+html.mono .p-art svg{filter:grayscale(1) contrast(1.05)}
+.v3-warn{color:#fff;opacity:.85}.v3-warn::before{content:"⚠ "}.v3-warn.note::before{content:""}

@@ -145,6 +145,14 @@
 .fb-send{width:100%;border-radius:14px}.fb-send:disabled{opacity:.45}
 .fb-text{display:block;margin:6px auto 0;font-size:13.5px}
 .fb-done{margin:0;font-size:14px;color:var(--sub);line-height:1.6}.fb-redo{display:block;margin:6px auto 0;background:none!important;color:var(--muted)!important;min-height:36px;font-size:13px;font-weight:500;text-decoration:underline}
+/* 3D 분석 무대: 성분표가 붙은 병이 돌고, 빛 고리가 위아래로 훑는다. 누르면 카메라 */
+.sc-hero .shoot{display:grid!important;grid-template-columns:1fr auto;grid-template-areas:"st st" "tx go";align-items:center;gap:0 12px!important;padding:0 0 18px!important;overflow:hidden;
+ background:radial-gradient(110% 90% at 50% 20%,#1D1D24 0,#000 65%)!important;color:#fff!important;min-height:0}
+.sc-3d{grid-area:st;position:relative;display:block;height:250px;margin-bottom:4px}
+.sc-3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.sc-3d.no3d::before{content:"";position:absolute;left:50%;top:50%;width:70px;height:130px;translate:-50% -50%;border-radius:16px 16px 12px 12px;background:linear-gradient(90deg,#9a9a9a,#f2f2f2 45%,#bdbdbd)}
+.sc-hero #dropText{grid-area:tx;padding-left:20px}.sc-hero .sc-go{grid-area:go;margin-right:18px}
+.sc-hero .shoot:has(img) .sc-3d{display:none}.sc-hero .shoot:has(img){padding-top:18px!important}
 </style></head><body>
 <nav><b>RUTI</b><a href="/chat">상담</a><a href="/scan" class="on">성분 분석</a><a href="/community">커뮤니티</a><a href="/mypage">내 정보</a><a href="/admin">관리자</a><a href="#" id="logout" class="hidden">로그아웃</a></nav>
 <main>
@@ -165,7 +173,7 @@
     <section class="hero sc-hero">
       <form id="photoForm" class="stack">
         <label class="shoot" id="drop"><input type="file" id="file" accept="image/*" capture="environment" hidden>
-          <span class="shoot-icon" aria-hidden="true"><span class="cube"><i class="f-front"></i><i class="f-right"></i><i class="f-back"><b></b><b></b><b></b><b></b></i><i class="f-left"></i><i class="f-top"></i></span><i class="sc-beam"></i></span>
+          <span class="sc-3d" data-3d="scan" aria-hidden="true"></span>
           <span id="dropText"><b class="shoot-title">성분표 찍기</b><span class="shoot-sub">뒷면을 비추면 알아서 찍어요</span></span>
           <span class="sc-go" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></label>
         <div class="id-card hidden" id="idCard" role="status" aria-live="polite"></div>

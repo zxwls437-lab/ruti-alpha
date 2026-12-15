@@ -33,8 +33,8 @@ const gloss = (color, extra = {}) => new THREE.MeshPhysicalMaterial(Object.assig
 function serumBottle() {
   const g = new THREE.Group();
   const prof = [[0.0001, -0.6], [0.36, -0.6], [0.4, -0.55], [0.4, 0.3], [0.3, 0.46], [0.16, 0.52], [0.16, 0.6], [0.0001, 0.6]].map(([x, y]) => new THREE.Vector2(x, y));
-  const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 64), glass({color: 0xffd3c4, attenuationColor: new THREE.Color(0xffb49c), attenuationDistance: 1.4, iridescence: 0.3}));
-  const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.7, 48), gloss(0xffb49c, {transmission: 0.3, roughness: 0.2}));
+  const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 64), glass({color: 0xf2f2f2, attenuationColor: new THREE.Color(0xd8d8d8), attenuationDistance: 1.4, iridescence: 0.3}));
+  const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.7, 48), gloss(0xdcdcdc, {transmission: 0.3, roughness: 0.2}));
   liquid.position.y = -0.22;
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.26, 48), gloss(0x161616, {roughness: 0.18}));
   cap.position.y = 0.72;
@@ -45,7 +45,7 @@ function serumBottle() {
 }
 function creamJar() {
   const g = new THREE.Group();
-  const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.54, 0.5, 64), gloss(0x9fe0c2));
+  const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.54, 0.5, 64), gloss(0x1c1c1c));
   const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.22, 64), gloss(0xf4f1ea, {metalness: 0.25, roughness: 0.2}));
   lid.position.y = 0.36;
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.012, 8, 96), gloss(0xffffff, {metalness: 1, roughness: 0.15}));
@@ -55,7 +55,7 @@ function creamJar() {
 }
 function tube() {
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 1.0, 12, 48), gloss(0xc6b6f5));
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.34, 1.0, 12, 48), gloss(0xeeeeee));
   body.scale.set(1, 1, 0.55);
   const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.34, 48), gloss(0x161616, {roughness: 0.2}));
   cap.position.y = -0.86;
@@ -84,6 +84,40 @@ function glowTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+
+// 분석 화면: 성분표가 뒤에 붙은 병이 돌고, 빛나는 고리가 위아래로 훑는다 ('RUTI가 읽는 중')
+function inciTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 360;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fafafa'; x.fillRect(0, 0, 256, 360);
+  x.fillStyle = '#111'; x.font = '800 26px "Pretendard Variable", Pretendard, sans-serif'; x.fillText('INGREDIENTS', 24, 46);
+  x.fillRect(24, 60, 208, 3);
+  for (let i = 0; i < 12; i++) { x.fillStyle = i % 4 === 2 ? '#111' : '#9a9a9a'; x.fillRect(24, 84 + i * 22, i % 3 === 1 ? 140 : 208, 8); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+function scanBottle() {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(lathe([[0.0001, -1.0], [0.62, -1.0], [0.68, -0.92], [0.68, 0.62], [0.46, 0.86], [0.26, 0.92], [0.0001, 0.92]], 96), gloss(0xf2f2f2, {roughness: 0.22})));
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.42, 64), gloss(0x161616, {roughness: 0.18})); cap.position.y = 1.12; g.add(cap);
+  // 뒤쪽 성분표 (원통에 감긴 라벨)
+  const back = new THREE.Mesh(new THREE.CylinderGeometry(0.685, 0.685, 1.15, 64, 1, true, Math.PI * 0.62, Math.PI * 0.76),
+    new THREE.MeshStandardMaterial({map: inciTexture(), roughness: 0.6}));
+  back.position.y = -0.1; g.add(back);
+  // 앞쪽 로고 라벨
+  const front = new THREE.Mesh(new THREE.CylinderGeometry(0.685, 0.685, 0.5, 64, 1, true, -Math.PI * 0.3, Math.PI * 0.6),
+    new THREE.MeshStandardMaterial({color: 0x111111, roughness: 0.4}));
+  front.position.y = 0.05; g.add(front);
+  return g;
+}
+function scanBeam() {
+  const g = new THREE.Group();
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.018, 8, 128), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.6}));
+  ring.rotation.x = Math.PI / 2; g.add(ring);
+  const disk = new THREE.Mesh(new THREE.CircleGeometry(0.98, 96), new THREE.MeshBasicMaterial({color: 0xc9d4ff, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false}));
+  disk.rotation.x = -Math.PI / 2; g.add(disk);
+  return g;
+}
+
 export function mount(el, opts = {}) {
   const preset = opts.preset || el.dataset['3d'] || 'hero';
   let renderer;
@@ -101,7 +135,7 @@ export function mount(el, opts = {}) {
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
   const camera = new THREE.PerspectiveCamera(preset === 'drop' ? 30 : 34, 1, 0.1, 100);
-  camera.position.set(0, 0.2, preset === 'drop' ? 6 : 9);
+  camera.position.set(0, 0.2, preset === 'drop' ? 6 : preset === 'scan' ? 7 : 9);
 
   scene.add(new THREE.AmbientLight(0xffffff, 0.25));
   const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3, 5, 4); scene.add(key);
@@ -109,29 +143,31 @@ export function mount(el, opts = {}) {
   const blue = new THREE.PointLight(0x6f8bff, 50, 14); blue.position.set(2.6, -1.2, 2.6);
   const mint = new THREE.PointLight(0x7fffd4, 20, 10); mint.position.set(0, 3, -2); scene.add(mint); scene.add(blue);
 
+  if (preset === 'scan') { pink.color.set(0xffffff); blue.color.set(0xdfe4ff); pink.intensity = 14; blue.intensity = 18; }
   const stage = new THREE.Group(); scene.add(stage);
-  const drop = new THREE.Mesh(dropGeometry(), glass()); stage.add(drop);
+  const drop = preset === 'scan' ? scanBottle() : new THREE.Mesh(dropGeometry(), glass()); stage.add(drop);
+  const beam = preset === 'scan' ? scanBeam() : null; if (beam) stage.add(beam);
   const core = new THREE.Mesh(new THREE.SphereGeometry(0.28, 32, 32), new THREE.MeshBasicMaterial({color: 0xffc6ea, transparent: true, opacity: 0.3}));
-  core.position.y = -0.3; drop.add(core);
+  core.position.y = -0.3; if (preset !== 'scan') drop.add(core);
 
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending}));
   glow.position.set(0, -0.2, -3); glow.scale.setScalar(1.6); stage.add(glow);
 
   // 분자 (작은 빛 알갱이)
-  const N = preset === 'drop' ? 18 : 34;
+  const N = preset === 'drop' || preset === 'scan' ? 18 : 34;
   const mol = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 12), new THREE.MeshStandardMaterial({color: 0xffffff, emissive: 0x8fa2ff, emissiveIntensity: 0.9, roughness: 0.3, transparent: true, opacity: 0.8}), N);
-  const seeds = Array.from({length: N}, (_, i) => ({r: 1.9 + Math.random() * (preset === 'drop' ? 1.1 : 2.6), a: Math.random() * Math.PI * 2, y: (Math.random() - 0.5) * 3.2, s: 0.012 + Math.random() * 0.026, v: 0.08 + Math.random() * 0.18}));
+  const seeds = Array.from({length: N}, (_, i) => ({r: 1.9 + Math.random() * (preset === 'hero' ? 2.6 : 1.1), a: Math.random() * Math.PI * 2, y: (Math.random() - 0.5) * 3.2, s: 0.012 + Math.random() * 0.026, v: 0.08 + Math.random() * 0.18}));
   stage.add(mol);
 
   const things = [];
-  if (preset !== 'drop') {
+  if (preset === 'hero') {
     const place = (obj, x, y, z, rx, rz, sc, ph) => { obj.position.set(x, y, z); obj.rotation.set(rx, 0, rz); obj.scale.setScalar(sc); stage.add(obj); things.push({obj, base: new THREE.Vector3(x, y, z), ph}); };
     place(serumBottle(), -2.25, -0.55, 0.4, 0.1, 0.18, 0.95, 0);
     place(creamJar(), 2.15, -1.05, 0.6, 0.35, -0.12, 0.9, 1.7);
     place(tube(), 2.0, 1.15, -0.6, 0.2, -0.55, 0.8, 3.1);
   }
   const words = [];
-  if (preset !== 'drop') {
+  if (preset === 'hero') {
     const ring = new THREE.Group(); stage.add(ring);
     WORDS.forEach((w, i) => { const s = wordSprite(w); const a = i / WORDS.length * Math.PI * 2; s.userData = {a, y: ((i % 4) - 1.5) * 0.55}; ring.add(s); words.push(s); });
     stage.userData.ring = ring;
@@ -142,8 +178,8 @@ export function mount(el, opts = {}) {
     const w = el.clientWidth || 1, h = el.clientHeight || 1;
     renderer.setSize(w, h, false); camera.aspect = w / h;
     // 좁은 화면(휴대폰)에선 조금 뒤로 물러나 용기들이 잘리지 않게
-    const base = preset === 'drop' ? 6 : 9;
-    camera.position.z = base * Math.max(1, 0.95 / Math.min(camera.aspect, 1.15) * (preset === 'drop' ? 0.75 : 0.95));
+    const base = preset === 'drop' ? 6 : preset === 'scan' ? 7 : 9;
+    camera.position.z = base * Math.max(1, 0.95 / Math.min(camera.aspect, 1.15) * (preset === 'drop' || preset === 'scan' ? 0.75 : 0.95));
     camera.updateProjectionMatrix(); if (!running) render(0);
   };
 
@@ -178,6 +214,7 @@ export function mount(el, opts = {}) {
     stage.rotation.y = cx * 0.5 + sp * Math.PI * 0.9;
     stage.rotation.x = cy * 0.25 + sp * 0.25;
     drop.rotation.y = t * 0.35 + spin;
+    if (beam) { const k = (Math.sin(t * 1.4) + 1) / 2; beam.position.y = -0.95 + k * 1.9; beam.children[0].material.opacity = 0.55 + Math.sin(t * 6) * 0.1; }
     drop.position.y = Math.sin(t * 0.9) * 0.08 - sp * 0.3;
     core.material.opacity = 0.22 + Math.sin(t * 2) * 0.1;
     for (const th of things) {
@@ -288,8 +325,8 @@ export function shelf(el, items, opts = {}) {
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
   scene.add(new THREE.AmbientLight(0xffffff, 0.35));
   const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(2, 4, 5); scene.add(key);
-  const pink = new THREE.PointLight(0xff6fcf, 30, 12); pink.position.set(-3, 1.5, 4); scene.add(pink);
-  const blue = new THREE.PointLight(0x6f8bff, 34, 12); blue.position.set(3, -0.5, 4); scene.add(blue);
+  const pink = new THREE.PointLight(0xffffff, 22, 12); pink.position.set(-3, 1.5, 4); scene.add(pink);
+  const blue = new THREE.PointLight(0xe6eaff, 26, 12); blue.position.set(3, -0.5, 4); scene.add(blue);
 
   const N = items.length, R = N < 2 ? 0 : Math.max(1.7, N * 0.52), step = Math.PI * 2 / Math.max(N, 1);
   const ring = new THREE.Group(); scene.add(ring);
@@ -312,7 +349,7 @@ export function shelf(el, items, opts = {}) {
     const w = el.clientWidth || 1, h = el.clientHeight || 1;
     renderer.setSize(w, h, false); camera.aspect = w / h;
     // 가운데 제품이 화면 높이의 절반쯤, 양옆 제품이 보이게 조금 위에서 내려다본다
-    const dist = R + 8.2 / Math.min(1, camera.aspect * 1.15);
+    const dist = R + (camera.aspect > 1 ? 6.4 : 8.2 / Math.min(1, camera.aspect * 1.15));
     camera.position.set(0, 1.9, dist); camera.lookAt(0, -0.7, R * 0.35);
     scene.fog.near = dist - R + 0.5; scene.fog.far = dist + R + 3;
     camera.updateProjectionMatrix();

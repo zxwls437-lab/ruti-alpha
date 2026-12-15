@@ -77,7 +77,9 @@
   // 3D 화장대용: 종류·색·짧은 이름 (그림과 같은 규칙이라 같은 제품은 같은 색)
   function look(p) {
     const name = p.name || '';
-    const [c, d] = PALETTE[hash(name + (p.brand || '')) % PALETTE.length];
+    const MONO = [['#F4F4F4', '#3A3A3A'], ['#E4E4E4', '#1A1A1A'], ['#FFFFFF', '#5A5A5A'], ['#CFCFCF', '#111111'], ['#2A2A2A', '#F2F2F2']];
+    const pal = (root.RUTI || {}).MONO ? MONO : PALETTE;
+    const [c, d] = pal[hash(name + (p.brand || '')) % pal.length];
     return {kind: kindOf(name, p.functions || p.category || ''), c, d, short: short(name)};
   }
 

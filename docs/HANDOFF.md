@@ -220,3 +220,8 @@
 - 공통 부품 `RUTI.stage3d(o)` (common.js) + CSS `.v3-*` (common.css)로 홈·루틴이 같은 3D 진열대를 씀.
 - 루틴: '아침/저녁 N단계'가 3D(밀어서 고르기 · 발랐어요 · 설정), '내 화장대'도 3D(가운데 누르면 설정). 각각 '목록으로 보기'(단계는 localStorage `ruti_routine_view`).
 - 진열대를 다시 그릴 때 이전 WebGL은 `destroy()`로 정리.
+
+## 분석 3D + 홈 정리 (ruti-v91)
+- 분석: '성분표 찍기' 카드가 3D 무대(`data-3d="scan"`): 성분표가 감긴 병이 돌고 빛 고리가 위아래로 훑음. 누르면 그대로 카메라.
+- 색 보류: `RUTI.MONO = true` + `html.mono` → 제품 그림 흑백, 3D 용기 흑백 팔레트(`RUTI.art.look`), 3D 조명 중립. 되돌리려면 common.js의 MONO/mono 두 줄.
+- 홈 정리: 계절 가이드 큰 그림 카드 → 한 줄 카드. 넓은 화면에서 진열대 카메라 더 가깝게.

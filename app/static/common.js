@@ -9,7 +9,10 @@
   window.addEventListener('error', e => send(`${e.message} @${(e.filename || '').split('/').pop()}:${e.lineno}`));
   window.addEventListener('unhandledrejection', e => { const r = e.reason; if (r && r.status) return; send('promise: ' + (r && r.message || r)); });
 })();
+// 색은 일단 보류: 제품 그림·3D 용기를 흑백으로 (true → false 로 바꾸면 다시 컬러)
+document.documentElement.classList.add('mono');
 const RUTI = {
+  MONO: true,
   // 로고 글자
   // 실제 3D 무대: data-3d 가 붙은 곳에만 3D 엔진을 불러온다 (다른 화면은 가볍게)
   mount3d(){
