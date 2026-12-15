@@ -6,6 +6,8 @@
 // 화면 밖이거나 탭이 숨으면 멈추고, '움직임 줄이기'면 한 장면만 그린다. WebGL이 없으면 .no3d 로 그림 대체.
 import * as THREE from '/static/vendor/three-r170.min.js';
 import {RoomEnvironment} from '/static/vendor/room-env-r170.js';
+// 포인트 색 (CSS --accent 하나만 바꾸면 3D 빛도 같이 바뀜)
+const ACCENT = (() => { try { const v = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); return v ? new THREE.Color(v).getHex() : 0x8ed6ff; } catch (e) { return 0x8ed6ff; } })();
 
 const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const WORDS = ['나이아신아마이드', '세라마이드', '판테놀', '히알루론산', '향료', '레티놀', '센텔라', '알란토인'];
@@ -24,7 +26,7 @@ function glass(extra = {}) {
     color: 0xffffff, metalness: 0.05, roughness: 0.05, transmission: 0.92, thickness: 1.2, ior: 1.5,
     iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange: [250, 900],
     clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 2.2, specularIntensity: 1,
-    attenuationColor: new THREE.Color(0xc9d4ff), attenuationDistance: 1.6,
+    attenuationColor: new THREE.Color(ACCENT), attenuationDistance: 1.6,
   }, extra));
 }
 const gloss = (color, extra = {}) => new THREE.MeshPhysicalMaterial(Object.assign({color, roughness: 0.28, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.1}, extra));
@@ -79,7 +81,7 @@ function wordSprite(text) {
 function glowTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const ctx = c.getContext('2d'), gr = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-  gr.addColorStop(0, 'rgba(150,165,255,.22)'); gr.addColorStop(0.5, 'rgba(255,150,215,.07)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  gr.addColorStop(0, 'rgba(142,214,255,.24)'); gr.addColorStop(0.5, 'rgba(142,214,255,.06)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = gr; ctx.fillRect(0, 0, 256, 256);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
@@ -139,15 +141,15 @@ export function mount(el, opts = {}) {
 
   scene.add(new THREE.AmbientLight(0xffffff, 0.25));
   const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3, 5, 4); scene.add(key);
-  const pink = new THREE.PointLight(0xff6fcf, 45, 14); pink.position.set(-2.6, 1.6, 3); scene.add(pink);
-  const blue = new THREE.PointLight(0x6f8bff, 50, 14); blue.position.set(2.6, -1.2, 2.6);
-  const mint = new THREE.PointLight(0x7fffd4, 20, 10); mint.position.set(0, 3, -2); scene.add(mint); scene.add(blue);
+  const pink = new THREE.PointLight(0xffffff, 30, 14); pink.position.set(-2.6, 1.6, 3); scene.add(pink);
+  const blue = new THREE.PointLight(ACCENT, 60, 14); blue.position.set(2.6, -1.2, 2.6);
+  const mint = new THREE.PointLight(ACCENT, 16, 10); mint.position.set(0, 3, -2); scene.add(mint); scene.add(blue);
 
   if (preset === 'scan') { pink.color.set(0xffffff); blue.color.set(0xdfe4ff); pink.intensity = 14; blue.intensity = 18; }
   const stage = new THREE.Group(); scene.add(stage);
   const drop = preset === 'scan' ? scanBottle() : new THREE.Mesh(dropGeometry(), glass()); stage.add(drop);
   const beam = preset === 'scan' ? scanBeam() : null; if (beam) stage.add(beam);
-  const core = new THREE.Mesh(new THREE.SphereGeometry(0.28, 32, 32), new THREE.MeshBasicMaterial({color: 0xffc6ea, transparent: true, opacity: 0.3}));
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.28, 32, 32), new THREE.MeshBasicMaterial({color: ACCENT, transparent: true, opacity: 0.3}));
   core.position.y = -0.3; if (preset !== 'scan') drop.add(core);
 
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.MeshBasicMaterial({map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending}));
@@ -155,7 +157,7 @@ export function mount(el, opts = {}) {
 
   // 분자 (작은 빛 알갱이)
   const N = preset === 'drop' || preset === 'scan' ? 18 : 34;
-  const mol = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 12), new THREE.MeshStandardMaterial({color: 0xffffff, emissive: 0x8fa2ff, emissiveIntensity: 0.9, roughness: 0.3, transparent: true, opacity: 0.8}), N);
+  const mol = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 12), new THREE.MeshStandardMaterial({color: 0xffffff, emissive: ACCENT, emissiveIntensity: 0.9, roughness: 0.3, transparent: true, opacity: 0.8}), N);
   const seeds = Array.from({length: N}, (_, i) => ({r: 1.9 + Math.random() * (preset === 'hero' ? 2.6 : 1.1), a: Math.random() * Math.PI * 2, y: (Math.random() - 0.5) * 3.2, s: 0.012 + Math.random() * 0.026, v: 0.08 + Math.random() * 0.18}));
   stage.add(mol);
 
@@ -326,20 +328,20 @@ export function shelf(el, items, opts = {}) {
   scene.add(new THREE.AmbientLight(0xffffff, 0.35));
   const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(2, 4, 5); scene.add(key);
   const pink = new THREE.PointLight(0xffffff, 22, 12); pink.position.set(-3, 1.5, 4); scene.add(pink);
-  const blue = new THREE.PointLight(0xe6eaff, 26, 12); blue.position.set(3, -0.5, 4); scene.add(blue);
+  const blue = new THREE.PointLight(ACCENT, 30, 12); blue.position.set(3, -0.5, 4); scene.add(blue);
 
   const N = items.length, R = N < 2 ? 0 : Math.max(1.7, N * 0.52), step = Math.PI * 2 / Math.max(N, 1);
   const ring = new THREE.Group(); scene.add(ring);
   // 진열대 바닥: 빛나는 원판
   const floor = new THREE.Mesh(new THREE.CylinderGeometry(R + 1, R + 1, 0.06, 96), new THREE.MeshStandardMaterial({color: 0x0a0a0c, roughness: 0.6, metalness: 0, envMapIntensity: 0.15}));
   floor.position.y = -1.02; ring.add(floor);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(R + 1, 0.015, 8, 160), new THREE.MeshBasicMaterial({color: 0xc9d4ff}));
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(R + 1, 0.015, 8, 160), new THREE.MeshBasicMaterial({color: ACCENT}));
   rim.rotation.x = Math.PI / 2; rim.position.y = -0.99; ring.add(rim);
   const nodes = items.map((it, i) => {
     const holder = new THREE.Group(), a = i * step;
     holder.position.set(Math.sin(a) * R, 0, Math.cos(a) * R); holder.rotation.y = a;
     const p = makeProduct(it); holder.add(p);
-    const done = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.025, 8, 64), new THREE.MeshBasicMaterial({color: 0xffffff}));
+    const done = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.025, 8, 64), new THREE.MeshBasicMaterial({color: ACCENT}));
     done.rotation.x = Math.PI / 2; done.position.y = -0.95; done.visible = !!it.done; holder.add(done);
     holder.userData = {i, p, done}; ring.add(holder);
     return holder;
