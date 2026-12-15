@@ -245,7 +245,7 @@ function renderStepStage(list){
   stepKey = key;
   stepStage = RUTI.stage3d({
     items: list, label: '오늘 루틴 단계',
-    info: i => ({step: `${list.indexOf(i) + 1}단계 · ${i.step_label}`, name: i.product_name, warn: i.conflict ? `'${i.conflict}' 주의` : ''}),
+    info: (i, k) => ({step: `${k + 1}단계 · ${i.step_label}`, name: i.product_name, warn: i.conflict ? `'${i.conflict}' 주의` : ''}),
     acts: i => [el('button', {type: 'button', class: 'v3-ck' + (i.done ? ' on' : ''), 'aria-pressed': String(i.done), onclick: () => checkItem(i)}, i.done ? '발랐어요 ✓' : '발랐어요'),
       el('button', {type: 'button', class: 'v3-more', onclick: () => editItem(i.id)}, '설정')],
     onPick: i => checkItem(i), start: Math.max(0, list.findIndex(i => !i.done)),

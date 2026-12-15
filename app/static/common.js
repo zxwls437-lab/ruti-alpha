@@ -941,10 +941,10 @@ RUTI.stage3d = function (o) {
     el('button', {type: 'button', class: 'v3-arr r', 'aria-label': '다음 제품', onclick: () => ctl && ctl.next()}, '›'),
     el('div', {class: 'v3-info', 'aria-live': 'polite'}, step, name, warn, acts));
   const paint = () => {
-    const k = ctl ? ctl.index() : Math.min(o.start || 0, items.length - 1), i = items[k], f = o.info(i);
+    const k = ctl ? ctl.index() : Math.min(o.start || 0, items.length - 1), i = items[k], f = o.info(i, k);
     n.textContent = `${k + 1} / ${items.length}`; step.textContent = f.step; name.textContent = f.name;
     warn.textContent = f.warn || f.note || ''; warn.classList.toggle('hidden', !(f.warn || f.note)); warn.classList.toggle('note', !f.warn && !!f.note);
-    acts.replaceChildren(...o.acts(i));
+    acts.replaceChildren(...o.acts(i, k));
   };
   paint();
   box.addEventListener('keydown', e => { if (!ctl) return; if (e.key === 'ArrowRight') ctl.next(); if (e.key === 'ArrowLeft') ctl.prev(); });

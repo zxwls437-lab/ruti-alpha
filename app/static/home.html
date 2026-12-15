@@ -94,6 +94,20 @@
   #app .sky{padding:22px}
   #app .sky-av{flex-basis:96px}#app .sky-av .av-box svg{width:96px;height:96px}
 }
+/* 진열대 + 아바타 한 장 (검은 카드) */
+.v3-combo{border-radius:26px;overflow:hidden;background:#000;color:#fff}
+.v3-combo .v3-stage{border-radius:0}
+.v3-combo .v3-info{padding-bottom:20px}
+#app .sky.in-combo,html[data-season] .sky.in-combo{background:#000!important;color:#fff!important;border:0!important;border-top:1px solid rgba(255,255,255,.1)!important;border-radius:0!important;margin:0!important;padding:16px 18px 18px!important;min-height:0!important;filter:none!important;box-shadow:none!important}
+.sky.in-combo .sky-av{flex-basis:64px!important}.sky.in-combo .sky-av .av-box svg{width:64px!important;height:64px!important}
+.sky.in-combo .sky-info{padding-right:0;gap:6px}
+.sky.in-combo .av-bar{background:rgba(255,255,255,.16)!important}.sky.in-combo .av-bar i{background:#fff!important}
+.sky.in-combo .skinlink{background:rgba(255,255,255,.1)!important;color:#D0D0D0!important}
+.sky.in-combo .sky-q{font-size:15px!important;margin:14px 0 8px!important;color:#fff}
+.sky.in-combo .moods button{background:rgba(255,255,255,.08)!important;color:#fff!important;border:1px solid transparent!important;min-height:52px!important}
+.sky.in-combo .moods button[aria-pressed="true"]{background:#fff!important;color:#000!important}
+.sky.in-combo .muted{color:#A8A8A8}
+.sky.in-combo .av-streak{background:rgba(255,255,255,.12)!important;color:#fff!important;border:0!important}
 </style></head><body>
 <nav><b>RUTI</b><a href="/home" class="on">홈</a><a href="#" id="logout" class="hidden">로그아웃</a></nav>
 <main>
@@ -200,17 +214,21 @@ const setView = v => { view = v; try { localStorage.setItem('ruti_home_view', v)
 async function check(i, list){
   routine = await api('/routine/check', {method: 'POST', body: {item_id: i.id, slot, done: !i.done}}); renderTodo(); loadAvatar();
 }
+// 3D 진열대와 아바타 카드를 한 장으로: 진열대를 쓸 때는 #sky 를 진열대 아래에 붙이고, 목록일 때는 원래 자리로
+const skyPh = document.createComment('sky');
+function restoreSky(){ const s = $('sky'); if (!skyPh.parentNode) s.before(skyPh); if (s.parentNode !== skyPh.parentNode || s.previousSibling !== skyPh) skyPh.after(s); s.classList.remove('in-combo'); }
 function renderTodo(){
+  if (!skyPh.parentNode) $('sky').before(skyPh);
   const list = routine.routine[slot], done = list.filter(i => i.done).length;
   $('todoSub').replaceChildren(`${slot === 'am' ? '아침' : '저녁'} 루틴`, list.length ? el('b', {}, ` · ${done}/${list.length} 완료`) : '');
   if (!list.length) {
-    stageKey = '';
+    stageKey = ''; restoreSky();
     $('todo').replaceChildren(slotTabs(), el('a', {class: 'tl-cd tl-empty', href: '/routine'}, el('span', {class: 'tl-th'}, RUTI.ico('bottle', 30)),
       el('span', {class: 'tl-tx'}, el('b', {}, '쓰는 제품을 담아 보세요'), el('span', {class: 'muted'}, '이름만 적어도 오늘 할 일이 돼요 ›'))));
     return;
   }
   if (view === 'stage' && !no3d) return renderStage(list);
-  stageKey = '';
+  stageKey = ''; restoreSky();
   $('todo').replaceChildren(slotTabs(), ...list.map(i => {
     const ck = el('button', {type: 'button', class: 'tl-ck', 'aria-label': `${i.product_name} ${i.done ? '체크 해제' : '발랐어요'}`, 'aria-pressed': String(i.done), onclick: () => check(i)});
     ck.innerHTML = TICK;
@@ -232,13 +250,14 @@ function renderStage(list){
   stageKey = key;
   stage3 = RUTI.stage3d({
     items: list, top: slotTabs(),
-    info: i => ({step: `${list.indexOf(i) + 1}단계 · ${i.step_label}`, name: i.product_name, warn: i.conflict ? '성분 확인 필요' : ''}),
+    info: (i, k) => ({step: `${k + 1}단계 · ${i.step_label}`, name: i.product_name, warn: i.conflict ? '성분 확인 필요' : ''}),
     acts: i => [el('button', {type: 'button', class: 'v3-ck' + (i.done ? ' on' : ''), 'aria-pressed': String(i.done), onclick: () => check(i)}, i.done ? '발랐어요 ✓' : '발랐어요'),
       el('a', {href: '/routine', class: 'v3-more'}, '자세히')],
     onPick: i => check(i), start: Math.max(0, list.findIndex(i => !i.done)),
-    onFail: () => { no3d = true; stageKey = ''; stage3 = null; renderTodo(); },
+    onFail: () => { no3d = true; stageKey = ''; stage3 = null; restoreSky(); renderTodo(); },
   });
-  $('todo').replaceChildren(stage3.box, el('button', {type: 'button', class: 'v3-switch', onclick: () => setView('list')}, '목록으로 보기'));
+  $('sky').classList.add('in-combo');
+  $('todo').replaceChildren(el('div', {class: 'v3-combo'}, stage3.box, $('sky')), el('button', {type: 'button', class: 'v3-switch', onclick: () => setView('list')}, '목록으로 보기'));
 }
 // 이번 주: 피부를 기록한 날에 점
 function renderWeek(){
