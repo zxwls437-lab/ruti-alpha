@@ -1,10 +1,24 @@
+import { Tabs as JsTabs } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
+import { ColorValue, Platform, Text } from 'react-native';
 
 import { useColors } from '@/lib/theme';
 
 // 진짜 iOS/안드로이드 하단 탭 3개: 오늘 · 찍기 · 내 정보
-export default function Tabs() {
+export default function TabsLayout() {
   const c = useColors();
+  // 웹 미리보기(/app)에서는 휴대폰처럼 아래쪽 탭 (네이티브 탭은 웹에서 위에 떠서 글자를 가림)
+  if (Platform.OS === 'web') {
+    const icon = (ch: string) => ({ color }: { color: ColorValue }) => <Text style={{ color, fontSize: 18 }}>{ch}</Text>;
+    return (
+      <JsTabs screenOptions={{ headerShown: false, tabBarActiveTintColor: c.text, tabBarInactiveTintColor: c.muted,
+        tabBarStyle: { backgroundColor: c.bg, borderTopColor: c.line } }}>
+        <JsTabs.Screen name="today" options={{ title: '오늘', tabBarIcon: icon('☀︎') }} />
+        <JsTabs.Screen name="scan" options={{ title: '찍기', tabBarIcon: icon('◎') }} />
+        <JsTabs.Screen name="me" options={{ title: '내 정보', tabBarIcon: icon('●') }} />
+      </JsTabs>
+    );
+  }
   return (
     <NativeTabs
       backgroundColor={c.bg}

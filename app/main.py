@@ -296,6 +296,24 @@ def vendor_file(name: str):
     return FileResponse(STATIC / "vendor" / name, media_type=media, headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
+# RUTI 1.0 새 앱 미리보기 (mobile/ 을 웹으로 내보낸 것). 실제 아이폰 앱이 나오기 전 폰 브라우저로 보는 용도.
+# 만들기: cd mobile && npx expo export -p web --output-dir ../app/static/app
+APP_PREVIEW = STATIC / "app"
+
+
+@app.get("/app", include_in_schema=False)
+@app.get("/app/{path:path}", include_in_schema=False)
+def app_preview(path: str = ""):
+    root = APP_PREVIEW.resolve()
+    target = (root / path).resolve() if path else root / "index.html"
+    if not str(target).startswith(str(root)) or not target.is_file():
+        target = root / "index.html"  # 화면 주소(/app/today 등)는 한 페이지 앱이 처리
+    if not target.is_file():
+        raise HTTPException(404)
+    long = "/_expo/static/" in "/" + path or path.startswith("assets/")
+    return FileResponse(target, headers={"Cache-Control": "public, max-age=31536000, immutable" if long else "no-cache"})
+
+
 ICONS = {"icon-192.png", "icon-512.png", "maskable-512.png", "apple-touch-icon.png"}
 
 
