@@ -925,4 +925,38 @@ RUTI.camera = (() => {
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', run) : run();
 })();
 
+// 3D 진열대 화면 조각 (홈 '오늘 할 일', 루틴 '단계'·'내 화장대'가 같이 씀)
+// o.items: 제품 목록, o.info(i) → {step, name, warn}, o.acts(i) → 아래 버튼들, o.top: 왼쪽 위에 둘 것, o.onPick(i): 가운데 제품을 눌렀을 때
+// 반환: {box, refresh(items), stop()}. 3D가 안 되면 o.onFail()
+RUTI.stage3d = function (o) {
+  const el = RUTI.el;
+  let items = o.items, ctl = null, dead = false;
+  const n = el('span', {class: 'v3-n'}), step = el('small', {}), name = el('b', {}), warn = el('span', {class: 'v3-warn hidden'}), acts = el('div', {class: 'v3-acts'});
+  const box = el('div', {class: 'v3-stage', tabindex: '0', 'aria-roledescription': '3D 진열대', 'aria-label': (o.label || '제품 진열대') + ' — 좌우 화살표로 넘겨요'},
+    el('div', {class: 'v3-top'}, o.top || el('span', {}), n),
+    el('button', {type: 'button', class: 'v3-arr l', 'aria-label': '이전 제품', onclick: () => ctl && ctl.prev()}, '‹'),
+    el('button', {type: 'button', class: 'v3-arr r', 'aria-label': '다음 제품', onclick: () => ctl && ctl.next()}, '›'),
+    el('div', {class: 'v3-info', 'aria-live': 'polite'}, step, name, warn, acts));
+  const paint = () => {
+    const k = ctl ? ctl.index() : Math.min(o.start || 0, items.length - 1), i = items[k], f = o.info(i);
+    n.textContent = `${k + 1} / ${items.length}`; step.textContent = f.step; name.textContent = f.name;
+    warn.textContent = f.warn || f.note || ''; warn.classList.toggle('hidden', !(f.warn || f.note)); warn.classList.toggle('note', !f.warn && !!f.note);
+    acts.replaceChildren(...o.acts(i));
+  };
+  paint();
+  box.addEventListener('keydown', e => { if (!ctl) return; if (e.key === 'ArrowRight') ctl.next(); if (e.key === 'ArrowLeft') ctl.prev(); });
+  const looks = items.map(i => Object.assign(RUTI.art.look({name: i.product_name, category: i.step_label}), {done: !!i.done}));
+  import('/static/ruti3d.js').then(m => {
+    if (dead) return;
+    ctl = m.shelf(box, looks, {onChange: paint, onPick: k => o.onPick && o.onPick(items[k])});
+    if (!ctl) return o.onFail && o.onFail();
+    if (o.start > 0) ctl.go(o.start);
+  }).catch(() => o.onFail && o.onFail());
+  return {
+    box,
+    refresh(next) { items = next; items.forEach((i, k) => ctl && ctl.setDone(k, !!i.done)); paint(); },
+    stop() { dead = true; ctl && ctl.destroy(); },
+  };
+};
+
 document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', () => RUTI.mount3d()) : RUTI.mount3d();

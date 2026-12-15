@@ -106,7 +106,7 @@ input.switch:checked{background:var(--brand)}input.switch:checked::after{transfo
 
     <section class="rt-box">
       <div class="progress rt-prog"><span class="rt-ring" id="ring"></span><span class="rt-pt"><b id="progT"></b><span class="muted" id="count"></span></span><div class="bar hidden"><i id="bar"></i></div></div>
-      <h2 class="sec-h"><small>동그라미를 눌러 체크</small><span id="stepsH"></span></h2>
+      <h2 class="sec-h"><small id="stepsHint">동그라미를 눌러 체크</small><span id="stepsH"></span></h2>
       <div id="steps" class="tl"></div>
     </section>
 
@@ -169,6 +169,9 @@ function render(){
   $('ring').innerHTML = `<svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="34" fill="none" stroke="var(--soft)" stroke-width="9"/><circle cx="42" cy="42" r="34" fill="none" stroke="var(--brand)" stroke-width="9" stroke-linecap="round" stroke-opacity="${f ? 1 : 0}" stroke-dasharray="${(C * f).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 42 42)"/></svg><b>${done}/${list.length}</b>`;
   $('stepsH').textContent = `${slot === 'am' ? '아침' : '저녁'} ${list.length}단계`;
   $('stepsH').closest('h2').classList.toggle('hidden', !list.length);
+  $('stepsHint').textContent = stepView === 'stage' && !no3d ? '밀어서 고르고 발랐어요로 체크' : '동그라미를 눌러 체크';
+  if (list.length && stepView === 'stage' && !no3d) renderStepStage(list);
+  else { stepKey = ''; if (stepStage) { stepStage.stop(); stepStage = null; }
   $('steps').replaceChildren(...(list.length ? list.map(i => {
     const tick = el('button', {type: 'button', class: 'tl-ck', 'aria-label': `${i.product_name} ${i.done ? '체크 해제' : '발랐어요'}`, onclick: async () => {
       data = await api('/routine/check', {method: 'POST', body: {item_id: i.id, slot, done: !i.done}}); render();
@@ -180,7 +183,8 @@ function render(){
         el('div', {class: 'tl-tx'}, el('b', {}, i.product_name),
           el('span', {class: 'tl-chips'}, el('span', {}, i.step_label), i.conflict ? el('span', {class: 'w'}, `'${i.conflict}' 주의`) : null)),
         el('button', {type: 'button', class: 'more', 'aria-label': i.product_name + ' 설정', onclick: () => editItem(i.id)}, '⋯')));
-  }) : [emptyPlan()]));
+  }) : [emptyPlan()]), list.length && !no3d ? el('button', {type: 'button', class: 'v3-switch', onclick: () => setStepView('stage')}, '3D 진열대로 보기') : '');
+  }
   $('steps').closest('section').querySelector('.progress').classList.toggle('hidden', !list.length);
   $('recOpen').classList.toggle('hidden', !list.length);
   $('warnings').replaceChildren(...data.warnings.map(w => el('div', {class: 'warn'}, el('b', {}, '⚠️ ' + w.title), el('div', {}, w.detail),
@@ -218,6 +222,7 @@ function render(){
   // 화장대
   $('vanityCount').textContent = data.items.length ? `${data.items.length}개` : '';
   if (data.items.length >= 2 && $('vanity').dataset.view !== 'list') return renderShelf();
+  if (shelfStage) { shelfStage.stop(); shelfStage = null; shelfKey = ''; }
   const showAll = $('vanity').dataset.all === '1', shown = showAll ? data.items : data.items.slice(0, 3);
   $('vanity').replaceChildren(...(data.items.length ? [...shown.map(i => el('button', {type: 'button', class: 'vrow', onclick: () => editItem(i.id)},
     RUTI.art.product({name: i.product_name, step: i.step}, {size: 34}),
@@ -226,45 +231,45 @@ function render(){
     el('span', {class: 'vgo', 'aria-hidden': 'true'}, '›'))),
     data.items.length > 3 ? el('button', {type: 'button', class: 'vmore', onclick: () => { $('vanity').dataset.all = showAll ? '' : '1'; render(); }}, showAll ? '접기' : `전체 보기 (${data.items.length})`) : null].filter(Boolean)
     : [el('p', {class: 'vempty'}, '아직 담은 제품이 없어요. 쓰는 제품을 담으면 아침·저녁 루틴이 자동으로 만들어져요.')]));
-  if (data.items.length >= 2) $('vanity').append(el('button', {type: 'button', class: 'vtoggle', onclick: () => { $('vanity').dataset.view = ''; render(); }}, '진열대로 보기'));
+  if (data.items.length >= 2) $('vanity').append(el('button', {type: 'button', class: 'vtoggle', onclick: () => { $('vanity').dataset.view = ''; render(); }}, '3D 진열대로 보기'));
 }
-// 3D 진열대: 넘기면 가운데 제품이 앞으로 나온다. 가운데를 누르면 설정, 옆 제품을 누르면 가운데로 온다
-let shelfPick = 0;
+// 단계 3D: 오늘 바를 순서대로 진열대에 놓고, 밀어서 고르고 '발랐어요'로 체크
+let stepView = 'stage', stepStage = null, stepKey = '', no3d = false;
+try { stepView = localStorage.getItem('ruti_routine_view') || 'stage'; } catch (e) {}
+function setStepView(v){ stepView = v; try { localStorage.setItem('ruti_routine_view', v); } catch (e) {} stepKey = ''; render(); }
+async function checkItem(i){ data = await api('/routine/check', {method: 'POST', body: {item_id: i.id, slot, done: !i.done}}); render(); }
+function renderStepStage(list){
+  const key = slot + ':' + list.map(i => i.id).join(',');
+  if (key === stepKey && stepStage) return stepStage.refresh(list);
+  if (stepStage) stepStage.stop();
+  stepKey = key;
+  stepStage = RUTI.stage3d({
+    items: list, label: '오늘 루틴 단계',
+    info: i => ({step: `${list.indexOf(i) + 1}단계 · ${i.step_label}`, name: i.product_name, warn: i.conflict ? `'${i.conflict}' 주의` : ''}),
+    acts: i => [el('button', {type: 'button', class: 'v3-ck' + (i.done ? ' on' : ''), 'aria-pressed': String(i.done), onclick: () => checkItem(i)}, i.done ? '발랐어요 ✓' : '발랐어요'),
+      el('button', {type: 'button', class: 'v3-more', onclick: () => editItem(i.id)}, '설정')],
+    onPick: i => checkItem(i), start: Math.max(0, list.findIndex(i => !i.done)),
+    onFail: () => { no3d = true; stepKey = ''; stepStage = null; render(); },
+  });
+  $('steps').replaceChildren(stepStage.box, el('button', {type: 'button', class: 'v3-switch', onclick: () => setStepView('list')}, '목록으로 보기'));
+}
+// 내 화장대 3D: 담은 제품 전부가 진열대에서 돈다. 가운데 제품을 누르면 설정
+let shelfStage = null, shelfKey = '';
 function renderShelf(){
-  const items = data.items, start = Math.min(shelfPick, items.length - 1);
-  const label = el('span', {}), open = el('button', {type: 'button', class: 'ghost'}, '이 제품 설정');
-  const track = el('div', {class: 'shelf-track', role: 'listbox', 'aria-label': '내 화장대 제품'});
-  const cards = items.map((i, k) => el('button', {type: 'button', class: 'shelf-item', role: 'option', 'aria-label': `${i.product_name}, ${i.step_label}`,
-    onclick: () => k === shelfPick ? editItem(i.id) : center(k, true)},
-    RUTI.art.product({name: i.product_name, step: i.step}, {size: 96}), el('b', {}, i.product_name), el('small', {}, i.step_label)));
-  track.append(...cards);
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const pick = k => {
-    if (k === shelfPick && label.textContent) return;
-    shelfPick = k; const i = items[k];
-    cards.forEach((c, j) => c.setAttribute('aria-selected', String(j === k)));
-    label.textContent = `${k + 1} / ${items.length} · ${i.slots.map(x => x === 'am' ? '아침' : '저녁').join('·') || '안 씀'}${i.no_ingredients ? ' · 성분 미등록' : ''}`;
-    open.onclick = () => editItem(i.id);
-    try { navigator.vibrate && navigator.vibrate(4); } catch { /* 진동 없는 기기 */ }
-  };
-  const center = (k, smooth) => { const c = cards[k]; track.scrollTo({left: c.offsetLeft - (track.clientWidth - c.offsetWidth) / 2, behavior: smooth && !reduce ? 'smooth' : 'auto'}); };
-  let raf = 0;
-  const update = () => {
-    raf = 0; const mid = track.scrollLeft + track.clientWidth / 2; let best = 0, bestD = 1e9;
-    cards.forEach((c, k) => {
-      const d = (c.offsetLeft + c.offsetWidth / 2 - mid) / c.offsetWidth, a = Math.min(Math.abs(d), 2.2);
-      c.style.setProperty('--d', Math.max(-1.6, Math.min(1.6, d)).toFixed(3)); c.style.setProperty('--a', a.toFixed(3));
-      if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = k; }
-    });
-    pick(best);
-  };
-  track.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, {passive: true});
-  track.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); center(Math.max(0, Math.min(items.length - 1, shelfPick + (e.key === 'ArrowRight' ? 1 : -1))), true); } });
-  $('vanity').replaceChildren(el('div', {class: 'shelf'}, el('div', {class: 'shelf-floor', 'aria-hidden': 'true'}), track),
-    el('div', {class: 'shelf-pick'}, label, open),
-    el('button', {type: 'button', class: 'vtoggle', onclick: () => { $('vanity').dataset.view = 'list'; render(); }}, '목록으로 보기'));
-  label.textContent = ''; shelfPick = -1;
-  requestAnimationFrame(() => { center(start, false); update(); });
+  const items = data.items, key = items.map(i => i.id + ':' + i.product_name + ':' + i.slots.join('')).join(',');
+  if (key === shelfKey && shelfStage && $('vanity').contains(shelfStage.box)) return shelfStage.refresh(items);
+  if (shelfStage) shelfStage.stop();
+  shelfKey = key;
+  const when = i => i.slots.map(x => x === 'am' ? '아침' : '저녁').join('·') || '안 씀';
+  shelfStage = RUTI.stage3d({
+    items, label: '내 화장대',
+    info: i => ({step: `${i.step_label} · ${when(i)}`, name: i.product_name, note: i.no_ingredients ? '성분 미등록 · 뒷면을 찍으면 궁합까지 봐요' : ''}),
+    acts: i => [el('button', {type: 'button', class: 'v3-ck', onclick: () => editItem(i.id)}, '이 제품 설정')],
+    onPick: i => editItem(i.id),
+    onFail: () => { shelfKey = ''; shelfStage = null; $('vanity').dataset.view = 'list'; render(); },
+  });
+  $('vanity').replaceChildren(shelfStage.box,
+    el('button', {type: 'button', class: 'v3-switch', onclick: () => { shelfStage.stop(); shelfStage = null; shelfKey = ''; $('vanity').dataset.view = 'list'; render(); }}, '목록으로 보기'));
 }
 
 // 루틴이 비어 있으면: 빈칸 대신 'RUTI가 추천하는 순서'를 바로 보여 주고, 제품을 담으면 내 루틴이 된다

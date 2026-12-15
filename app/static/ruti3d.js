@@ -359,7 +359,7 @@ export function shelf(el, items, opts = {}) {
     renderer.render(scene, camera);
   };
   const loop = now => { render(Math.min(0.05, (now - last) / 1000)); last = now; raf = requestAnimationFrame(loop); };
-  const start = () => { if (running || !visible || document.hidden) return; running = true; last = performance.now(); raf = requestAnimationFrame(loop); };
+  let start = () => { if (running || !visible || document.hidden) return; running = true; last = performance.now(); raf = requestAnimationFrame(loop); };
   const stop = () => { running = false; cancelAnimationFrame(raf); };
   new IntersectionObserver(es => { visible = es[0].isIntersecting; visible ? start() : stop(); }).observe(el);
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
@@ -373,5 +373,6 @@ export function shelf(el, items, opts = {}) {
     next: () => go(Math.round(-target / step) + 1), prev: () => go(Math.round(-target / step) - 1),
     setDone: (i, v) => { nodes[i].userData.done.visible = !!v; },
     index: () => idx, stop,
+    destroy: () => { stop(); start = () => {}; renderer.dispose(); renderer.forceContextLoss(); },
   };
 }
