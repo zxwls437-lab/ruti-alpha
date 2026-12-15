@@ -55,7 +55,8 @@
         {
           "color": "#4F7D6E"
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "extra": {
       "serverUrl": "https://ruti.onrender.com",

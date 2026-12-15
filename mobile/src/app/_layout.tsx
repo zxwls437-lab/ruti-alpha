@@ -1,50 +1,61 @@
-import * as Notifications from 'expo-notifications';
-import { router } from 'expo-router';
-import { NativeTabs } from 'expo-router/native-tabs';
-import { useEffect } from 'react';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 
-import { COLORS } from '@/config';
+import { AuthProvider, useAuth } from '@/lib/auth';
+import { useColors } from '@/lib/theme';
 
-SplashScreen.preventAutoHideAsync();
-// 서버가 늦게 깨어나도 시작 화면에 갇히지 않게
-setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 6000);
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
-// 진짜 안드로이드/iOS 하단 탭 (홈·분석·루틴·커뮤니티·상담). 각 탭 안에는 RUTI 화면이 들어간다.
-export default function TabLayout() {
-  const c = COLORS[useColorScheme() === 'dark' ? 'dark' : 'light'];
-  // 루틴 알림을 누르면 루틴 탭으로
-  const last = Notifications.useLastNotificationResponse();
+// 화면 지도
+//  로그인 전: welcome → signup / login
+//  로그인 후, 피부 정보 없음: onboarding (질문 4개)
+//  로그인 후: (tabs) 오늘 · 찍기 · 내 정보, 그 위로 뜨는 화면들(skin, result …)
+function Root() {
+  const { status, hasSkin } = useAuth();
+  const c = useColors();
   useEffect(() => {
-    if (last?.notification.request.content.data?.path === '/routine') router.navigate('/routine');
-  }, [last]);
+    if (status !== 'loading') SplashScreen.hideAsync().catch(() => {});
+  }, [status]);
+  if (status === 'loading') return null;
+  const ready = status === 'in' && hasSkin !== false;
   return (
-    <NativeTabs
-      backgroundColor={c.card}
-      indicatorColor={c.bg}
-      iconColor={{ default: c.muted, selected: c.brand }}
-      labelStyle={{ default: { color: c.muted }, selected: { color: c.brand } }}>
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>홈</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={require('@/assets/images/tabIcons/home.png')} renderingMode="template" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="scan">
-        <NativeTabs.Trigger.Label>분석</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={require('@/assets/images/tabIcons/scan.png')} renderingMode="template" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="routine">
-        <NativeTabs.Trigger.Label>루틴</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={require('@/assets/images/tabIcons/routine.png')} renderingMode="template" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="community">
-        <NativeTabs.Trigger.Label>커뮤니티</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={require('@/assets/images/tabIcons/community.png')} renderingMode="template" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="chat">
-        <NativeTabs.Trigger.Label>상담</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={require('@/assets/images/tabIcons/chat.png')} renderingMode="template" />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <>
+      <StatusBar style="auto" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: c.bg },
+          headerTintColor: c.text,
+          headerStyle: { backgroundColor: c.bg },
+          headerShadowVisible: false,
+          headerBackButtonDisplayMode: 'minimal',
+        }}>
+        <Stack.Screen name="index" />
+        <Stack.Protected guard={status === 'out'}>
+          <Stack.Screen name="signup" options={{ headerShown: true, title: '' }} />
+          <Stack.Screen name="login" options={{ headerShown: true, title: '' }} />
+          <Stack.Screen name="welcome" />
+        </Stack.Protected>
+        <Stack.Protected guard={status === 'in' && hasSkin === false}>
+          <Stack.Screen name="onboarding" />
+        </Stack.Protected>
+        <Stack.Protected guard={ready}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="skin" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="result/[id]" options={{ headerShown: true, title: '' }} />
+          <Stack.Screen name="type" options={{ headerShown: true, title: '' }} />
+        </Stack.Protected>
+      </Stack>
+    </>
+  );
+}
+
+export default function Layout() {
+  return (
+    <AuthProvider>
+      <Root />
+    </AuthProvider>
   );
 }

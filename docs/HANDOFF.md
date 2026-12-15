@@ -230,3 +230,13 @@
 - 3D 진열대를 쓸 때 `#sky`(아바타·레벨·피부 기록)를 진열대 아래로 옮겨 검은 카드 하나(`.v3-combo`, `.sky.in-combo`)로. 목록 보기로 바꾸면 원래 자리(주석 자리표시)로 돌아감.
 - `RUTI.stage3d`의 info/acts가 (i, k)를 받음 → 단계 번호가 '0단계'로 나오던 버그 수정.
 - season.js 계절 카드는 합쳐진 카드 안이 아니라 #todo 뒤에 붙음.
+
+## RUTI 1.0 네이티브 앱 (2026-12-15 시작) — 서버 유지, 화면 새로
+- 대표 결정: "실제 쓰는 앱처럼, 처음부터 솔직히" → 서버는 그대로, `mobile/`을 WebView 감싸기에서 **진짜 React Native 화면**으로 교체.
+- 1.0 범위: 찍기 → 판정 → 화장대·루틴 체크. 커뮤니티·상담·아바타·계절·3D는 1.0에서 뺌(서버엔 남아 있음).
+- 구조 (expo-router): `src/app/index.tsx`(상태별 첫 화면) · `welcome` `signup` `login` · `onboarding`(피부 정보 4문항) ·
+  `(tabs)/today`(아침/저녁 체크·최근 분석) `(tabs)/scan`(카메라·앨범·분석 중 안내) `(tabs)/me`(피부 정보·약관·로그아웃·계정 삭제) ·
+  `result/[id]`(판정·주의 성분·맞나요?·화장대 담기) · `type`(전성분 붙여넣기) · `skin`(피부 정보 고치기, 모달).
+- 공통: `src/lib/theme.ts`(색·글자·간격 규칙), `src/components/ui.tsx`(T·Button·Field·Chip·Card·Row), `src/lib/api.ts`(토큰은 SecureStore).
+- 피부 정보 문장은 웹 `RUTI.skin.GROUPS`와 같아야 함 (`src/lib/skin.ts`).
+- 확인: `npx tsc --noEmit`, 웹 미리보기 `EXPO_PUBLIC_RUTI_URL=… npx expo export -p web` + 프록시. 실제 아이폰은 애플 개발자 등록 후 TestFlight.
