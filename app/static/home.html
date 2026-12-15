@@ -94,6 +94,27 @@
   #app .sky{padding:22px}
   #app .sky-av{flex-basis:96px}#app .sky-av .av-box svg{width:96px;height:96px}
 }
+.v3-stage{position:relative;height:400px;border-radius:26px;background:radial-gradient(120% 80% at 50% 18%,#1B1B22 0,#000 62%);overflow:hidden;color:#fff;isolation:isolate}
+.v3-stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:0}
+.v3-top{position:absolute;left:14px;right:14px;top:14px;display:flex;justify-content:space-between;align-items:center;z-index:2;pointer-events:none}
+.v3-top>*{pointer-events:auto}.v3-n{font-size:12.5px;color:#9A9A9A;font-weight:600}
+.v3-slots{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.1);margin-bottom:10px}
+.v3-stage .v3-slots{margin:0}
+.v3-slots button{min-height:32px;padding:0 14px;border-radius:999px;border:0;background:none;color:inherit;font-size:13px;font-weight:600;opacity:.7}
+.v3-slots button.on{background:#fff;color:#000;opacity:1}
+#todo>.v3-slots{background:var(--fill)}#todo>.v3-slots button.on{background:var(--text);color:var(--bg)}
+.v3-arr{position:absolute;top:44%;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font-size:26px;line-height:1;display:grid;place-items:center;padding:0 0 3px;backdrop-filter:blur(6px)}
+.v3-arr.l{left:10px}.v3-arr.r{right:10px}
+.v3-info{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:40px 18px 16px;background:linear-gradient(transparent,rgba(0,0,0,.85) 45%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}
+.v3-info small{font-size:12.5px;color:#BDBDBD;font-weight:600}
+.v3-info b{font-size:19px;letter-spacing:-.02em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v3-warn{font-size:12px;color:#FF8A7A;font-weight:700}
+.v3-acts{display:flex;gap:8px;margin-top:8px}
+.v3-ck{min-height:44px;padding:0 22px;border-radius:999px;border:0;background:#fff;color:#000;font-weight:700;font-size:15px}
+.v3-ck.on{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+.v3-more{min-height:44px;padding:0 18px;border-radius:999px;display:inline-flex;align-items:center;color:#fff;text-decoration:none;font-weight:600;font-size:15px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.v3-switch{display:block;margin:10px auto 0;background:none;border:0;color:var(--muted);font-size:13.5px;text-decoration:underline;min-height:40px}
+@media (min-width:700px){.v3-stage{height:460px}}
 </style></head><body>
 <nav><b>RUTI</b><a href="/home" class="on">홈</a><a href="#" id="logout" class="hidden">로그아웃</a></nav>
 <main>
@@ -194,24 +215,70 @@ function renderRoutine(){
 }
 // 오늘 할 일: 지금 시간대(오후 3시 전 아침, 후 저녁) 루틴을 단계 타임라인으로. 동그라미를 누르면 체크
 const TICK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let slot = new Date().getHours() < 15 ? 'am' : 'pm', view = 'stage', stage3 = null, stageKey = '', no3d = false;
+try { view = localStorage.getItem('ruti_home_view') || 'stage'; } catch (e) {}
+const setView = v => { view = v; try { localStorage.setItem('ruti_home_view', v); } catch (e) {} stageKey = ''; renderTodo(); };
+async function check(i, list){
+  routine = await api('/routine/check', {method: 'POST', body: {item_id: i.id, slot, done: !i.done}}); renderTodo(); loadAvatar();
+}
 function renderTodo(){
-  const slot = new Date().getHours() < 15 ? 'am' : 'pm', list = routine.routine[slot], done = list.filter(i => i.done).length;
+  const list = routine.routine[slot], done = list.filter(i => i.done).length;
   $('todoSub').replaceChildren(`${slot === 'am' ? '아침' : '저녁'} 루틴`, list.length ? el('b', {}, ` · ${done}/${list.length} 완료`) : '');
   if (!list.length) {
-    $('todo').replaceChildren(el('a', {class: 'tl-cd tl-empty', href: '/routine'}, el('span', {class: 'tl-th'}, RUTI.ico('bottle', 30)),
+    stageKey = '';
+    $('todo').replaceChildren(slotTabs(), el('a', {class: 'tl-cd tl-empty', href: '/routine'}, el('span', {class: 'tl-th'}, RUTI.ico('bottle', 30)),
       el('span', {class: 'tl-tx'}, el('b', {}, '쓰는 제품을 담아 보세요'), el('span', {class: 'muted'}, '이름만 적어도 오늘 할 일이 돼요 ›'))));
     return;
   }
-  $('todo').replaceChildren(...list.map(i => {
-    const ck = el('button', {type: 'button', class: 'tl-ck', 'aria-label': `${i.product_name} ${i.done ? '체크 해제' : '발랐어요'}`, 'aria-pressed': String(i.done), onclick: async () => {
-      routine = await api('/routine/check', {method: 'POST', body: {item_id: i.id, slot, done: !i.done}}); renderTodo(); loadAvatar();
-    }});
+  if (view === 'stage' && !no3d) return renderStage(list);
+  stageKey = '';
+  $('todo').replaceChildren(slotTabs(), ...list.map(i => {
+    const ck = el('button', {type: 'button', class: 'tl-ck', 'aria-label': `${i.product_name} ${i.done ? '체크 해제' : '발랐어요'}`, 'aria-pressed': String(i.done), onclick: () => check(i)});
     ck.innerHTML = TICK;
     const th = el('span', {class: 'tl-th'}, RUTI.art && RUTI.art.product ? RUTI.art.product({name: i.product_name, category: i.step_label}, {size: 60}) : RUTI.ico('bottle', 28));
     return el('div', {class: 'tl-it' + (i.done ? ' ok' : '')}, ck,
       el('a', {class: 'tl-cd', href: '/routine'}, th, el('span', {class: 'tl-tx'}, el('b', {}, i.product_name),
         el('span', {class: 'tl-chips'}, el('span', {}, i.step_label), i.conflict ? el('span', {class: 'w'}, '성분 확인') : null))));
-  }));
+  }), no3d ? '' : el('button', {type: 'button', class: 'v3-switch', onclick: () => setView('stage')}, '3D 화장대로 보기'));
+}
+function slotTabs(){
+  return el('div', {class: 'v3-slots', role: 'tablist'}, ...[['am', '아침'], ['pm', '저녁']].map(([k, t]) =>
+    el('button', {type: 'button', role: 'tab', 'aria-selected': String(slot === k), class: slot === k ? 'on' : '', onclick: () => { if (slot !== k) { slot = k; stageKey = ''; renderTodo(); } }}, t)));
+}
+// 3D 화장대: 오늘 쓸 제품이 둥근 진열대 위에서 돈다. 밀어서 고르고, 가운데 제품을 누르거나 '발랐어요'로 체크
+function renderStage(list){
+  const key = slot + ':' + list.map(i => i.id).join(',');
+  const info = () => {
+    const k = stage3 ? stage3.index() : 0, i = list[k];
+    $('v3n').textContent = `${k + 1} / ${list.length}`;
+    $('v3step').textContent = `${k + 1}단계 · ${i.step_label}`;
+    $('v3name').textContent = i.product_name;
+    $('v3warn').classList.toggle('hidden', !i.conflict);
+    const b = $('v3ck'); b.setAttribute('aria-pressed', String(i.done)); b.classList.toggle('on', i.done);
+    b.replaceChildren(i.done ? '발랐어요 ✓' : '발랐어요');
+    b.onclick = () => check(i);
+  };
+  if (key === stageKey && stage3) { list.forEach((i, k) => stage3.setDone(k, i.done)); return info(); }
+  if (stage3) stage3.stop();
+  stageKey = key; stage3 = null;
+  const box = el('div', {class: 'v3-stage', id: 'v3stage'},
+    el('div', {class: 'v3-top'}, slotTabs(), el('span', {class: 'v3-n', id: 'v3n'})),
+    el('button', {type: 'button', class: 'v3-arr l', 'aria-label': '이전 제품', onclick: () => stage3 && stage3.prev()}, '‹'),
+    el('button', {type: 'button', class: 'v3-arr r', 'aria-label': '다음 제품', onclick: () => stage3 && stage3.next()}, '›'),
+    el('div', {class: 'v3-info', 'aria-live': 'polite'},
+      el('small', {id: 'v3step'}), el('b', {id: 'v3name'}), el('span', {class: 'v3-warn hidden', id: 'v3warn'}, '성분 확인 필요'),
+      el('div', {class: 'v3-acts'}, el('button', {type: 'button', class: 'v3-ck', id: 'v3ck'}), el('a', {href: '/routine', class: 'v3-more'}, '자세히'))));
+  $('todo').replaceChildren(box, el('button', {type: 'button', class: 'v3-switch', onclick: () => setView('list')}, '목록으로 보기'));
+  info();
+  const items = list.map(i => Object.assign(RUTI.art.look({name: i.product_name, category: i.step_label}), {done: i.done}));
+  import('/static/ruti3d.js').then(m => {
+    if (stageKey !== key) return;
+    stage3 = m.shelf(box, items, {onChange: info, onPick: k => check(routine.routine[slot][k])});
+    if (!stage3) { no3d = true; renderTodo(); return; }
+    // 아직 안 바른 첫 제품부터 보여 준다
+    const first = list.findIndex(i => !i.done); if (first > 0) stage3.go(first);
+    box.addEventListener('keydown', e => { if (e.key === 'ArrowRight') stage3.next(); if (e.key === 'ArrowLeft') stage3.prev(); });
+  }).catch(() => { no3d = true; renderTodo(); });
 }
 // 이번 주: 피부를 기록한 날에 점
 function renderWeek(){

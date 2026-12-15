@@ -74,6 +74,13 @@
     </svg>`;
   }
 
+  // 3D 화장대용: 종류·색·짧은 이름 (그림과 같은 규칙이라 같은 제품은 같은 색)
+  function look(p) {
+    const name = p.name || '';
+    const [c, d] = PALETTE[hash(name + (p.brand || '')) % PALETTE.length];
+    return {kind: kindOf(name, p.functions || p.category || ''), c, d, short: short(name)};
+  }
+
   // 진짜 사진이 있으면 사진, 없거나 못 불러오면 그림
   function product(p, opts = {}) {
     const box = document.createElement('div');
@@ -334,5 +341,5 @@
     const st = document.createElement('style'); st.id = 'art-style'; st.textContent = CSS; document.head.append(st);
   }
   const R = root.RUTI || root;
-  R.art = {product, productSVG, hero, kindOf, avatar, avatarSVG, AV, ensureDice, lookOf, thinking, face, mascot: mascotSVG, DROP};
+  R.art = {look, product, productSVG, hero, kindOf, avatar, avatarSVG, AV, ensureDice, lookOf, thinking, face, mascot: mascotSVG, DROP};
 })(typeof RUTI !== 'undefined' ? {RUTI} : window);

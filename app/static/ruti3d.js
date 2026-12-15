@@ -213,3 +213,165 @@ export function mount(el, opts = {}) {
   if (words.length && document.fonts) document.fonts.ready.then(() => words.forEach(s => { const n = wordSprite(WORDS[words.indexOf(s)]); s.material.map.dispose(); s.material.map = n.material.map; s.scale.copy(n.scale); }));
   return {stop, start};
 }
+
+// ================= 3D 화장대 (홈) =================
+// 오늘 쓸 제품들이 원형 진열대 위에 3D 용기로 놓이고, 좌우로 밀면 돈다. 가운데(앞) 제품이 '고른' 제품.
+// items: [{kind, c, d, short, done}]  opts.onChange(i) 가운데가 바뀔 때, opts.onPick(i) 가운데 제품을 눌렀을 때
+const col = h => new THREE.Color(h);
+function labelMesh(text, d, w = 0.62, h = 0.3) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 124;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(255,255,255,.93)'; ctx.beginPath(); ctx.roundRect(4, 4, 248, 116, 18); ctx.fill();
+  ctx.fillStyle = d; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let fs = 46; ctx.font = `800 ${fs}px "Pretendard Variable", Pretendard, sans-serif`;
+  while (ctx.measureText(text).width > 220 && fs > 22) { fs -= 2; ctx.font = `800 ${fs}px "Pretendard Variable", Pretendard, sans-serif`; }
+  ctx.fillText(text, 128, 56); ctx.globalAlpha = .5; ctx.fillRect(108, 90, 40, 6);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({map: t, transparent: true, toneMapped: false}));
+}
+const lathe = (pts, seg = 64) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg);
+function makeProduct(it) {
+  const g = new THREE.Group(), c = col(it.c), d = col(it.d), dark = gloss(0x1a1a1a, {roughness: 0.2});
+  const add = (geo, mat, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(0, y, z); g.add(m); return m; };
+  let ly = 0, lz = 0.42, lw = 0.62;
+  switch (it.kind) {
+    case 'serum':
+      add(lathe([[0.0001, -0.62], [0.36, -0.62], [0.4, -0.56], [0.4, 0.28], [0.3, 0.44], [0.16, 0.5], [0.16, 0.58], [0.0001, 0.58]]), glass({color: c, attenuationColor: d, attenuationDistance: 1.2, iridescence: 0.25}));
+      add(new THREE.CylinderGeometry(0.33, 0.33, 0.62, 48), gloss(d, {roughness: 0.2}), -0.27);
+      add(new THREE.CylinderGeometry(0.19, 0.19, 0.26, 48), dark, 0.7);
+      add(new THREE.CapsuleGeometry(0.13, 0.16, 8, 24), gloss(0x262626, {roughness: 0.5}), 0.96);
+      ly = -0.12; break;
+    case 'toner': case 'mist':
+      add(lathe([[0.0001, -0.75], [0.34, -0.75], [0.37, -0.7], [0.37, 0.48], [0.22, 0.62], [0.14, 0.66], [0.0001, 0.66]]), glass({color: c, attenuationColor: d, attenuationDistance: 1.6, iridescence: 0.2}));
+      add(new THREE.CylinderGeometry(0.31, 0.31, 1.0, 48), gloss(c, {transmission: 0.5, roughness: 0.15}), -0.22);
+      if (it.kind === 'mist') { add(new THREE.CylinderGeometry(0.15, 0.15, 0.2, 32), dark, 0.76); add(new THREE.BoxGeometry(0.12, 0.1, 0.16), dark, 0.9, 0.06); }
+      else add(new THREE.CylinderGeometry(0.2, 0.2, 0.3, 48), gloss(d), 0.8);
+      lz = 0.39; ly = -0.05; lw = 0.56; break;
+    case 'lotion':
+      add(lathe([[0.0001, -0.7], [0.4, -0.7], [0.44, -0.62], [0.44, 0.38], [0.3, 0.52], [0.0001, 0.52]]), gloss(c));
+      add(new THREE.CylinderGeometry(0.13, 0.15, 0.22, 32), gloss(d), 0.62);
+      add(new THREE.CylinderGeometry(0.06, 0.06, 0.22, 16), gloss(d), 0.82);
+      { const n = add(new THREE.BoxGeometry(0.12, 0.08, 0.36), gloss(d), 0.94, 0.12); n.rotation.x = 0.1; }
+      lz = 0.45; break;
+    case 'cream':
+      add(new THREE.CylinderGeometry(0.62, 0.58, 0.56, 64), gloss(c), -0.25);
+      add(new THREE.CylinderGeometry(0.64, 0.64, 0.24, 64), gloss(d, {metalness: 0.15, roughness: 0.22}), 0.15);
+      { const r = add(new THREE.TorusGeometry(0.64, 0.012, 8, 96), gloss(0xffffff, {metalness: 1, roughness: 0.15}), 0.03); r.rotation.x = Math.PI / 2; }
+      ly = -0.25; lz = 0.6; lw = 0.66; break;
+    case 'mask': {
+      const m = add(new THREE.BoxGeometry(0.95, 1.3, 0.06), gloss(c, {roughness: 0.35}));
+      add(new THREE.BoxGeometry(0.95, 0.12, 0.07), gloss(d), 0.6);
+      lz = 0.04; ly = 0.05; lw = 0.7; m.rotation.z = 0; break; }
+    case 'eye':
+      { const b = add(new THREE.CapsuleGeometry(0.22, 0.75, 12, 40), gloss(c)); b.scale.z = 0.6; }
+      add(new THREE.CylinderGeometry(0.15, 0.16, 0.26, 40), gloss(d), -0.62);
+      lz = 0.15; lw = 0.4; break;
+    default: { // sunscreen, cleanser: 세워 둔 튜브
+      const b = add(new THREE.CapsuleGeometry(0.36, 0.95, 12, 48), gloss(c)); b.scale.z = 0.55;
+      add(new THREE.CylinderGeometry(0.24, 0.26, 0.36, 48), gloss(d), -0.84);
+      lz = 0.21; lw = 0.56; }
+  }
+  const lab = labelMesh(it.short || '', it.d, lw, lw * 0.48); lab.position.set(0, ly, lz); g.add(lab);
+  return g;
+}
+
+export function shelf(el, items, opts = {}) {
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({antialias: true, alpha: true}); } catch (e) { el.classList.add('no3d'); return null; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, (navigator.hardwareConcurrency || 8) <= 4 ? 1.5 : 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.domElement.setAttribute('aria-hidden', 'true');
+  el.prepend(renderer.domElement); el.classList.add('has3d');
+  const scene = new THREE.Scene();
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.fog = new THREE.Fog(0x000000, 6, 11);
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.35));
+  const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(2, 4, 5); scene.add(key);
+  const pink = new THREE.PointLight(0xff6fcf, 30, 12); pink.position.set(-3, 1.5, 4); scene.add(pink);
+  const blue = new THREE.PointLight(0x6f8bff, 34, 12); blue.position.set(3, -0.5, 4); scene.add(blue);
+
+  const N = items.length, R = N < 2 ? 0 : Math.max(1.7, N * 0.52), step = Math.PI * 2 / Math.max(N, 1);
+  const ring = new THREE.Group(); scene.add(ring);
+  // 진열대 바닥: 빛나는 원판
+  const floor = new THREE.Mesh(new THREE.CylinderGeometry(R + 1, R + 1, 0.06, 96), new THREE.MeshStandardMaterial({color: 0x0a0a0c, roughness: 0.6, metalness: 0, envMapIntensity: 0.15}));
+  floor.position.y = -1.02; ring.add(floor);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(R + 1, 0.015, 8, 160), new THREE.MeshBasicMaterial({color: 0xc9d4ff}));
+  rim.rotation.x = Math.PI / 2; rim.position.y = -0.99; ring.add(rim);
+  const nodes = items.map((it, i) => {
+    const holder = new THREE.Group(), a = i * step;
+    holder.position.set(Math.sin(a) * R, 0, Math.cos(a) * R); holder.rotation.y = a;
+    const p = makeProduct(it); holder.add(p);
+    const done = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.025, 8, 64), new THREE.MeshBasicMaterial({color: 0xffffff}));
+    done.rotation.x = Math.PI / 2; done.position.y = -0.95; done.visible = !!it.done; holder.add(done);
+    holder.userData = {i, p, done}; ring.add(holder);
+    return holder;
+  });
+
+  const resize = () => {
+    const w = el.clientWidth || 1, h = el.clientHeight || 1;
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    // 가운데 제품이 화면 높이의 절반쯤, 양옆 제품이 보이게 조금 위에서 내려다본다
+    const dist = R + 8.2 / Math.min(1, camera.aspect * 1.15);
+    camera.position.set(0, 1.9, dist); camera.lookAt(0, -0.7, R * 0.35);
+    scene.fog.near = dist - R + 0.5; scene.fog.far = dist + R + 3;
+    camera.updateProjectionMatrix();
+  };
+  new ResizeObserver(resize).observe(el); resize();
+
+  let idx = 0, rot = 0, target = 0, vel = 0, down = null, moved = 0, t = 0;
+  const norm = i => ((i % N) + N) % N;
+  const go = i => { if (!N) return; const k = Math.round(i); target = -k * step; const n = norm(k); if (n !== idx) { idx = n; opts.onChange && opts.onChange(idx); try { navigator.vibrate && navigator.vibrate(4); } catch (e) {} } };
+  const cv = renderer.domElement;
+  cv.style.touchAction = 'pan-y';
+  cv.addEventListener('pointerdown', e => { down = {x: e.clientX, y: e.clientY, r: target}; moved = 0; vel = 0; });
+  addEventListener('pointermove', e => {
+    if (!down) return; const dx = e.clientX - down.x; moved = Math.max(moved, Math.abs(dx));
+    if (moved > 6) { const nt = down.r + dx * 0.006; vel = nt - target; target = nt; }
+  }, {passive: true});
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  addEventListener('pointerup', e => {
+    if (!down) return; const was = down; down = null;
+    if (moved > 6) { go(-(target + vel * 6) / step); return; }
+    // 눌렀다 뗀 것: 맞은 제품으로 돌리거나, 가운데 제품이면 고르기
+    const r = cv.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(nodes, true)[0];
+    if (!hit) return;
+    let o = hit.object; while (o && o.userData.i == null) o = o.parent;
+    if (!o) return;
+    if (o.userData.i === idx) opts.onPick && opts.onPick(idx);
+    else { const cur = Math.round(-target / step); let diff = norm(o.userData.i - cur); if (diff > N / 2) diff -= N; go(cur + diff); }
+  });
+
+  let running = false, raf = 0, last = performance.now(), visible = true;
+  const render = dt => {
+    t += dt;
+    rot += (target - rot) * (REDUCE ? 1 : 0.12);
+    ring.rotation.y = rot;
+    nodes.forEach((n, i) => {
+      // 앞에 올수록 크고 위로 살짝, 가운데 제품은 천천히 돈다
+      const a = i * step + rot, front = (Math.cos(a) + 1) / 2, isC = i === idx;
+      const s = 0.72 + front * 0.38; n.scale.setScalar(s);
+      n.userData.p.position.y = isC ? 0.12 + Math.sin(t * 1.6) * 0.04 : 0;
+      n.userData.p.rotation.y += ((isC && !REDUCE ? Math.sin(t * 0.7) * 0.5 : 0) - n.userData.p.rotation.y) * 0.08;
+    });
+    renderer.render(scene, camera);
+  };
+  const loop = now => { render(Math.min(0.05, (now - last) / 1000)); last = now; raf = requestAnimationFrame(loop); };
+  const start = () => { if (running || !visible || document.hidden) return; running = true; last = performance.now(); raf = requestAnimationFrame(loop); };
+  const stop = () => { running = false; cancelAnimationFrame(raf); };
+  new IntersectionObserver(es => { visible = es[0].isIntersecting; visible ? start() : stop(); }).observe(el);
+  document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
+  render(0); start();
+  if (document.fonts) document.fonts.ready.then(() => nodes.forEach((n, i) => {
+    const old = n.userData.p.children.at(-1), nl = labelMesh(items[i].short || '', items[i].d, old.geometry.parameters.width, old.geometry.parameters.height);
+    nl.position.copy(old.position); n.userData.p.remove(old); n.userData.p.add(nl);
+  }));
+  return {
+    go: i => { const cur = Math.round(-target / step); let diff = norm(i - cur); if (diff > N / 2) diff -= N; go(cur + diff); },
+    next: () => go(Math.round(-target / step) + 1), prev: () => go(Math.round(-target / step) - 1),
+    setDone: (i, v) => { nodes[i].userData.done.visible = !!v; },
+    index: () => idx, stop,
+  };
+}
